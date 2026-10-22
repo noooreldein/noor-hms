@@ -21,3 +21,9 @@
 | /api/stripe/webhook | POST | تفعيل/إلغاء الباقات |
 
 كل مسار (عدا auth) يبدأ بـ `requireSession()` — لا استعلام خارج نطاق العيادة.
+
+
+## v1.1.0 — Patient platform
+المريض كيان مستقل (`PatientUser`) لا يتبع عيادة — ينضم لملف المريض داخل العيادة عند أول حجز.
+الشات: `ChatThread` (عيادة + طبيب + مريض) و`ChatMessage` مع علامة قراءة؛ اللايف عبر polling لأن النشر serverless (Vercel).
+التقييمات: `Review` بـ unique(mرضى/طبيب) — الإنشاء متطلب فيه موعد COMPLETED مثبت.

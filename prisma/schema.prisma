@@ -66,6 +66,8 @@ model Patient {
   id            String         @id @default(cuid())
   clinicId      String
   clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientUserId String?
+  patientUser   PatientUser?   @relation(fields: [patientUserId], references: [id])
   name          String
   phone         String
   email         String?
@@ -92,6 +94,8 @@ model Doctor {
   createdAt     DateTime       @default(now())
   appointments  Appointment[]
   prescriptions Prescription[]
+  threads       ChatThread[]
+  reviews       Review[]
 
   @@index([clinicId])
 }
@@ -170,4 +174,62 @@ model Invoice {
 enum InvoiceStatus {
   PAID
   UNPAID
+}
+
+// ===== Patient platform (Vezeeta-style) — v1.1.0 =====
+
+model PatientUser {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  phone        String
+  gender       String?
+  birthDate    DateTime?
+  createdAt    DateTime      @default(now())
+  patients     Patient[]
+  threads      ChatThread[]
+  reviews      Review[]
+}
+
+model ChatThread {
+  id            String      @id @default(cuid())
+  clinicId      String
+  doctorId      String
+  patientUserId String
+  patientUser   PatientUser @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  doctor        Doctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime    @default(now())
+  messages      ChatMessage[]
+
+  @@unique([clinicId, doctorId, patientUserId])
+  @@index([clinicId])
+  @@index([patientUserId, lastMessageAt])
+}
+
+model ChatMessage {
+  id         String      @id @default(cuid())
+  threadId   String
+  thread     ChatThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderType String      // 'DOCTOR' | 'PATIENT'
+  body       String
+  readAt     DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@index([threadId, createdAt])
+}
+
+model Review {
+  id            String      @id @default(cuid())
+  clinicId      String
+  doctorId      String
+  doctor        Doctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientUserId String
+  patientUser   PatientUser @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  stars         Int
+  comment       String?
+  createdAt     DateTime    @default(now())
+
+  @@unique([doctorId, patientUserId])
+  @@index([clinicId])
 }

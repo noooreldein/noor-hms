@@ -1,0 +1,19 @@
+import { prisma } from '@/lib/db';
+import { requirePatient } from '@/lib/patient-auth';
+import { ok } from '@/lib/api';
+
+export async function GET() {
+  const { session, error } = await requirePatient();
+  if (error) return error;
+
+  const invoices = await prisma.invoice.findMany({
+    where: { patient: { patientUserId: session.userId } },
+    include: { clinic: { select: { name: true } } },
+    orderBy: { issuedAt: 'desc' },
+  });
+
+  return ok(invoices.map(i => ({
+    id: i.id, number: i.number, items: i.items, total: i.total,
+    status: i.status, issuedAt: i.issuedAt, clinic: i.clinic.name,
+  })));
+}

@@ -14,7 +14,8 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/login" className="btn-outline">دخول</Link>
+          <Link href="/patient/doctors" className="btn-outline hidden sm:inline-flex">للمرضى — ابحث عن طبيب</Link>
+          <Link href="/login" className="btn-outline">دخول العيادات</Link>
           <Link href="/register" className="btn-primary">ابدأ ١٤ يوم مجاناً</Link>
         </div>
       </nav>
@@ -30,10 +31,11 @@ export default function LandingPage() {
         <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600">
           سجلات مرضى ذكية، مواعيد بلا تعارض، روشتات إلكترونية، صيدلية وفواتير وتقارير — نظام واحد يستخدمه كل عضو في فريقك، وكل بيانات عيادتك محفوظة ومعزولة لك وحدك.
         </p>
-        <div className="mt-7 flex justify-center gap-3">
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link href="/register" className="btn-primary px-6 py-3 text-base">ابدأ التجربة المجانية</Link>
-          <Link href="#pricing" className="btn-outline px-6 py-3 text-base">شوف الباقات</Link>
+          <Link href="/patient/doctors" className="btn-outline px-6 py-3 text-base !border-emerald-600 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">أنا مريض — احجز دكتور ⌕</Link>
         </div>
+        <p className="mt-4 text-xs text-slate-500">منصة من الجانبين: العيادات تدير شغلها، والمرضى يحجزون ويتابعون ويكلموا دكتورهم.</p>
       </section>
 
       {/* Features */}
@@ -52,6 +54,23 @@ export default function LandingPage() {
               <p className="mt-1.5 text-sm leading-6 text-slate-600">{d}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Two-sided marketplace */}
+      <section className="mx-auto max-w-6xl px-6 pb-16">
+        <h2 className="mb-8 text-center text-2xl font-extrabold">منصة واحدة، عالجان</h2>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="card border-2 border-brand-100 p-7">
+            <h3 className="text-lg font-bold text-brand-700">للعيادات والمراكز الطبية</h3>
+            <p className="mt-1 text-sm text-slate-600">سجّل عيادتك وضمّ فريقك: مرضى ومواعيد وروشتات وصيدلية وفواتير وتقارير — ببيانات معزولة بالكامل وباقات اشتراك مرنة.</p>
+            <Link href="/register" className="btn-primary mt-5">سجّل عيادتك</Link>
+          </div>
+          <div className="card border-2 border-emerald-100 p-7">
+            <h3 className="text-lg font-bold text-emerald-700">للمرضى</h3>
+            <p className="mt-1 text-sm text-slate-600">ابحث عن طبيب بالتخصص والتقييمات، احجز أونلاين، شوف روشتاتك وفواتيرك، وتكلم مع دكتورك في شات مباشر — مجاناً.</p>
+            <Link href="/patient/doctors" className="btn-outline mt-5 !border-emerald-600 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">ابحث عن طبيب</Link>
+          </div>
         </div>
       </section>
 

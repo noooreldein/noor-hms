@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 
 const NAV = [
@@ -11,12 +12,20 @@ const NAV = [
   { href: '/dashboard/prescriptions', label: 'الروشتات', icon: '℞' },
   { href: '/dashboard/pharmacy', label: 'الصيدلية', icon: '❋' },
   { href: '/dashboard/billing', label: 'الفواتير', icon: '▤' },
+  { href: '/dashboard/messages', label: 'رسائل المرضى', icon: '✉' },
   { href: '/dashboard/reports', label: 'التقارير', icon: '◧◧' },
   { href: '/dashboard/settings', label: 'الإعدادات', icon: '⚙' },
 ];
 
 export function Sidebar({ clinicName }: { clinicName: string }) {
   const pathname = usePathname();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    const poll = () => api('/api/chat/unread').then(d => setUnread(d.unread)).catch(() => {});
+    poll();
+    const t = setInterval(poll, 8000);
+    return () => clearInterval(t);
+  }, []);
   const logout = async () => {
     await api('/api/auth/logout', { method: 'POST' });
     location.href = '/login';
@@ -37,6 +46,9 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition ${active ? 'bg-brand-600 font-semibold text-white' : 'hover:bg-white/5 hover:text-slate-200'}`}>
               <span className="w-4 text-center">{n.icon}</span>{n.label}
+              {n.href === '/dashboard/messages' && unread > 0 && (
+                <span className="ms-auto rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{unread}</span>
+              )}
             </Link>
           );
         })}
