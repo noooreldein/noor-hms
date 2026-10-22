@@ -1,0 +1,128 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/client';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Table } from '@/components/ui/Table';
+import { useToast } from '@/components/ui/Toast';
+import { fmtDate } from '@/lib/dates';
+
+interface MedLine { name: string; dose: string; duration: string }
+
+export default function PrescriptionsPage() {
+  const [rows, setRows] = useState<any[]>([]);
+  const [patients, setPatients] = useState<any[]>([]);
+  const [doctors, setDoctors] = useState<any[]>([]);
+  const [meds, setMeds] = useState<any[]>([]);
+  const [form, setForm] = useState<any>(null);
+  const [view, setView] = useState<any>(null);
+  const { toast } = useToast();
+
+  const load = useCallback(() => {
+    api('/api/prescriptions').then(setRows).catch(e => toast(e.message, 'err'));
+  }, [toast]);
+  useEffect(load, [load]);
+
+  useEffect(() => {
+    api('/api/patients').then(setPatients).catch(() => {});
+    api('/api/doctors').then(setDoctors).catch(() => {});
+    api('/api/medicines').then(setMeds).catch(() => {});
+  }, []);
+
+  const openForm = () => {
+    if (!patients.length || !doctors.length) return toast('أضف مريضاً وطبيباً أولاً', 'err');
+    setForm({
+      patientId: patients[0].id, doctorId: doctors[0].id, diagnosis: '', notes: '',
+      medications: [{ name: meds[0]?.name ?? '', dose: '', duration: '' }],
+    });
+  };
+
+  const save = async () => {
+    try {
+      await api('/api/prescriptions', { method: 'POST', body: form });
+      toast('تم حفظ الروشتة ✓'); setForm(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const setLine = (i: number, patch: Partial<MedLine>) =>
+    setForm((f: any) => ({ ...f, medications: f.medications.map((m: MedLine, mi: number) => mi === i ? { ...m, ...patch } : m) }));
+
+  return (
+    <>
+      <div className="mb-4 flex items-center gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold">الروشتات الإلكترونية</h1>
+          <div className="text-xs text-slate-500">مرتبطة بملف المريض والطبيب المعالج</div>
+        </div>
+        <div className="grow" />
+        <Button onClick={openForm}>+ روشتة جديدة</Button>
+      </div>
+      <div className="card card-body p-0">
+        <Table cols={['التاريخ', 'المريض', 'الطبيب', 'التشخيص', 'الأدوية', '']} rows={rows}
+          render={p => [
+            <td key="d" className="td font-mono text-xs">{fmtDate(p.createdAt)}</td>,
+            <td key="p" className="td font-semibold">{p.patient}</td>,
+            <td key="dr" className="td text-slate-500">{p.doctor}</td>,
+            <td key="dg" className="td">{p.diagnosis}</td>,
+            <td key="m" className="td">{(p.medications as MedLine[]).length} دواء</td>,
+            <td key="a" className="td whitespace-nowrap">
+              <Button size="sm" variant="outline" onClick={() => setView(p)}>عرض</Button>
+              {' '}<Button size="sm" variant="danger" onClick={async () => {
+                try { await api(`/api/prescriptions/${p.id}`, { method: 'DELETE' }); toast('تم الحذف'); load(); }
+                catch (e: any) { toast(e.message, 'err'); }
+              }}>حذف</Button>
+            </td>,
+          ]} />
+      </div>
+
+      {view && (
+        <Modal title={`روشتة — ${view.patient}`} onClose={() => setView(null)}>
+          <div className="text-xs text-slate-500">{fmtDate(view.createdAt)} · د. {view.doctor}</div>
+          <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm"><b>التشخيص:</b> {view.diagnosis}</div>
+          <table className="mt-3 w-full">
+            <thead><tr><th className="th">الدواء</th><th className="th">الجرعة</th><th className="th">المدة</th></tr></thead>
+            <tbody>
+              {(view.medications as MedLine[]).map((m, i) => (
+                <tr key={i}><td className="td">{m.name}</td><td className="td">{m.dose || '—'}</td><td className="td">{m.duration || '—'}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {view.notes && <div className="mt-2 text-xs text-slate-500">{view.notes}</div>}
+        </Modal>
+      )}
+
+      {form && (
+        <Modal title="روشتة جديدة" onClose={() => setForm(null)} width={620}>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className="field-label">المريض</label>
+              <select className="inp" value={form.patientId} onChange={e => setForm({ ...form, patientId: e.target.value })}>
+                {patients.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select></div>
+            <div><label className="field-label">الطبيب</label>
+              <select className="inp" value={form.doctorId} onChange={e => setForm({ ...form, doctorId: e.target.value })}>
+                {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select></div>
+            <div className="col-span-2"><label className="field-label">التشخيص *</label>
+              <input className="inp" value={form.diagnosis} onChange={e => setForm({ ...form, diagnosis: e.target.value })} /></div>
+          </div>
+          <label className="field-label mt-2">الأدوية</label>
+          {form.medications.map((m: MedLine, i: number) => (
+            <div key={i} className="mb-2 grid grid-cols-6 gap-2">
+              <input className="inp col-span-3" list="meds" placeholder="الدواء" value={m.name} onChange={e => setLine(i, { name: e.target.value })} />
+              <input className="inp col-span-2" placeholder="الجرعة (١×٢...)" value={m.dose} onChange={e => setLine(i, { dose: e.target.value })} />
+              <input className="inp" placeholder="المدة" value={m.duration} onChange={e => setLine(i, { duration: e.target.value })} />
+            </div>
+          ))}
+          <datalist id="meds">{meds.map(m => <option key={m.id} value={m.name} />)}</datalist>
+          <Button size="sm" variant="outline" onClick={() => setForm({ ...form, medications: [...form.medications, { name: '', dose: '', duration: '' }] })}>+ دواء</Button>
+          <div className="mt-2"><label className="field-label">ملاحظات</label>
+            <input className="inp" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
+            <Button onClick={save}>حفظ الروشتة</Button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

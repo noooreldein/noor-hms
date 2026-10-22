@@ -1,0 +1,100 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/client';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Table } from '@/components/ui/Table';
+import { Badge } from '@/components/ui/Badge';
+import { SearchBox } from '@/components/ui/SearchBox';
+import { useToast } from '@/components/ui/Toast';
+import { fmtDate } from '@/lib/dates';
+
+const empty = { name: '', phone: '', email: '', gender: '', birthDate: '', address: '', notes: '' };
+
+export default function PatientsPage() {
+  const [rows, setRows] = useState<any[]>([]);
+  const [q, setQ] = useState('');
+  const [form, setForm] = useState<any>(null);
+  const [delId, setDelId] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const load = useCallback(() => {
+    api(`/api/patients?q=${encodeURIComponent(q)}`).then(setRows).catch(e => toast(e.message, 'err'));
+  }, [q, toast]);
+  useEffect(load, [load]);
+
+  const save = async () => {
+    try {
+      if (form.id) await api(`/api/patients/${form.id}`, { method: 'PATCH', body: form });
+      else await api('/api/patients', { method: 'POST', body: form });
+      toast('تم حفظ بيانات المريض ✓');
+      setForm(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div>
+          <h1 className="text-xl font-extrabold">المرضى</h1>
+          <div className="text-xs text-slate-500">سجل مرضى عيادتك — معزول تماماً عن باقي الحسابات</div>
+        </div>
+        <div className="grow" />
+        <SearchBox value={q} onChange={setQ} placeholder="بحث بالاسم أو الهاتف..." />
+        <Button onClick={() => setForm(empty)}>+ مريض جديد</Button>
+      </div>
+      <div className="card card-body p-0">
+        <Table cols={['الاسم', 'الهاتف', 'النوع', 'تاريخ الميلاد', 'ملاحظات', '']} rows={rows}
+          render={p => [
+            <td key="n" className="td font-semibold">{p.name}</td>,
+            <td key="p" className="td font-mono text-xs">{p.phone}</td>,
+            <td key="g" className="td">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
+            <td key="b" className="td text-xs text-slate-500">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
+            <td key="no" className="td max-w-48 truncate text-xs text-slate-500">{p.notes || '—'}</td>,
+            <td key="a" className="td whitespace-nowrap">
+              <Button size="sm" variant="outline" onClick={() => setForm({ ...empty, ...p, birthDate: p.birthDate?.slice(0, 10) })}>تعديل</Button>
+              {' '}<Button size="sm" variant="danger" onClick={() => setDelId(p.id)}>حذف</Button>
+            </td>,
+          ]} />
+      </div>
+      {form && (
+        <Modal title={form.id ? 'تعديل مريض' : 'مريض جديد'} onClose={() => setForm(null)}>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2"><label className="field-label">الاسم *</label>
+              <input className="inp" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+            <div><label className="field-label">الهاتف</label>
+              <input className="inp" dir="ltr" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><label className="field-label">النوع</label>
+              <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
+                <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
+              </select></div>
+            <div><label className="field-label">تاريخ الميلاد</label>
+              <input className="inp" type="date" value={form.birthDate} onChange={e => setForm({ ...form, birthDate: e.target.value })} /></div>
+            <div><label className="field-label">البريد</label>
+              <input className="inp" dir="ltr" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
+            <div className="col-span-2"><label className="field-label">العنوان</label>
+              <input className="inp" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
+            <div className="col-span-2"><label className="field-label">ملاحظات طبية (حساسية، أمراض مزمنة...)</label>
+              <textarea className="inp" rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
+            <Button onClick={save}>حفظ</Button>
+          </div>
+        </Modal>
+      )}
+      {delId && (
+        <Modal title="حذف المريض" onClose={() => setDelId(null)} width={400}>
+          <p className="text-sm text-slate-600">سيتم حذف المريض وكل مواعيده وروشتاته. هل أنت متأكد؟</p>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
+            <Button variant="danger" onClick={async () => {
+              try { await api(`/api/patients/${delId}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
+              catch (e: any) { toast(e.message, 'err'); }
+            }}>تأكيد الحذف</Button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

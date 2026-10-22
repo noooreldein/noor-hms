@@ -1,0 +1,89 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { api } from '@/lib/client';
+import { StatCard } from '@/components/ui/StatCard';
+import { Badge, statusBadge } from '@/components/ui/Badge';
+import { BarChart } from '@/components/charts/Charts';
+import { fmtEGP } from '@/lib/money';
+import { fmtDateTime } from '@/lib/dates';
+
+export default function OverviewPage() {
+  const [data, setData] = useState<any>(null);
+  useEffect(() => { api('/api/dashboard').then(setData).catch(() => {}); }, []);
+
+  if (!data) return <div className="text-sm text-slate-500">جاري التحميل...</div>;
+
+  const k = data.kpis;
+  return (
+    <>
+      <h1 className="mb-6 text-xl font-extrabold">نظرة عامة</h1>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="إجمالي المرضى" value={k.patients} />
+        <StatCard label="مواعيد اليوم" value={k.todayAppointments} tone="text-brand-600" />
+        <StatCard label="إيراد الشهر" value={fmtEGP(k.revenueMonth)} tone="text-emerald-600" />
+        <StatCard label="فواتير غير مدفوعة" value={k.unpaid} tone={k.unpaid ? 'text-red-600' : 'text-slate-900'} />
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        <div className="card lg:col-span-2">
+          <div className="card-head"><h3 className="font-bold">مواعيد اليوم</h3>
+            <Link href="/dashboard/appointments" className="text-xs font-bold text-brand-600">كل المواعيد ←</Link></div>
+          <div className="card-body p-0">
+            {data.today.length ? (
+              <table className="w-full"><tbody>
+                {data.today.map((a: any) => {
+                  const s = statusBadge(a.status);
+                  return (
+                    <tr key={a.id} className="border-b border-slate-100 last:border-0">
+                      <td className="td font-mono text-xs">{fmtDateTime(a.date)}</td>
+                      <td className="td font-semibold">{a.patient}</td>
+                      <td className="td text-slate-500">{a.doctor}</td>
+                      <td className="td"><Badge tone={s.tone}>{s.label}</Badge></td>
+                    </tr>
+                  );
+                })}
+              </tbody></table>
+            ) : <div className="py-8 text-center text-sm text-slate-500">لا مواعيد اليوم</div>}
+          </div>
+        </div>
+        <div className="flex flex-col gap-4">
+          <div className="card">
+            <div className="card-head"><h3 className="font-bold">تنبيهات الصيدلية</h3>
+              <Badge tone={data.lowStock.length ? 'amber' : 'green'}>{data.lowStock.length}</Badge></div>
+            <div className="card-body">
+              {data.lowStock.length ? data.lowStock.map((m: any) => (
+                <div key={m.id} className="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
+                  <span>{m.name}</span><Badge tone="red">{m.stock} متبقي</Badge>
+                </div>
+              )) : <div className="py-2 text-center text-sm text-slate-500">المخزون سليم ✓</div>}
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-head"><h3 className="font-bold">قادم قريباً</h3></div>
+            <div className="card-body">
+              {data.upcoming.length ? data.upcoming.map((a: any) => (
+                <div key={a.id} className="border-b border-slate-100 py-2 text-sm last:border-0">
+                  <div className="font-semibold">{a.patient} — <span className="font-mono text-xs text-slate-500">{fmtDateTime(a.date)}</span></div>
+                  <div className="text-xs text-slate-500">د. {a.doctor}</div>
+                </div>
+              )) : <div className="py-2 text-center text-sm text-slate-500">لا مواعيد قادمة</div>}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="card mt-5">
+        <div className="card-head"><h3 className="font-bold">نشاط العيادة</h3></div>
+        <div className="card-body">
+          <BarChart data={[
+            { label: 'مرضى', value: k.patients },
+            { label: 'مواعيد اليوم', value: k.todayAppointments },
+            { label: 'غير مدفوعة', value: k.unpaid },
+            { label: 'مخزون منخفض', value: data.lowStock.length },
+          ]} height={150} />
+        </div>
+      </div>
+    </>
+  );
+}

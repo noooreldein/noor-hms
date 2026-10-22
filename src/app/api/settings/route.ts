@@ -1,0 +1,40 @@
+import { NextRequest } from 'next/server';
+import { prisma } from '@/lib/db';
+import { requireSession } from '@/lib/auth';
+import { bad, ok } from '@/lib/api';
+
+export async function GET() {
+  const { session, error } = await requireSession();
+  if (error) return error;
+  const clinic = await prisma.clinic.findUnique({
+    where: { id: session.clinicId! },
+    include: { users: { select: { id: true, name: true, email: true, role: true, createdAt: true } } },
+  });
+  if (!clinic) return bad('العيادة غير موجودة', 404);
+  return ok({
+    clinic: {
+      name: clinic.name, specialty: clinic.specialty, phone: clinic.phone,
+      address: clinic.address, plan: clinic.plan,
+      subscriptionStatus: clinic.subscriptionStatus, trialEndsAt: clinic.trialEndsAt,
+    },
+    team: clinic.users,
+    me: session,
+  });
+}
+
+export async function PATCH(req: NextRequest) {
+  const { session, error } = await requireSession();
+  if (error) return error;
+  if (session.role !== 'OWNER') return bad('فقط المالك يمكنه تعديل بيانات العيادة', 403);
+  const body = await req.json().catch(() => ({}));
+  const clinic = await prisma.clinic.update({
+    where: { id: session.clinicId! },
+    data: {
+      ...(body.name != null && { name: body.name }),
+      ...(body.specialty !== undefined && { specialty: body.specialty || null }),
+      ...(body.phone !== undefined && { phone: body.phone || null }),
+      ...(body.address !== undefined && { address: body.address || null }),
+    },
+  });
+  return ok(clinic);
+}

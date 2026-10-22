@@ -1,0 +1,23 @@
+import React from 'react';
+
+const tones: Record<string, string> = {
+  primary: 'bg-brand-50 text-brand-700',
+  green: 'bg-emerald-50 text-emerald-700',
+  red: 'bg-red-50 text-red-600',
+  amber: 'bg-amber-50 text-amber-600',
+  blue: 'bg-sky-50 text-sky-700',
+  gray: 'bg-slate-100 text-slate-600',
+};
+
+export function Badge({ tone = 'gray', children }: { tone?: keyof typeof tones; children: React.ReactNode }) {
+  return <span className={`badge ${tones[tone]}`}>{children}</span>;
+}
+
+export const statusBadge = (s: string): { tone: keyof typeof tones; label: string } => ({
+  SCHEDULED: { tone: 'blue', label: 'محجوز' },
+  COMPLETED: { tone: 'green', label: 'تم' },
+  CANCELLED: { tone: 'red', label: 'ملغي' },
+  NO_SHOW: { tone: 'amber', label: 'لم يحضر' },
+  PAID: { tone: 'green', label: 'مدفوعة' },
+  UNPAID: { tone: 'red', label: 'غير مدفوعة' },
+}[s] ?? { tone: 'gray', label: s });

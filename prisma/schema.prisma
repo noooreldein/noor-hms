@@ -1,0 +1,173 @@
+// Noor HMS — multi-tenant clinic SaaS data model.
+// Every tenant record carries clinicId so data isolation is enforced
+// at the query layer, and plan limits gate the SaaS tiers.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(OWNER)
+  clinicId     String?
+  clinic       Clinic?  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+}
+
+enum Role {
+  OWNER
+  DOCTOR
+  ASSISTANT
+}
+
+model Clinic {
+  id                   String        @id @default(cuid())
+  name                 String
+  specialty            String?
+  phone                String?
+  address              String?
+  plan                 Plan          @default(FREE)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  subscriptionStatus   SubStatus     @default(TRIALING)
+  trialEndsAt          DateTime?
+  createdAt            DateTime      @default(now())
+  users                User[]
+  patients             Patient[]
+  doctors              Doctor[]
+  appointments         Appointment[]
+  prescriptions        Prescription[]
+  medicines            Medicine[]
+  invoices             Invoice[]
+}
+
+enum Plan {
+  FREE
+  PRO
+  CLINIC
+}
+
+enum SubStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+model Patient {
+  id            String         @id @default(cuid())
+  clinicId      String
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name          String
+  phone         String
+  email         String?
+  gender        String?
+  birthDate     DateTime?
+  address       String?
+  notes         String?
+  createdAt     DateTime       @default(now())
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  invoices      Invoice[]
+
+  @@index([clinicId, name])
+}
+
+model Doctor {
+  id            String         @id @default(cuid())
+  clinicId      String
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name          String
+  specialty     String
+  phone         String?
+  fee           Int            @default(0)
+  createdAt     DateTime       @default(now())
+  appointments  Appointment[]
+  prescriptions Prescription[]
+
+  @@index([clinicId])
+}
+
+model Appointment {
+  id        String            @id @default(cuid())
+  clinicId  String
+  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date      DateTime
+  status    AppointmentStatus @default(SCHEDULED)
+  reason    String?
+  notes     String?
+  createdAt DateTime          @default(now())
+
+  @@index([clinicId, date])
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Prescription {
+  id         String   @id @default(cuid())
+  clinicId   String
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId  String
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId   String
+  doctor     Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  diagnosis  String
+  medications Json
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+}
+
+model Medicine {
+  id       String   @id @default(cuid())
+  clinicId String
+  clinic   Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name     String
+  category String
+  price    Float    @default(0)
+  stock    Int      @default(0)
+  minStock Int      @default(5)
+  createdAt DateTime @default(now())
+
+  @@index([clinicId])
+}
+
+model Invoice {
+  id        String        @id @default(cuid())
+  clinicId  String
+  clinic    Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  number    String
+  items     Json
+  total     Float
+  status    InvoiceStatus @default(UNPAID)
+  issuedAt  DateTime      @default(now())
+  dueAt     DateTime?
+
+  @@unique([clinicId, number])
+  @@index([clinicId, issuedAt])
+}
+
+enum InvoiceStatus {
+  PAID
+  UNPAID
+}
