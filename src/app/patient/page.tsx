@@ -10,11 +10,17 @@ export default function PatientHome() {
   const [appts, setAppts] = useState<any[]>([]);
   const [rx, setRx] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
+  const [queue, setQueue] = useState<any>({ active: false });
 
   useEffect(() => {
     api('/api/patient/appointments').then(setAppts).catch(() => {});
     api('/api/patient/prescriptions').then(setRx).catch(() => {});
     api('/api/chat/unread').then(d => setUnread(d.unread)).catch(() => {});
+    // live queue — refreshes every 5s so the position updates in real time
+    const pollQueue = () => api('/api/patient/queue').then(setQueue).catch(() => {});
+    pollQueue();
+    const t = setInterval(pollQueue, 5000);
+    return () => clearInterval(t);
   }, []);
 
   const upcoming = appts.filter(a => a.status === 'SCHEDULED' && new Date(a.date) >= new Date()).slice(0, 4);
@@ -22,6 +28,49 @@ export default function PatientHome() {
   return (
     <>
       <h1 className="mb-6 text-xl font-extrabold">مرحباً بك 👋</h1>
+
+      {/* Live queue card */}
+      {queue.active ? (
+        <div className="mb-5 overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-l from-emerald-50 to-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="text-center">
+              <div className="text-[11px] font-bold text-emerald-700">دورك مع</div>
+              <div className="text-lg font-extrabold">د. {queue.appointment.doctor}</div>
+              <div className="text-[11px] text-slate-500">{queue.appointment.clinic} · {queue.appointment.specialty}</div>
+            </div>
+            <div className="h-12 w-px bg-emerald-200" />
+            <div className="text-center">
+              <div className="text-5xl font-extrabold text-emerald-600">{queue.position}</div>
+              <div className="text-[11px] font-semibold text-slate-500">رقمك في الدور</div>
+            </div>
+            <div className="h-12 w-px bg-emerald-200" />
+            <div className="grow">
+              {queue.myTurn ? (
+                <div className="animate-pulse text-lg font-extrabold text-emerald-700">دورك الآن! تفضل بالدخول على الدكتور ✋</div>
+              ) : (
+                <>
+                  <div className="text-sm font-bold">قدامك <span className="text-emerald-600">{queue.ahead}</span> مريض</div>
+                  <div className="mt-1 text-xs text-slate-500">
+                    موعدك الساعة {new Date(queue.appointment.date).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                    {queue.estimatedWaitMin > 0 && ` · انتظار تقديري ~${queue.estimatedWaitMin} دقيقة`}
+                  </div>
+                  {queue.servingAt && (
+                    <div className="mt-1 text-xs text-slate-500">
+                      المطلوب الآن: الساعة {new Date(queue.servingAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                      {' · '}{queue.waitingNow} في الطابور اليوم
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            <span className="badge bg-emerald-100 text-emerald-700">يتحدث كل ٥ ثواني ●</span>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500 shadow-sm">
+          مفيش دور حالي — <Link href="/patient/doctors" className="font-bold text-emerald-600">احجز دكتور</Link> وشوف رقمك في الطابور لايف.
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="مواعيد قادمة" value={appts.filter(a => a.status === 'SCHEDULED').length} tone="text-emerald-600" />
         <StatCard label="روشتاتي" value={rx.length} />

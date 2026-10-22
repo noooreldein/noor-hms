@@ -1,6 +1,6 @@
 {
   "name": "noor-hms",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Noor HMS — نظام إدارة العيادات SaaS متعدد المستأجرين: سجلات مرضى، مواعيد، روشتات، صيدلية، فواتير واشتراكات",
   "scripts": {

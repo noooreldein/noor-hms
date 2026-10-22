@@ -73,6 +73,24 @@ export default function OverviewPage() {
         </div>
       </div>
 
+      {data.queue && data.queue.length > 0 && (
+        <div className="card mt-5">
+          <div className="card-head"><h3 className="font-bold">طابور اليوم</h3>
+            <span className="text-xs text-slate-500">بيتحدث تلقائياً مع كل حالة موعد — المريض بيشوفه لايف</span></div>
+          <div className="card-body p-0">
+            {data.queue.map((q: any, i: number) => (
+              <div key={i} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 last:border-0">
+                <span className="font-semibold">د. {q.doctor}</span>
+                <div className="flex items-center gap-4 text-xs">
+                  {q.next && <span className="text-slate-500">التالي: <b>{q.next}</b>{q.nextAt ? ` · ${fmtDateTime(q.nextAt)}` : ''}</span>}
+                  <span className="badge bg-brand-50 text-brand-700">{q.waiting} في الانتظار</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="card mt-5">
         <div className="card-head"><h3 className="font-bold">نشاط العيادة</h3></div>
         <div className="card-body">

@@ -30,7 +30,23 @@ export async function GET() {
   const unpaid = invoices.filter(i => i.status === 'UNPAID').length;
   const lowStock = meds.filter(m => m.stock <= m.minStock);
 
+  // live queue per doctor — waiting counts from today's scheduled appointments
+  const waitingByDoctor = new Map<string, { name: string; waiting: number; next: string | null; nextAt: Date | null }>();
+  todayAppts.forEach(a => {
+    const entry = waitingByDoctor.get(a.doctorId) ?? {
+      name: a.doctor.name, waiting: 0, next: null, nextAt: null,
+    };
+    if (a.status === 'SCHEDULED') {
+      entry.waiting += 1;
+      if (!entry.nextAt || a.date < entry.nextAt) { entry.next = a.patient.name; entry.nextAt = a.date; }
+    }
+    waitingByDoctor.set(a.doctorId, entry);
+  });
+
   return ok({
+    queue: [...waitingByDoctor.values()].map(q => ({
+      doctor: q.name, waiting: q.waiting, next: q.next, nextAt: q.nextAt,
+    })),
     kpis: { patients, todayAppointments: todayAppts.length, revenueMonth, unpaid },
     today: todayAppts.map(a => ({
       id: a.id, date: a.date, status: a.status,
