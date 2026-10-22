@@ -5,13 +5,14 @@
 2. انسخ Connection String وضعه في `DATABASE_URL`
 3. محلياً: `npm run db:push` لإنشاء الجداول
 
-## 2) Stripe — الاشتراكات
-1. stripe.com → Developers → API keys → انسخ Secret Key
-2. Product catalog → أنشئ منتج "Noor HMS Pro" اشتراك شهري → انسخ Price ID في `STRIPE_PRICE_PRO`
-3. كرر لمنتج "Noor HMS Clinic" → `STRIPE_PRICE_CLINIC`
-4. Webhooks → أضف endpoint: `https://your-domain/api/stripe/webhook`
-   - فعّل الأحداث: checkout.session.completed, customer.subscription.deleted, invoice.payment_failed
-   - انسخ Signing Secret → `STRIPE_WEBHOOK_SECRET`
+## 2) واتساب التنبيهات (اختياري للتجربة — مطلوب للإرسال الفعلي)
+النظام يعمل في **وضع تجريبي** بدون أي إعداد: الرسائل تُسجل في صندوق الصادر وتظهر أكواد الاقتران في لوحة الأدمن.
+
+للإرسال الفعلي، اربط أي بوابة واتساب (Meta Cloud API أو ultramsg أو بوتك الخاص) عبر:
+- `WA_GATEWAY_URL` — endpoint يستقبل POST `{ to, message }`
+- `WA_GATEWAY_TOKEN` — توكن يُرسل كـ Bearer (اختياري)
+
+بعد النشر: الإعدادات → واتساب التنبيهات → أدخل رقم العيادة → كود الاقتران → متصل ✅
 
 ## 3) Vercel — النشر
 1. ارفع الريبو على GitHub
@@ -20,6 +21,6 @@
 4. Deploy ✅ — كل push على main ينشر تلقائياً
 
 ## 4) أول تشغيل
-1. افتح الموقع → أنشئ حساب عيادة جديد
-2. أضف أطباء ومرضى — البيانات تظهر لحسابك فقط
-3. جرّب الترقية من الإعدادات → Checkout
+1. افتح الموقع → فعّل النظام بحساب المالك (تسجيل واحد فقط — يقفل بعده)
+2. من الإعدادات: بيانات العيادة، فريق العمل، ورقم الواتساب
+3. أضف أطباء ومرضى وابدأ الشغل — النسخة دي مستقلة وملكك بالكامل

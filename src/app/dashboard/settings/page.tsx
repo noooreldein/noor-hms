@@ -5,13 +5,20 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
-import { PLANS, planOf } from '@/lib/plans';
 import { fmtDate } from '@/lib/dates';
 
 const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طبيب', ASSISTANT: 'مساعد' };
 
 export default function SettingsPage() {
   const [data, setData] = useState<any>(null);
+  const [wa, setWa] = useState<any>({ connected: false, phone: '' });
+  const [pairPhone, setPairPhone] = useState('');
+  const [pairCode, setPairCode] = useState('');
+  const [pairingSent, setPairingSent] = useState(false);
+  const [demoCode, setDemoCode] = useState('');
+  const [testMsg, setTestMsg] = useState('');
+  const [outbox, setOutbox] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
   const [billing, setBilling] = useState<any>(null);
   const [clinicForm, setClinicForm] = useState<any>(null);
   const [memberForm, setMemberForm] = useState<any>(null);
@@ -19,10 +26,49 @@ export default function SettingsPage() {
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/settings').then(setData).catch(e => toast(e.message, 'err'));
+    api('/api/settings').then((d: any) => { setData(d); setWa(d.clinic.whatsapp); }).catch(e => toast(e.message, 'err'));
+    api('/api/admin/whatsapp/status').then((d: any) => setOutbox(d.outbox)).catch(() => {});
+
     api('/api/billing').then(setBilling).catch(() => {});
   }, [toast]);
   useEffect(load, [load]);
+  const requestCode = async () => {
+    setBusy(true);
+    try {
+      const res = await api<{ demoCode?: string }>('/api/admin/whatsapp/request-code', { method: 'POST', body: { phone: pairPhone } });
+      setPairingSent(true);
+      setDemoCode(res.demoCode || '');
+      toast('تم إرسال كود الاقتران ✓');
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+  const verifyCode = async () => {
+    setBusy(true);
+    try {
+      await api('/api/admin/whatsapp/verify', { method: 'POST', body: { code: pairCode } });
+      const d = await api<any>('/api/settings');
+      setWa(d.clinic.whatsapp); setPairingSent(false); setDemoCode('');
+      toast('تم ربط الواتساب بنجاح ✓');
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+  const disconnect = async () => {
+    try {
+      await api('/api/admin/whatsapp/disconnect', { method: 'POST' });
+      setWa({ connected: false, phone: '' }); toast('تم فصل الرقم');
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+  const testSend = async () => {
+    setBusy(true);
+    try {
+      await api('/api/admin/whatsapp/test', { method: 'POST' });
+      setTestMsg('تم إرسال رسالة تجريبية لرقم العيادة ✓');
+      const d = await api<any>('/api/admin/whatsapp/status'); setOutbox(d.outbox);
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+
+
 
   const saveClinic = async () => {
     try {
@@ -38,12 +84,6 @@ export default function SettingsPage() {
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
-  const upgrade = async (plan: string) => {
-    try {
-      const res = await api<{ url?: string }>('/api/stripe/checkout', { method: 'POST', body: { plan } });
-      if (res.url) location.href = res.url;
-    } catch (e: any) { toast(e.message, 'err'); }
-  };
 
   if (!data) return <div className="text-sm text-slate-500">جاري التحميل...</div>;
   const c = data.clinic;
@@ -72,33 +112,54 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Subscription */}
+        {/* WhatsApp */}
         <div className="card">
-          <div className="card-head"><h3 className="font-bold">الاشتراك والباقة</h3>
-            <Badge tone={c.subscriptionStatus === 'ACTIVE' ? 'green' : c.subscriptionStatus === 'PAST_DUE' ? 'red' : 'amber'}>
-              {({ TRIALING: 'تجربة', ACTIVE: 'مفعلة', PAST_DUE: 'دفعة متأخرة', CANCELED: 'ملغاة' } as any)[c.subscriptionStatus]}
-            </Badge></div>
-          <div className="card-body">
-            <div className="mb-2 text-sm">الباقة الحالية: <b>{planOf(c.plan).name}</b>
-              {c.trialEndsAt && <span className="text-xs text-slate-500"> · تنتهي التجربة {fmtDate(c.trialEndsAt)}</span>}</div>
-            {billing && (
-              <div className="rounded-lg bg-slate-50 p-3">
-                {usageRow('الأطباء', billing.usage.doctors, billing.limits.doctors)}
-                {usageRow('المرضى', billing.usage.patients, billing.limits.patients)}
-                {usageRow('الروشتات', billing.usage.prescriptions, billing.limits.prescriptions)}
+          <div className="card-head"><h3 className="font-bold">واتساب التنبيهات</h3>
+            <Badge tone={wa.connected ? 'green' : 'slate'}>{wa.connected ? `متصل: ${wa.phone}` : 'غير متصل'}</Badge></div>
+          <div className="card-body space-y-2">
+            <p className="text-[11px] text-slate-500">اربط رقم واتساب العيادة ليتم إرسال تأكيدات الحجز وتنبيهات الطابور وروابط التقييم تلقائياً للمرضى.</p>
+            {!wa.connected ? (
+              <>
+                {!pairingSent ? (
+                  <>
+                    <label className="field-label">رقم واتساب العيادة</label>
+                    <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" value={pairPhone}
+                      onChange={e => setPairPhone(e.target.value)} />
+                    {isOwner && <Button size="sm" className="w-full" disabled={!pairPhone || busy}
+                      onClick={requestCode}>إرسال كود الاقتران</Button>}
+                  </>
+                ) : (
+                  <>
+                    <label className="field-label">كود الاقتران (اتبعث على الواتساب)</label>
+                    <input className="inp text-center text-lg font-bold tracking-widest" dir="ltr" maxLength={6}
+                      value={pairCode} onChange={e => setPairCode(e.target.value)} />
+                    {demoCode && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">وضع تجريبي (لا يوجد مزود واتساب مضبوط) — الكود: <b dir="ltr">{demoCode}</b></p>}
+                    <div className="flex gap-2">
+                      <Button size="sm" className="flex-1" disabled={pairCode.length !== 6 || busy} onClick={verifyCode}>تأكيد الاتصال</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setPairingSent(false); setDemoCode(''); }}>رقم آخر</Button>
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2">
+                <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={testSend}>إرسال رسالة تجريبية</Button>
+                {testMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700">{testMsg}</p>}
+                {isOwner && <Button size="sm" variant="danger" className="w-full" onClick={disconnect}>فصل الرقم</Button>}
               </div>
             )}
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {PLANS.map(p => (
-                <button key={p.key} disabled={!isOwner || p.key === c.plan}
-                  onClick={() => upgrade(p.key)}
-                  className={`rounded-lg border p-2 text-center text-xs transition ${p.key === c.plan ? 'border-brand-600 bg-brand-50 font-bold text-brand-700' : 'border-slate-200 hover:border-brand-600'}`}>
-                  <div className="font-bold">{p.name}</div>
-                  <div className="text-[10px] text-slate-500">{p.key === c.plan ? 'الحالية' : 'ترقية'}</div>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[11px] text-slate-400">الترقية تتم عبر Stripe Checkout — تفعّل بعد إضافة مفاتيح الدفع.</p>
+            {outbox.length > 0 && (
+              <div className="mt-2">
+                <div className="mb-1 text-xs font-bold">آخر الرسائل</div>
+                {outbox.slice(0, 5).map((m: any) => (
+                  <div key={m.id} className="border-b border-slate-100 py-1.5 text-[11px] last:border-0">
+                    <span className="font-mono" dir="ltr">{m.toPhone}</span>
+                    <Badge tone={m.status === 'SENT' ? 'green' : 'slate'}>{m.status === 'SENT' ? 'أُرسلت' : 'مسجلة'}</Badge>
+                    <div className="text-slate-500">{m.body.slice(0, 60)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

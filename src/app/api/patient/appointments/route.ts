@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { sendWhatsApp, waConnected } from '@/lib/whatsapp';
 import { requirePatient } from '@/lib/patient-auth';
 import { bad, ok } from '@/lib/api';
 import { required } from '@/lib/validation';
@@ -87,6 +88,16 @@ export async function POST(req: NextRequest) {
 
     return { appointment, thread };
   });
+
+  // auto WhatsApp: booking confirmation to the patient
+  if (await waConnected(doctor.clinicId)) {
+    await sendWhatsApp(doctor.clinicId, me.phone, 'BOOKING',
+      `تم تأكيد حجزك مع د. ${doctor.name} 🩺
+` +
+      `الموعد: ${new Date(result.appointment.date).toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })}
+` +
+      `رقمك المبدئي في الطابور سيظهر في بوابة المريض — وهيوصلك تنبيه قبل دورك.`);
+  }
 
   return ok({ id: result.appointment.id, threadId: result.thread.id });
 }

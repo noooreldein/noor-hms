@@ -9,6 +9,7 @@ const NAV = [
   { href: '/patient/doctors', label: 'احجز دكتور', icon: '⌕' },
   { href: '/patient/appointments', label: 'مواعيدي', icon: '◷' },
   { href: '/patient/prescriptions', label: 'روشتاتي', icon: '℞' },
+  { href: '/patient/file', label: 'ملفي الطبي', icon: '❤' },
   { href: '/patient/invoices', label: 'فواتيري', icon: '▤' },
   { href: '/patient/messages', label: 'رسائلي', icon: '✉' },
 ];

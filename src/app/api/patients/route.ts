@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok, clinicOf } from '@/lib/api';
-import { checkLimit } from '@/lib/plans';
 import { required } from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
@@ -27,9 +26,6 @@ export async function POST(req: NextRequest) {
   if (!body || !required(body.name)) return bad('اسم المريض مطلوب');
 
   const clinic = await clinicOf(cid);
-  const count = await prisma.patient.count({ where: { clinicId: cid } });
-  const limit = checkLimit(clinic!.plan, 'patients', count);
-  if (!limit.ok) return bad(limit.message!, 402);
 
   const patient = await prisma.patient.create({
     data: {

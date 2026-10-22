@@ -39,6 +39,10 @@ model Clinic {
   stripeSubscriptionId String?
   subscriptionStatus   SubStatus     @default(TRIALING)
   trialEndsAt          DateTime?
+  waPhone              String?
+  waCodeHash           String?
+  waCodeExp            DateTime?
+  waConnectedAt        DateTime?
   createdAt            DateTime      @default(now())
   users                User[]
   patients             Patient[]
@@ -79,6 +83,7 @@ model Patient {
   appointments  Appointment[]
   prescriptions Prescription[]
   invoices      Invoice[]
+  attachments   MedicalAttachment[]
 
   @@index([clinicId, name])
 }
@@ -110,9 +115,10 @@ model Appointment {
   doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   date      DateTime
   status    AppointmentStatus @default(SCHEDULED)
-  reason    String?
-  notes     String?
-  createdAt DateTime          @default(now())
+  reason      String?
+  notes       String?
+  reviewToken String?         @unique
+  createdAt   DateTime          @default(now())
 
   @@index([clinicId, date])
 }
@@ -232,4 +238,33 @@ model Review {
 
   @@unique([doctorId, patientUserId])
   @@index([clinicId])
+}
+
+// ===== Medical file (EHR) + WhatsApp — v2.0.0 =====
+
+model MedicalAttachment {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  kind      String   // 'LAB' | 'IMAGING' | 'REPORT'
+  name      String
+  mimeType  String
+  data      String   // base64
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([patientId, kind])
+}
+
+model WhatsAppLog {
+  id        String   @id @default(cuid())
+  clinicId  String
+  toPhone   String
+  kind      String   // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING
+  ref       String?  // dedupe key for automated alerts
+  body      String
+  status    String   // SENT | LOGGED
+  createdAt DateTime @default(now())
+
+  @@index([clinicId, createdAt])
 }

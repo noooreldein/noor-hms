@@ -16,6 +16,10 @@ export async function POST(req: NextRequest) {
   const pwIssue = passwordIssue(password);
   if (pwIssue) return bad(pwIssue);
 
+  // one activation per deployed copy — the buyer sets up once
+  const activated = await prisma.clinic.findFirst();
+  if (activated) return bad('النظام مفعل بالفعل — سجل دخولك', 403);
+
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return bad('هذا البريد مسجل بالفعل — سجل الدخول');
 

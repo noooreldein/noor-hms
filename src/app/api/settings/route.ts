@@ -14,8 +14,9 @@ export async function GET() {
   return ok({
     clinic: {
       name: clinic.name, specialty: clinic.specialty, phone: clinic.phone,
-      address: clinic.address, plan: clinic.plan,
-      subscriptionStatus: clinic.subscriptionStatus, trialEndsAt: clinic.trialEndsAt,
+      address: clinic.address, whatsapp: {
+        phone: clinic.waPhone, connected: !!clinic.waConnectedAt,
+      },
     },
     team: clinic.users,
     me: session,

@@ -1,7 +1,6 @@
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
-import { planOf } from '@/lib/plans';
 
 /** Subscription state for the billing page. */
 export async function GET() {
@@ -17,10 +16,8 @@ export async function GET() {
   ]);
 
   return ok({
-    plan: clinic.plan,
     status: clinic.subscriptionStatus,
     trialEndsAt: clinic.trialEndsAt,
     usage: { doctors, patients, prescriptions },
-    limits: planOf(clinic.plan).limits,
   });
 }

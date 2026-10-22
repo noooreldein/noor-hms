@@ -1,0 +1,227 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { api } from '@/lib/client';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Badge, statusBadge } from '@/components/ui/Badge';
+import { useToast } from '@/components/ui/Toast';
+import { fmtDate, fmtDateTime } from '@/lib/dates';
+import { fmtEGP } from '@/lib/money';
+
+const KIND_LABEL: Record<string, string> = { LAB: 'تحليل', IMAGING: 'أشعة', REPORT: 'تقرير' };
+
+export default function PatientFilePage() {
+  const { id } = useParams();
+  const { toast } = useToast();
+  const [data, setData] = useState<any>(null);
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<any>({});
+  const [upload, setUpload] = useState<any>(null); // {kind} modal
+  const [upName, setUpName] = useState('');
+  const [upNotes, setUpNotes] = useState('');
+  const [upData, setUpData] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    api(`/api/patients/${id}`).then(setData).catch(e => toast(e.message, 'err'));
+  }, [id, toast]);
+  useEffect(load, [load]);
+
+  if (!data) return <div className="text-sm text-slate-500">جاري تحميل الملف...</div>;
+  const p = data.patient;
+  const labs = data.attachments.filter((a: any) => a.kind === 'LAB');
+  const imaging = data.attachments.filter((a: any) => a.kind === 'IMAGING');
+  const reports = data.attachments.filter((a: any) => a.kind === 'REPORT');
+
+  const startEdit = () => { setForm({ name: p.name, phone: p.phone, gender: p.gender || '', address: p.address || '', notes: p.notes || '' }); setEditing(true); };
+  const saveEdit = async () => {
+    try { await api(`/api/patients/${id}`, { method: 'PATCH', body: form }); toast('تم حفظ الملف ✓'); setEditing(false); load(); }
+    catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const onFile = (e: any) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 3 * 1024 * 1024) return toast('الملف أكبر من ٣ ميجا', 'err');
+    const r = new FileReader();
+    r.onload = () => setUpData(String(r.result));
+    r.readAsDataURL(f);
+  };
+
+  const submitUpload = async () => {
+    if (!upName || !upData) return toast('اكتب اسم التحليل وارفع الملف', 'err');
+    setBusy(true);
+    try {
+      await api(`/api/patients/${id}/attachments`, { method: 'POST', body: { kind: upload.kind, name: upName, notes: upNotes, data: upData } });
+      toast('تم إرفاقه في الملف الطبي ✓'); setUpload(null); setUpName(''); setUpNotes(''); setUpData(''); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+
+  const delAttachment = async (aid: string) => {
+    try { await api(`/api/attachments/${aid}`, { method: 'DELETE' }); load(); toast('تم الحذف'); }
+    catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const AttachmentList = ({ items, kind }: { items: any[]; kind: string }) => (
+    <div className="grid gap-2.5 sm:grid-cols-2">
+      {items.map(a => (
+        <div key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
+          <div className="min-w-0 grow">
+            <div className="truncate text-sm font-semibold">{a.name}</div>
+            <div className="text-[11px] text-slate-500">{fmtDate(a.createdAt)}{a.notes ? ` · ${a.notes}` : ''}</div>
+          </div>
+          <a href={`/api/attachments/${a.id}`} target="_blank" className="text-xs font-bold text-brand-600">عرض</a>
+          <button onClick={() => delAttachment(a.id)} className="text-xs text-red-400 hover:text-red-600">حذف</button>
+        </div>
+      ))}
+      {!items.length && <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">لا يوجد {KIND_LABEL[kind]} مرفق</div>}
+      <button onClick={() => setUpload({ kind })} className="rounded-xl border border-dashed border-brand-300 p-3 text-xs font-bold text-brand-600 hover:bg-brand-50">+ إضافة {KIND_LABEL[kind]}</button>
+    </div>
+  );
+
+  return (
+    <>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link href="/dashboard/patients" className="text-xs text-slate-400 hover:text-slate-600">→ كل المرضى</Link>
+          <h1 className="text-xl font-extrabold">الملف الطبي — {p.name}</h1>
+          <div className="text-xs text-slate-500">كل ما يخص المريض: زيارات، روشتات، تحاليل، أشعة</div>
+        </div>
+        <Button size="sm" onClick={startEdit}>تعديل البيانات</Button>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        {/* info */}
+        <div className="card">
+          <div className="card-head"><h3 className="font-bold">البيانات الأساسية</h3></div>
+          <div className="card-body text-sm">
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><span className="font-mono" dir="ltr">{p.phone}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">النوع</span><span>{p.gender || '—'}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">العنوان</span><span>{p.address || '—'}</span></div>
+            <div className="flex justify-between py-2"><span className="text-slate-500">مسجل منذ</span><span>{fmtDate(p.createdAt)}</span></div>
+          </div>
+        </div>
+
+        {/* visits timeline */}
+        <div className="card lg:col-span-2">
+          <div className="card-head"><h3 className="font-bold">تاريخ الزيارات</h3><span className="badge bg-brand-50 text-brand-700">{data.visits.length} زيارة</span></div>
+          <div className="card-body max-h-96 overflow-y-auto">
+            {data.visits.map((v: any) => {
+              const s = statusBadge(v.status);
+              return (
+                <div key={v.id} className="flex items-center justify-between border-b border-slate-100 py-2.5 last:border-0">
+                  <div>
+                    <div className="text-sm font-semibold">د. {v.doctor.name} <span className="text-[11px] font-normal text-slate-500">{v.doctor.specialty}</span></div>
+                    <div className="text-[11px] text-slate-500">{fmtDateTime(v.date)}{v.reason ? ` · ${v.reason}` : ''}</div>
+                  </div>
+                  <Badge tone={s.tone}>{s.label}</Badge>
+                </div>
+              );
+            })}
+            {!data.visits.length && <div className="py-6 text-center text-sm text-slate-500">لا زيارات بعد</div>}
+          </div>
+        </div>
+
+        {/* notes */}
+        <div className="card lg:col-span-3">
+          <div className="card-head"><h3 className="font-bold">ملاحظات طبية</h3></div>
+          <div className="card-body text-sm">
+            {p.notes ? <div className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{p.notes}</div>
+              : <div className="text-slate-400">لا ملاحظات — أضفها من "تعديل البيانات"</div>}
+          </div>
+        </div>
+
+        {/* prescriptions */}
+        <div className="card lg:col-span-2">
+          <div className="card-head"><h3 className="font-bold">الروشتات</h3><span className="badge bg-brand-50 text-brand-700">{data.prescriptions.length}</span></div>
+          <div className="card-body max-h-80 overflow-y-auto">
+            {data.prescriptions.map((rx: any) => (
+              <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
+                <div className="flex justify-between"><span className="text-sm font-semibold">{rx.diagnosis}</span><span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
+                <div className="text-[11px] text-slate-500">د. {rx.doctor.name} · {(rx.medications as any[]).length} دواء</div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {(rx.medications as any[]).slice(0, 4).map((m, i) => (
+                    <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{m.name}</span>
+                  ))}
+                  {(rx.medications as any[]).length > 4 && <span className="text-[10px] text-slate-400">+{(rx.medications as any[]).length - 4}</span>}
+                </div>
+              </div>
+            ))}
+            {!data.prescriptions.length && <div className="py-6 text-center text-sm text-slate-500">لا روشتات بعد</div>}
+          </div>
+        </div>
+
+        {/* invoices summary */}
+        <div className="card">
+          <div className="card-head"><h3 className="font-bold">الفواتير</h3></div>
+          <div className="card-body max-h-80 overflow-y-auto text-sm">
+            {data.invoices.map((inv: any) => (
+              <div key={inv.id} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
+                <span className="font-mono text-xs">{inv.number}</span>
+                <span className="font-bold">{fmtEGP(inv.total)}</span>
+              </div>
+            ))}
+            {!data.invoices.length && <div className="py-6 text-center text-slate-500">لا فواتير</div>}
+          </div>
+        </div>
+
+        {/* labs */}
+        <div className="card lg:col-span-3">
+          <div className="card-head"><h3 className="font-bold">التحاليل</h3><span className="badge bg-emerald-50 text-emerald-700">{labs.length}</span></div>
+          <div className="card-body"><AttachmentList items={labs} kind="LAB" /></div>
+        </div>
+        <div className="card lg:col-span-2">
+          <div className="card-head"><h3 className="font-bold">الأشعة والصور</h3></div>
+          <div className="card-body"><AttachmentList items={imaging} kind="IMAGING" /></div>
+        </div>
+        <div className="card">
+          <div className="card-head"><h3 className="font-bold">تقارير أخرى</h3></div>
+          <div className="card-body"><AttachmentList items={reports} kind="REPORT" /></div>
+        </div>
+      </div>
+
+      {editing && (
+        <Modal title={`تعديل بيانات ${p.name}`} onClose={() => setEditing(false)} width={520}>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className="field-label">الاسم</label><input className="inp" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+            <div><label className="field-label">الهاتف</label><input className="inp" dir="ltr" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><label className="field-label">النوع</label>
+              <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
+                <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
+              </select></div>
+            <div><label className="field-label">العنوان</label><input className="inp" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
+            <div className="col-span-2"><label className="field-label">ملاحظات طبية</label>
+              <textarea className="inp min-h-24" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEditing(false)}>إلغاء</Button>
+            <Button onClick={saveEdit}>حفظ</Button>
+          </div>
+        </Modal>
+      )}
+
+      {upload && (
+        <Modal title={`إضافة ${KIND_LABEL[upload.kind]}`} onClose={() => setUpload(null)} width={460}>
+          <label className="field-label">اسم التحليل / الفحص</label>
+          <input className="inp" value={upName} onChange={e => setUpName(e.target.value)} placeholder="مثال: صورة دم كاملة" />
+          <label className="field-label mt-2">ملاحظة (اختياري)</label>
+          <input className="inp" value={upNotes} onChange={e => setUpNotes(e.target.value)} placeholder="النتيجة أو ملخص" />
+          <label className="field-label mt-2">الملف (صورة أو PDF — حتى ٣ ميجا)</label>
+          <input type="file" accept="image/*,application/pdf" onChange={onFile}
+            className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
+          {upData && <p className="mt-1 text-[11px] text-emerald-600">تم تجهيز الملف ✓</p>}
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setUpload(null)}>إلغاء</Button>
+            <Button onClick={submitUpload} disabled={busy}>{busy ? 'جاري الرفع...' : 'إرفاق في الملف'}</Button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
