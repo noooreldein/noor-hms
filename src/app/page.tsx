@@ -2,84 +2,140 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+const FEATURES = [
+  { icon: '📁', t: 'ملف طبي شامل', d: 'زيارات، روشتات، تحاليل وأشعة مرفقة، وملاحظات — كل حاجة عن المريض في مكان واحد.' },
+  { icon: '🪪', t: 'طابور حي', d: 'المريض يشوف رقمه وكم واحد قدامه، بيتحدث تلقائياً مع كل حالة.' },
+  { icon: '💬', t: 'شات دكتور ↔ مريض', d: 'محادثات مباشرة، رسائل مقروءة، وردود فورية من فريق العيادة.' },
+  { icon: '🔔', t: 'واتساب تلقائي', d: 'تأكيد الحجز، تنبيهات الطابور، ورابط تقييم بعد الزيارة — كله اتوماتيك.' },
+  { icon: '℞', t: 'روشتات إلكترونية', d: 'أدوية وجرعات مرتبطة بملف المريض وسجل الزيارة، مع صيدلية ومخزون.' },
+  { icon: '📊', t: 'تقارير وتحليلات', d: 'إيرادات ومواعيد وتقييمات الأطباء — أرقام عيادتك واضحة قدامك.' },
+];
+
 export default function LandingPage() {
   const [clinic, setClinic] = useState<any>(null);
   useEffect(() => { fetch('/api/public/clinic').then(r => r.json()).then(setClinic).catch(() => {}); }, []);
-  const name = clinic?.name || 'عيادتك';
+  const name = clinic?.name || 'عيادة النور الطبية';
 
   return (
     <main className="min-h-screen bg-slate-50">
       {/* Nav */}
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">N</div>
-          <div>
-            <div className="text-base font-bold">Noor HMS</div>
-            <div className="text-[11px] text-slate-500">نظام إدارة العيادات</div>
+      <nav className="sticky top-0 z-10 border-b border-slate-200/70 bg-white/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">N</div>
+            <div>
+              <div className="text-base font-bold">{name}</div>
+              <div className="text-[11px] text-slate-500">{clinic?.specialty || 'نظام إدارة عيادات متكامل'}</div>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/patient/doctors" className="btn-outline hidden sm:inline-flex">احجز موعد</Link>
-          <Link href="/login" className="btn-outline">دخول الإدارة</Link>
+          <div className="flex items-center gap-3">
+            <Link href="/patient/doctors" className="btn-outline hidden sm:inline-flex">احجز موعد</Link>
+            <Link href="/login" className="btn-primary">دخول الإدارة</Link>
+          </div>
         </div>
       </nav>
 
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-6 pb-16 pt-10 text-center">
-        <div className="mx-auto mb-4 inline-block rounded-full bg-brand-50 px-4 py-1.5 text-xs font-bold text-brand-700">
-          {clinic?.specialty || 'عيادة متكاملة'} {clinic?.address ? `· ${clinic.address}` : ''}
+      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50/80 via-white to-slate-50">
+        <div className="mx-auto max-w-6xl px-6 pb-20 pt-16 text-center">
+          <div className="mx-auto mb-5 inline-block rounded-full border border-brand-200 bg-white px-4 py-1.5 text-xs font-bold text-brand-700 shadow-sm">
+            {clinic?.specialty || 'عيادة متكاملة'} {clinic?.address ? `· ${clinic.address}` : '· حجز أونلاين وطابور حي'}
+          </div>
+          <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight text-slate-900 md:text-5xl">
+            رعاية طبية من أول الحجز لحد الروشتة
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-600">
+            احجز موعدك أونلاين في دقيقة، تابع دورك في الطابور لايف، واستلم روشتاتك وتحاليلك في ملفك الطبي — وتكلم مع دكتورك في أي وقت.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/patient/doctors" className="btn-primary px-8 py-3.5 text-base !bg-emerald-600 hover:!bg-emerald-700">احجز موعدك الآن</Link>
+            <Link href="/patient/register" className="btn-outline px-8 py-3.5 text-base">إنشاء حساب مريض</Link>
+          </div>
+          <div className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5">✓ تأكيد حجز فوري</span>
+            <span className="flex items-center gap-1.5">✓ تنبيه واتساب قبل دورك</span>
+            <span className="flex items-center gap-1.5">✓ تقييمات من مرضى فعليين</span>
+            <span className="flex items-center gap-1.5">✓ ملف طبي محفوظ لك</span>
+          </div>
         </div>
-        <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight md:text-5xl">
-          {name}
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600">
-          مواعيد بلا تعارض، روشتات إلكترونية، ملف طبي شامل لكل مريض، تنبيهات واتساب تلقائية، وشات مباشر بين الدكتور والمريض. احجز موعدك أونلاين في دقيقة.
-        </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link href="/patient/doctors" className="btn-primary px-6 py-3 text-base !bg-emerald-600 hover:!bg-emerald-700">احجز موعدك الآن ⌕</Link>
-        </div>
-        {clinic?.phone && <p className="mt-4 text-xs text-slate-500">للحجز التليفوني: <span className="font-mono" dir="ltr">{clinic.phone}</span></p>}
       </section>
 
       {/* Features */}
-      <section className="mx-auto max-w-6xl px-6 pb-16">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            ['病历ات المرضى', 'ملف طبي كامل لكل مريض: بيانات، تاريخ مرضي، حساسية، وروشتاته السابقة.'],
-            ['المواعيد', 'جدولة مواعيد لكل طبيب مع حالات (محجوز/تم/ملغي/لم يحضر) وبحث سريع.'],
-            ['الروشتات الإلكترونية', 'اكتب الروشتة مع الأدوية والجرعات، وترتبط بملف المريض والطبيب.'],
-            ['الصيدلية', 'مخزون أدوية مع تنبيه تلقائي عند الاقتراب من حد الطلب.'],
-            ['الفواتير والإيرادات', 'فواتير مرتبطة بالمرضى وحالة الدفع، وتقارير إيرادات شهرية.'],
-            ['عزل بيانات كامل', 'كل عيادة تشوف بياناتها فقط — عزل على مستوى كل استعلام (multi-tenant).'],
-          ].map(([t, d]) => (
-            <div key={t} className="card p-6">
-              <h3 className="text-base font-bold">{t}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-slate-600">{d}</p>
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <h2 className="text-center text-2xl font-extrabold">نظام واحد يشيل العيادة كلها</h2>
+        <p className="mt-2 text-center text-sm text-slate-500">كل ما تحتاجه العيادة — وكل ما يحتاجه مريضك</p>
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map(f => (
+            <div key={f.t} className="card p-6 transition hover:-translate-y-0.5 hover:shadow-md">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-xl">{f.icon}</div>
+              <h3 className="mt-3.5 text-base font-bold">{f.t}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-slate-600">{f.d}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Two-sided marketplace */}
-      <section className="mx-auto max-w-6xl px-6 pb-16">
-        <h2 className="mb-8 text-center text-2xl font-extrabold">منصة واحدة، عالجان</h2>
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="card border-2 border-brand-100 p-7">
-            <h3 className="text-lg font-bold text-brand-700">للإدارة</h3>
-            <p className="mt-1 text-sm text-slate-600">سجّل عيادتك وضمّ فريقك: مرضى ومواعيد وروشتات وصيدلية وفواتير وتقارير — ببيانات معزولة بالكامل وباقات اشتراك مرنة.</p>
-            <Link href="/login" className="btn-primary mt-5">دخول النظام</Link>
-          </div>
-          <div className="card border-2 border-emerald-100 p-7">
-            <h3 className="text-lg font-bold text-emerald-700">للمرضى</h3>
-            <p className="mt-1 text-sm text-slate-600">ابحث عن طبيب بالتخصص والتقييمات، احجز أونلاين، شوف روشتاتك وفواتيرك، وتكلم مع دكتورك في شات مباشر — مجاناً.</p>
-            <Link href="/patient/doctors" className="btn-outline mt-5 !border-emerald-600 !text-emerald-700 hover:!bg-emerald-600 hover:!text-white">ابحث عن طبيب</Link>
+      {/* How it works */}
+      <section className="bg-white py-16">
+        <div className="mx-auto max-w-6xl px-6">
+          <h2 className="text-center text-2xl font-extrabold">رحلة المريض في ٤ خطوات</h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-4">
+            {[
+              ['١', 'ابحث واختار', 'اختار الدكتور المناسب بالتخصص والتقييمات وسعر الكشف.'],
+              ['٢', 'احجز أونلاين', 'اختار المعاد المناسب — التأكيد بيوصلك واتساب فوراً.'],
+              ['٣', 'تابع دورك', 'شاشة الطابور الحي بتوريك رقمك وكم واحد قدامك.'],
+              ['٤', 'استلم ملفك', 'الروشتة والتحاليل في حسابك — وتقييمك بيساعد غيرك.'],
+            ].map(([n, t, d]) => (
+              <div key={n} className="relative text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-lg font-extrabold text-white shadow-md">{n}</div>
+                <h3 className="mt-4 text-sm font-bold">{t}</h3>
+                <p className="mt-1.5 text-xs leading-5 text-slate-500">{d}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Pricing */}
-      <footer className="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
-        Noor HMS — نظام إدارة العيادات · ملف طبي شامل، حجز أونلاين، شات دكتور↔مريض، وتنبيهات واتساب تلقائية
+      {/* Two audiences */}
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="card border-2 border-brand-100 p-8">
+            <h3 className="text-lg font-bold text-brand-700">للعيادة والإدارة</h3>
+            <p className="mt-2 text-sm leading-7 text-slate-600">
+              مرضى ومواعيد وروشتات وصيدلية وفواتير وتقارير، ملف طبي شامل لكل مريض، وتنبيهات واتساب أوتوماتيك — نسختك الخاصة، بياناتك ملكك وحدك.
+            </p>
+            <Link href="/login" className="btn-primary mt-6">دخول النظام</Link>
+          </div>
+          <div className="card border-2 border-emerald-100 p-8">
+            <h3 className="text-lg font-bold text-emerald-700">للمرضى</h3>
+            <p className="mt-2 text-sm leading-7 text-slate-600">
+              حسابك الشخصي: مواعيدك، روشتاتك، تحاليلك وأشعتك، فواتيرك، وشات مباشر مع دكتورك — كله مجاني.
+            </p>
+            <div className="mt-6 flex gap-2">
+              <Link href="/patient/doctors" className="btn-primary !bg-emerald-600 hover:!bg-emerald-700">احجز دكتور</Link>
+              <Link href="/patient/login" className="btn-outline">دخول المريض</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-slate-200 bg-white py-10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">N</div>
+            <div>
+              <div className="text-sm font-bold">{name}</div>
+              <div className="text-[10px] text-slate-400">Noor HMS — نظام إدارة العيادات</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-5 text-xs text-slate-500">
+            <Link href="/patient/doctors" className="hover:text-brand-600">احجز موعد</Link>
+            <Link href="/patient/login" className="hover:text-brand-600">بوابة المريض</Link>
+            <Link href="/login" className="hover:text-brand-600">دخول الإدارة</Link>
+            {clinic?.phone && <span className="font-mono" dir="ltr">{clinic.phone}</span>}
+          </div>
+        </div>
       </footer>
     </main>
   );
