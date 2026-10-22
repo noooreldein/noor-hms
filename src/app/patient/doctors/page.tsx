@@ -7,9 +7,10 @@ import { SearchBox } from '@/components/ui/SearchBox';
 import { useToast } from '@/components/ui/Toast';
 
 const Stars = ({ rating, count }: { rating: number; count: number }) => (
-  <span className="text-xs text-amber-500">
-    {'★'.repeat(Math.round(rating))}{'☆'.repeat(5 - Math.round(rating))}
-    <span className="ms-1 text-slate-500">({count})</span>
+  <span className="flex items-center gap-1" title={`${rating} من 5`}>
+    <span className="text-amber-400">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5 - Math.round(rating))}</span>
+    <span className="text-[11px] font-semibold text-slate-600 tabular-nums">{rating > 0 ? rating.toFixed(1) : 'جديد'}</span>
+    <span className="text-[11px] text-slate-400">({count})</span>
   </span>
 );
 
@@ -49,32 +50,63 @@ export default function BrowseDoctorsPage() {
 
   return (
     <>
-      <div className="mb-5">
+      <div className="mb-6">
         <h1 className="text-xl font-extrabold">ابحث عن دكتور واحجز أونلاين</h1>
         <div className="text-xs text-slate-500">تقييمات من مرضى فعليين — والحجز يتأكد فوراً</div>
       </div>
-      <div className="mb-4 flex flex-wrap gap-3">
+
+      <div className="mb-5 flex flex-wrap gap-3">
         <SearchBox value={q} onChange={setQ} placeholder="اسم الدكتور أو تخصصه..." />
         <select className="inp max-w-44" value={specialty} onChange={e => setSpecialty(e.target.value)}>
           <option value="">كل التخصصات</option>
           {specialties.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+      {specialties.length > 1 && (
+        <div className="mb-5 flex flex-wrap gap-2">
+          {specialties.slice(0, 8).map(sp => (
+            <button key={sp} onClick={() => setSpecialty(specialty === sp ? '' : sp)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${specialty === sp ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 hover:text-emerald-700'}`}>
+              {sp}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="mb-3 text-xs font-semibold text-slate-500">{rows.length} دكتور متاح للحجز</div>
+
+      <div className="grid gap-4">
         {rows.map(d => (
-          <div key={d.id} className="card p-5">
-            <div className="flex items-start justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-lg font-extrabold text-emerald-700">
-                {d.name.replace('د. ', '').charAt(0)}
+          <div key={d.id} className="card group flex flex-col gap-4 p-5 transition hover:shadow-md sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="relative">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-sm">
+                  {d.name.replace('د. ', '').charAt(0)}
+                </div>
+                <span className="absolute -bottom-1 -start-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 ring-2 ring-white">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
               </div>
-              <Stars rating={d.rating} count={d.reviewsCount} />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-base font-bold">{d.name}</span>
+                  <span className="badge bg-teal-50 text-teal-700">متاح</span>
+                </div>
+                <div className="mt-0.5 text-xs font-semibold text-emerald-700">{d.specialty}</div>
+                <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                  <Stars rating={d.rating} count={d.reviewsCount} />
+                  <span className="text-slate-300">|</span>
+                  <span className="truncate">🏥 {d.clinic}{d.address ? ` — ${d.address}` : ''}</span>
+                </div>
+              </div>
             </div>
-            <div className="mt-3 font-bold">{d.name}</div>
-            <div className="text-xs text-slate-500">{d.specialty}</div>
-            <div className="mt-2 text-xs text-slate-500">📍 {d.clinic}{d.address ? ` — ${d.address}` : ''}</div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="font-mono text-sm font-bold text-emerald-700">{d.fee ? `${d.fee} ج.م` : '—'}</span>
-              <Button size="sm" className="!bg-emerald-600 hover:!bg-emerald-700" onClick={() => {
+            <div className="flex items-center justify-between gap-3 border-slate-100 pt-3 sm:ms-auto sm:flex-col sm:items-end sm:border-s sm:border-s-slate-100 sm:pt-0 sm:pe-2">
+              <div className="text-end">
+                <div className="text-lg font-extrabold text-slate-900">{d.fee ? `${d.fee}` : '—'}</div>
+                <div className="text-[10px] text-slate-500">ج.م / الكشف</div>
+              </div>
+              <Button size="sm" className="shrink-0 !bg-emerald-600 hover:!bg-emerald-700 sm:px-6" onClick={() => {
                 const dt = new Date(); dt.setDate(dt.getDate() + 1); dt.setHours(10, 0, 0, 0);
                 setDate(dt.toISOString().slice(0, 16)); setReason('');
                 setBook(d);
@@ -82,7 +114,13 @@ export default function BrowseDoctorsPage() {
             </div>
           </div>
         ))}
-        {!rows.length && <div className="card p-10 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-3">لا نتائج — جرّب كلمة أخرى</div>}
+        {!rows.length && (
+          <div className="card flex flex-col items-center gap-2 p-12 text-center">
+            <div className="text-4xl">🔍</div>
+            <div className="text-sm font-bold text-slate-700">لا نتائج مطابقة</div>
+            <div className="text-xs text-slate-500">جرّب كلمة بحث أخرى أو غيّر التخصص</div>
+          </div>
+        )}
       </div>
 
       {book && (
