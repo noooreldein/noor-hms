@@ -1,9 +1,13 @@
 # دليل النشر الكامل (مجاني بالكامل)
 
-## 1) قاعدة البيانات — Neon (Postgres مجاني)
-1. أنشئ حساباً على neon.tech وأنشئ مشروعاً
-2. انسخ Connection String وضعه في `DATABASE_URL`
-3. محلياً: `npm run db:push` لإنشاء الجداول
+## 1) قاعدة البيانات — Supabase (Postgres مجاني)
+1. أنشئ حساباً على supabase.com → New Project (الباقة المجانية: 500MB — تكفي عيادة لسنوات)
+2. Project Settings → Database → Connection string → **URI**
+   - انسخ رابط الـ **Transaction pooler** (المنفذ 6543) — هو الأنسب لسيرفرات Vercel
+3. ضعه في `DATABASE_URL` وأضف: `?sslmode=require&pgbouncer=true&connection_limit=1`
+   - مثال: `postgresql://postgres.abcxyz:PASS@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true&connection_limit=1`
+4. محلياً: `npm run db:push` لإنشاء الجداول (استخدم رابط Session pooler المنفذ 5432 لأوامر البناء المحلية)
+5. ملاحظة: لا تفعّل ميزات Supabase الأخرى (Auth/Storage) — النظام يستخدم Prisma مباشرة على Postgres، Supabase هنا مستضيف قاعدة بيانات فقط
 
 ## 2) واتساب التنبيهات (اختياري للتجربة — مطلوب للإرسال الفعلي)
 النظام يعمل في **وضع تجريبي** بدون أي إعداد: الرسائل تُسجل في صندوق الصادر وتظهر أكواد الاقتران في لوحة الأدمن.
