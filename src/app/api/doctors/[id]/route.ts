@@ -19,6 +19,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.specialty != null && { specialty: body.specialty }),
       ...(body.phone !== undefined && { phone: body.phone || null }),
       ...(body.fee != null && { fee: Number(body.fee) || 0 }),
+      ...(body.slotMinutes != null && { slotMinutes: Math.min(480, Math.max(5, Number(body.slotMinutes) || 20)) }),
     },
   });
   return ok(doctor);

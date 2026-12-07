@@ -1,5 +1,6 @@
 import { createHash, randomInt } from 'crypto';
 import { prisma } from './db';
+import { buildQueue, queuePositionOf } from './queue';
 
 /**
  * WhatsApp notification engine.
@@ -82,17 +83,26 @@ export async function waConnected(clinicId: string): Promise<boolean> {
 
 /** Queue position for a scheduled appointment (patients ahead, same doctor, same day). */
 export async function queueAhead(appointment: { doctorId: string; date: Date; id: string }) {
+  // the queue is attendance-based: only patients who actually checked in hold a
+  // place, so a no-show never pushes anyone's alert forward
   const day = await prisma.appointment.findMany({
     where: {
       doctorId: appointment.doctorId,
       status: 'SCHEDULED',
+      deletedAt: null,
+      checkedInAt: { not: null },
       date: {
         gte: new Date(new Date(appointment.date).setHours(0, 0, 0, 0)),
         lte: new Date(new Date(appointment.date).setHours(23, 59, 59, 999)),
       },
     },
+    include: { patient: { select: { id: true, name: true } } },
     orderBy: { date: 'asc' },
   });
-  const ahead = day.filter(a => a.date < appointment.date).length;
-  return { ahead, position: ahead + 1 };
+  const queue = buildQueue(day.map(a => ({
+    id: a.id, patientId: a.patientId, patientName: a.patient.name, doctorId: a.doctorId,
+    date: a.date, status: a.status, checkedInAt: a.checkedInAt, isWalkIn: a.isWalkIn,
+  })));
+  const position = queuePositionOf(queue, appointment.id);
+  return { ahead: position === null ? null : position - 1, position };
 }

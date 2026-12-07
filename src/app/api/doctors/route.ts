@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
     data: {
       clinicId: cid, name: body.name, specialty: body.specialty,
       phone: body.phone || null, fee: Number(body.fee) || 0,
+      ...(body.slotMinutes != null && { slotMinutes: Math.min(480, Math.max(5, Number(body.slotMinutes) || 20)) }),
     },
   });
   return ok(doctor);

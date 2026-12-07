@@ -6,7 +6,15 @@ import { bad, ok } from '@/lib/api';
 import { queueAhead, sendWhatsApp, waConnected } from '@/lib/whatsapp';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { changedFields, pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
+import { checkSlot } from '@/lib/scheduling-service';
+import {
+  SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
+} from '@/lib/appointment-conflict';
 
+/**
+ * Update an appointment. A new `date` is a reschedule and goes through the same
+ * slot validation as a new booking; the database constraint still arbitrates.
+ */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
@@ -15,14 +23,43 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   });
   if (!existing) return bad('الموعد غير موجود', 404);
   const body = await req.json().catch(() => ({}));
-  const appointment = await prisma.appointment.update({
-    where: { id: params.id },
-    data: {
-      ...(body.status != null && { status: body.status }),
-      ...(body.date != null && { date: new Date(body.date) }),
-      ...(body.notes !== undefined && { notes: body.notes || null }),
-    },
-  });
+
+  let newStart = existing.date;
+  let newEnd = existing.endsAt;
+  if (body.date != null) {
+    const start = new Date(body.date);
+    if (Number.isNaN(start.getTime())) return bad('تاريخ غير صالح');
+    const slot = await checkSlot({
+      clinicId: session.clinicId!, doctorId: existing.doctorId, start,
+      serviceId: body.serviceId ?? existing.serviceId,
+      excludeAppointmentId: existing.id,
+    });
+    if (!slot.ok) {
+      if (slot.reason === 'not-configured') return bad(SLOTS_NOT_CONFIGURED_MESSAGE, 409);
+    if (slot.reason === 'not-a-slot') {
+        return Response.json({ error: SLOT_UNAVAILABLE_MESSAGE, availableSlots: slot.slots }, { status: 409 });
+      }
+      return bad('الطبيب غير موجود', 404);
+    }
+    newStart = slot.start;
+    newEnd = slot.end;
+  }
+
+  let appointment;
+  try {
+    appointment = await prisma.appointment.update({
+      where: { id: params.id },
+      data: {
+        ...(body.date != null && { date: newStart, endsAt: newEnd }),
+        ...(body.serviceId !== undefined && { serviceId: body.serviceId || null }),
+        ...(body.status != null && { status: body.status }),
+        ...(body.notes !== undefined && { notes: body.notes || null }),
+      },
+    });
+  } catch (error) {
+    if (isOverlapViolation(error)) return bad(SLOT_TAKEN_MESSAGE, 409);
+    throw error;
+  }
 
   const diff = changedFields(
     pickAuditFields('Appointment', existing as unknown as Record<string, unknown>),
@@ -63,7 +100,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(body.status)) {
       const sameDay = await prisma.appointment.findMany({
         where: {
-          doctorId: full.doctorId, status: 'SCHEDULED',
+          doctorId: full.doctorId, status: 'SCHEDULED', deletedAt: null,
           date: {
             gte: new Date(new Date(full.date).setHours(0, 0, 0, 0)),
             lte: new Date(new Date(full.date).setHours(23, 59, 59, 999)),
