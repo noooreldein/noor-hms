@@ -9,6 +9,8 @@ import { Badge, statusBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { fmtEGP } from '@/lib/money';
+import { VisitNoteEditor } from '@/components/VisitNoteEditor';
+import { VitalsPanel } from '@/components/VitalsPanel';
 
 const KIND_LABEL: Record<string, string> = { LAB: 'تحليل', IMAGING: 'أشعة', REPORT: 'تقرير' };
 
@@ -23,11 +25,14 @@ export default function PatientFilePage() {
   const [upNotes, setUpNotes] = useState('');
   const [upData, setUpData] = useState('');
   const [busy, setBusy] = useState(false);
+  const [doctors, setDoctors] = useState<any[]>([]);
+  const [visitOpen, setVisitOpen] = useState(false);
 
   const load = useCallback(() => {
     api(`/api/patients/${id}`).then(setData).catch(e => toast(e.message, 'err'));
   }, [id, toast]);
   useEffect(load, [load]);
+  useEffect(() => { api('/api/doctors').then(d => setDoctors(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
 
   if (!data) return <div className="text-sm text-slate-500">جاري تحميل الملف...</div>;
   const p = data.patient;
@@ -35,9 +40,14 @@ export default function PatientFilePage() {
   const imaging = data.attachments.filter((a: any) => a.kind === 'IMAGING');
   const reports = data.attachments.filter((a: any) => a.kind === 'REPORT');
 
-  const startEdit = () => { setForm({ name: p.name, phone: p.phone, gender: p.gender || '', address: p.address || '', notes: p.notes || '' }); setEditing(true); };
+  const startEdit = () => { setForm({ name: p.name, phone: p.phone, gender: p.gender || '', address: p.address || '', notes: p.notes || '', nationalId: p.nationalId || '', birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : '' }); setEditing(true); };
   const saveEdit = async () => {
-    try { await api(`/api/patients/${id}`, { method: 'PATCH', body: form }); toast('تم حفظ الملف ✓'); setEditing(false); load(); }
+    try {
+      const res = await api(`/api/patients/${id}`, { method: 'PATCH', body: form });
+      toast('تم حفظ الملف ✓');
+      if (res?.warnings?.length) toast(res.warnings[0], 'err');
+      setEditing(false); load();
+    }
     catch (e: any) { toast(e.message, 'err'); }
   };
 
@@ -93,6 +103,7 @@ export default function PatientFilePage() {
         </div>
         <div className="flex items-center gap-2">
           <a href={`/api/patients/${id}/export`} className="btn-outline btn-sm inline-block">تصدير الملف</a>
+          <Button size="sm" variant="outline" onClick={() => setVisitOpen(true)}>+ زيارة جديدة</Button>
           <Button size="sm" onClick={startEdit}>تعديل البيانات</Button>
         </div>
       </div>
@@ -103,6 +114,7 @@ export default function PatientFilePage() {
           <div className="card-head"><h3 className="font-bold">البيانات الأساسية</h3></div>
           <div className="card-body text-sm">
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><span className="font-mono" dir="ltr">{p.phone}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الرقم القومي</span><span className="font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">النوع</span><span>{p.gender || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
@@ -140,6 +152,55 @@ export default function PatientFilePage() {
           </div>
         </div>
 
+        {/* visit notes: the clinical record, newest first */}
+        <div className="card lg:col-span-3">
+          <div className="card-head">
+            <h3 className="font-bold">زيارات وملاحظات طبية</h3>
+            <span className="badge bg-brand-50 text-brand-700">{data.visitNotes?.length ?? 0} زيارة</span>
+          </div>
+          <div className="card-body max-h-[28rem] overflow-y-auto">
+            {(data.visitNotes ?? []).map((v: any) => (
+              <div key={v.id} className="border-b border-slate-100 py-3 last:border-0">
+                <div className="mb-1 flex items-center justify-between">
+                  <div className="text-sm font-semibold">د. {v.doctor?.name} <span className="text-[11px] font-normal text-slate-500">{v.doctor?.specialty}</span></div>
+                  <div className="text-[11px] text-slate-500">{fmtDateTime(v.createdAt)}</div>
+                </div>
+                <div className="grid gap-1 text-[13px]">
+                  <div><span className="text-slate-500">الشكوى: </span>{v.complaint}</div>
+                  {v.examination && <div><span className="text-slate-500">الفحص: </span>{v.examination}</div>}
+                  {Array.isArray(v.diagnoses) && v.diagnoses.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-slate-500">التشخيص: </span>
+                      {v.diagnoses.map((d: any, i: number) => (
+                        <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
+                          {d.code ? <span className="font-mono text-[10px] text-slate-500" dir="ltr">{d.code} </span> : null}{d.text}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {v.plan && <div><span className="text-slate-500">الخطة: </span>{v.plan}</div>}
+                  {v.followUpAt && <div className="text-[11px] text-brand-700">متابعة: {fmtDate(v.followUpAt)}</div>}
+                </div>
+                <div className="mt-1 flex items-center gap-3">
+                  {v.prescription && <a href={`/api/prescriptions/${v.prescription.id}/pdf`} target="_blank" className="text-[11px] font-bold text-brand-600">طباعة الروشتة</a>}
+                  <button className="text-[11px] text-slate-500 hover:text-slate-700"
+                    onClick={async () => {
+                      try {
+                        await api(`/api/patients/${id}/visits`, { method: 'POST', body: { doctorId: v.doctorId, copyFromId: v.id } });
+                        toast('تم سحب الزيارة لزيارة جديدة — راجعها وعدّلها'); load();
+                      } catch (e: any) { toast(e.message, 'err'); }
+                    }}>سحب كزيارة جديدة</button>
+                </div>
+              </div>
+            ))}
+            {!(data.visitNotes ?? []).length && (
+              <div className="py-6 text-center text-sm text-slate-500">لا زيارات مسجلة — اضغط «+ زيارة جديدة»</div>
+            )}
+          </div>
+        </div>
+
+        <VitalsPanel patientId={String(id)} />
+
         {/* prescriptions */}
         <div className="card lg:col-span-2">
           <div className="card-head"><h3 className="font-bold">الروشتات</h3><span className="badge bg-brand-50 text-brand-700">{data.prescriptions.length}</span></div>
@@ -147,7 +208,9 @@ export default function PatientFilePage() {
             {data.prescriptions.map((rx: any) => (
               <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
                 <div className="flex justify-between"><span className="text-sm font-semibold">{rx.diagnosis}</span><span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
-                <div className="text-[11px] text-slate-500">د. {rx.doctor.name} · {(rx.medications as any[]).length} دواء</div>
+                <div className="text-[11px] text-slate-500">د. {rx.doctor.name} · {(rx.medications as any[]).length} دواء
+                  <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-brand-600">طباعة</a>
+                </div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(rx.medications as any[]).slice(0, 4).map((m, i) => (
                     <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{m.name}</span>
@@ -167,7 +230,10 @@ export default function PatientFilePage() {
             {data.invoices.map((inv: any) => (
               <div key={inv.id} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
                 <span className="font-mono text-xs">{inv.number}</span>
-                <span className="font-bold">{fmtEGP(inv.total)}</span>
+                <span className="flex items-center gap-2">
+                  <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" className="text-[11px] font-bold text-brand-600">طباعة</a>
+                  <span className="font-bold">{fmtEGP(inv.total)}</span>
+                </span>
               </div>
             ))}
             {!data.invoices.length && <div className="py-6 text-center text-slate-500">لا فواتير</div>}
@@ -198,6 +264,11 @@ export default function PatientFilePage() {
               <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
                 <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
               </select></div>
+            <div><label className="field-label">الرقم القومي</label>
+              <input className="inp" dir="ltr" inputMode="numeric" maxLength={14} value={form.nationalId ?? ''}
+                onChange={e => setForm({ ...form, nationalId: e.target.value })} /></div>
+            <div><label className="field-label">تاريخ الميلاد</label>
+              <input className="inp" type="date" value={form.birthDate ?? ''} onChange={e => setForm({ ...form, birthDate: e.target.value })} /></div>
             <div><label className="field-label">العنوان</label><input className="inp" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
             <div className="col-span-2"><label className="field-label">ملاحظات طبية</label>
               <textarea className="inp min-h-24" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
@@ -206,6 +277,18 @@ export default function PatientFilePage() {
             <Button variant="outline" onClick={() => setEditing(false)}>إلغاء</Button>
             <Button onClick={saveEdit}>حفظ</Button>
           </div>
+        </Modal>
+      )}
+
+      {visitOpen && (
+        <Modal title="زيارة جديدة" onClose={() => setVisitOpen(false)} width={640}>
+          <VisitNoteEditor
+            patientId={String(id)}
+            doctors={doctors}
+            visits={(data.visitNotes ?? []).map((v: any) => ({ ...v, summary: (v.diagnoses ?? []).map((d: any) => d.text).join('، ') }))}
+            onSaved={() => { setVisitOpen(false); load(); }}
+            onCancel={() => setVisitOpen(false)}
+          />
         </Modal>
       )}
 

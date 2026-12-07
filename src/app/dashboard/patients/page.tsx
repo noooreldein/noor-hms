@@ -9,7 +9,7 @@ import { SearchBox } from '@/components/ui/SearchBox';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
 
-const empty = { name: '', phone: '', email: '', gender: '', birthDate: '', address: '', notes: '' };
+const empty = { name: '', phone: '', email: '', gender: '', birthDate: '', address: '', notes: '', nationalId: '' };
 
 export default function PatientsPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -28,9 +28,11 @@ export default function PatientsPage() {
 
   const save = async () => {
     try {
-      if (form.id) await api(`/api/patients/${form.id}`, { method: 'PATCH', body: form });
-      else await api('/api/patients', { method: 'POST', body: form });
+      const res = form.id
+        ? await api(`/api/patients/${form.id}`, { method: 'PATCH', body: form })
+        : await api('/api/patients', { method: 'POST', body: form });
       toast('تم حفظ بيانات المريض ✓');
+      if (res?.warnings?.length) toast(res.warnings[0], 'err');
       setForm(null); load();
     } catch (e: any) { toast(e.message, 'err'); }
   };
@@ -50,7 +52,7 @@ export default function PatientsPage() {
           <div className="text-xs text-slate-500">سجل مرضى عيادتك — معزول تماماً عن باقي الحسابات</div>
         </div>
         <div className="grow" />
-        <SearchBox value={q} onChange={setQ} placeholder="بحث بالاسم أو الهاتف..." />
+        <SearchBox value={q} onChange={setQ} placeholder="بحث بالاسم أو الهاتف أو الرقم القومي..." />
         <Button variant="outline" onClick={() => setShowDeleted(v => !v)}>
           {showDeleted ? 'المرضى الحاليين' : 'المحذوفة'}
         </Button>
@@ -86,6 +88,10 @@ export default function PatientsPage() {
               <input className="inp" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
             <div><label className="field-label">الهاتف</label>
               <input className="inp" dir="ltr" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            <div className="col-span-2"><label className="field-label">الرقم القومي (اختياري)</label>
+              <input className="inp" dir="ltr" inputMode="numeric" maxLength={14} placeholder="١٤ رقماً"
+                value={form.nationalId ?? ''} onChange={e => setForm({ ...form, nationalId: e.target.value })} />
+              <p className="mt-1 text-[11px] text-slate-500">لو كتبته بنملأ تاريخ الميلاد والنوع منه، وبنراجع الرقم قبل الحفظ.</p></div>
             <div><label className="field-label">النوع</label>
               <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
                 <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
