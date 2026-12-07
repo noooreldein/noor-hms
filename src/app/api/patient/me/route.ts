@@ -7,8 +7,12 @@ export async function GET() {
   if (error) return error;
   const me = await prisma.patientUser.findUnique({
     where: { id: session.userId },
-    select: { id: true, name: true, email: true, phone: true, gender: true, birthDate: true },
+    select: {
+      id: true, name: true, email: true, phone: true, gender: true, birthDate: true,
+      emailVerifiedAt: true,
+    },
   });
   if (!me) return bad('الحساب غير موجود', 404);
-  return ok(me);
+  const { emailVerifiedAt, ...rest } = me;
+  return ok({ ...rest, emailVerified: !!emailVerifiedAt });
 }

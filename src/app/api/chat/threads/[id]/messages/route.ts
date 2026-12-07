@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { requirePatient } from '@/lib/patient-auth';
 import { bad, ok } from '@/lib/api';
+import { ASSISTANT_CHAT_MESSAGE, canPostAsDoctor } from '@/lib/permissions';
 
 /** Resolve the caller's right to this thread and their side. */
 async function resolve(threadId: string) {
@@ -15,7 +16,7 @@ async function resolve(threadId: string) {
 
   if (clinic) {
     if (thread.clinicId !== clinic.clinicId) return { error: bad('غير مصرح', 403) };
-    return { side: 'DOCTOR' as const, thread };
+    return { side: 'DOCTOR' as const, role: clinic.role, thread };
   }
   if (thread.patientUserId !== patient!.userId) return { error: bad('غير مصرح', 403) };
   return { side: 'PATIENT' as const, thread };
@@ -50,7 +51,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const r = await resolve(params.id);
   if (r.error) return r.error;
-  const { side, thread } = r as any;
+  const { side, role, thread } = r as any;
+
+  // A patient conversation is the doctor's voice: assistants may read it but
+  // must not answer in it as the doctor.
+  if (side === 'DOCTOR' && !canPostAsDoctor(role)) return bad(ASSISTANT_CHAT_MESSAGE, 403);
 
   const { body } = await req.json().catch(() => ({ body: null }));
   if (!body || typeof body !== 'string' || !body.trim()) return bad('اكتب رسالة');
