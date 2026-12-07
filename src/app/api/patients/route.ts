@@ -71,5 +71,7 @@ export async function POST(req: NextRequest) {
     ...requestMeta(req),
   });
 
-  return ok({ patient, warnings: write.warnings });
+  // the patient row plus what the caller should know about it; existing
+  // consumers read the row fields straight off the response
+  return ok({ ...patient, warnings: write.warnings });
 }

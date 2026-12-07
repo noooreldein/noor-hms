@@ -102,7 +102,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     ...requestMeta(req),
   });
 
-  return ok({ patient, warnings: write.warnings });
+  return ok({ ...patient, warnings: write.warnings });
 }
 
 /** Soft delete: the record and its rows are hidden and restorable, never destroyed. */
