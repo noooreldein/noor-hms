@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
-import { fmtDate } from '@/lib/dates';
+import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { ARABIC_WEEK, WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 
 const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طبيب', ASSISTANT: 'مساعد' };
@@ -19,6 +19,7 @@ export default function SettingsPage() {
   const [demoCode, setDemoCode] = useState('');
   const [testMsg, setTestMsg] = useState('');
   const [outbox, setOutbox] = useState<any[]>([]);
+  const [status, setStatus] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [billing, setBilling] = useState<any>(null);
   const [clinicForm, setClinicForm] = useState<any>(null);
@@ -30,7 +31,7 @@ export default function SettingsPage() {
 
   const load = useCallback(() => {
     api('/api/settings').then((d: any) => { setData(d); setWa(d.clinic.whatsapp); }).catch(e => toast(e.message, 'err'));
-    api('/api/admin/whatsapp/status').then((d: any) => setOutbox(d.outbox)).catch(() => {});
+    api('/api/admin/whatsapp/status').then((d: any) => { setOutbox(d.outbox); setStatus(d); }).catch(() => {});
 
     api('/api/billing').then(setBilling).catch(() => {});
     api('/api/clinic-hours').then(setClinicHours).catch(() => {});
@@ -67,7 +68,7 @@ export default function SettingsPage() {
     try {
       await api('/api/admin/whatsapp/test', { method: 'POST' });
       setTestMsg('تم إرسال رسالة تجريبية لرقم العيادة ✓');
-      const d = await api<any>('/api/admin/whatsapp/status'); setOutbox(d.outbox);
+      const d = await api<any>('/api/admin/whatsapp/status'); setOutbox(d.outbox); setStatus(d);
     } catch (e: any) { toast(e.message, 'err'); }
     finally { setBusy(false); }
   };
@@ -198,6 +199,29 @@ export default function SettingsPage() {
                 {isOwner && <Button size="sm" variant="danger" className="w-full" onClick={disconnect}>فصل الرقم</Button>}
               </div>
             )}
+
+            <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+              <div>
+                رقم الواتساب لدى Meta: <b dir="ltr">{status?.phoneNumberId ?? 'غير مضبوط'}</b>
+              </div>
+              {status?.demoMode && (
+                <div className="rounded-lg bg-amber-50 px-3 py-2 text-amber-700">
+                  وضع تجريبي: مفيش مزود واتساب مضبوط على السيرفر، فالرسايل بتتسجل في السجل ومش بتوصل للمرضى.
+                </div>
+              )}
+              <div className="pt-1 font-bold text-slate-600">رسائل واردة من المرضى</div>
+              {!status?.inbound?.length ? (
+                <div>لا رسائل واردة بعد</div>
+              ) : status.inbound.map((m: any) => (
+                <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-700">{m.patient ?? m.fromPhone}</span>
+                    <span dir="ltr" className="text-slate-400">{fmtDateTime(m.receivedAt)}</span>
+                  </div>
+                  <div className="text-slate-600">{m.body}</div>
+                </div>
+              ))}
+            </div>
             {outbox.length > 0 && (
               <div className="mt-2">
                 <div className="mb-1 text-xs font-bold">آخر الرسائل</div>
