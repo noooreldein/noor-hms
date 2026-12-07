@@ -2,56 +2,80 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { monthKey } from '@/lib/dates';
+import { monthlyRevenue, summarizeByDoctor } from '@/lib/reports';
 
-/** Analytics endpoint — the clinic's own numbers only. */
+/**
+ * Analytics endpoint — the clinic's own numbers only.
+ *
+ * Revenue is the sum of the payments actually taken (voided ones excluded),
+ * not the total of the invoices marked paid: an invoice is an opinion, a
+ * payment is money that moved. Outstanding is what the invoices still owe.
+ */
 export async function GET() {
   const { session, error } = await requireSession();
   if (error) return error;
   const cid = session.clinicId!;
 
-  const [invoices, appointments, patients, meds] = await Promise.all([
-    prisma.invoice.findMany({ where: { clinicId: cid, deletedAt: null } }),
-    prisma.appointment.findMany({ where: { clinicId: cid, deletedAt: null } }),
+  const [payments, invoices, appointments, patients, meds, doctors] = await Promise.all([
+    prisma.payment.findMany({
+      where: { clinicId: cid, voidedAt: null },
+      select: { amountMinor: true, method: true, receivedAt: true, doctorId: true, invoiceId: true },
+    }),
+    prisma.invoice.findMany({
+      where: { clinicId: cid, deletedAt: null },
+      select: { totalMinor: true, paidMinor: true, status: true, issuedAt: true },
+    }),
+    prisma.appointment.findMany({
+      where: { clinicId: cid, deletedAt: null },
+      select: { id: true, date: true, status: true, doctorId: true },
+    }),
     prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
-    prisma.medicine.findMany({ where: { clinicId: cid } }),
+    prisma.medicine.findMany({ where: { clinicId: cid }, select: { stock: true, priceMinor: true } }),
+    prisma.doctor.findMany({ where: { clinicId: cid }, select: { id: true, name: true } }),
   ]);
 
-  const months: { key: string; revenue: number; appts: number }[] = [];
+  const months: string[] = [];
   const now = new Date();
   for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ key: monthKey(d), revenue: 0, appts: 0 });
+    months.push(monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
   }
-  invoices.forEach(inv => {
-    const m = months.find(x => x.key === monthKey(inv.issuedAt));
-    if (m) m.revenue += inv.total;
-  });
+  const revenueByMonth = monthlyRevenue(payments, months, receivedAt => monthKey(receivedAt));
+  const appointmentsByMonth = new Map(months.map(m => [m, 0]));
   appointments.forEach(a => {
-    const m = months.find(x => x.key === monthKey(a.date));
-    if (m) m.appts += 1;
+    const key = monthKey(a.date);
+    if (appointmentsByMonth.has(key)) appointmentsByMonth.set(key, (appointmentsByMonth.get(key) ?? 0) + 1);
   });
 
-  const byDoctor = new Map<string, number>();
-  appointments.forEach(a => byDoctor.set(a.doctorId, (byDoctor.get(a.doctorId) ?? 0) + 1));
-  const doctors = await prisma.doctor.findMany({ where: { clinicId: cid } });
+  const invoicedMinor = invoices.reduce((s, i) => s + i.totalMinor, 0);
+  const collectedOnInvoices = invoices.reduce((s, i) => s + i.paidMinor, 0);
+  const outstandingMinor = invoices.reduce((s, i) => s + Math.max(0, i.totalMinor - i.paidMinor), 0);
+
+  const byDoctorAppointments = new Map<string, number>();
+  appointments.forEach(a => byDoctorAppointments.set(a.doctorId, (byDoctorAppointments.get(a.doctorId) ?? 0) + 1));
 
   return ok({
-    totalRevenue: invoices.reduce((s, i) => s + i.total, 0),
-    paidRevenue: invoices.filter(i => i.status === 'PAID').reduce((s, i) => s + i.total, 0),
-    outstanding: invoices.filter(i => i.status === 'UNPAID').reduce((s, i) => s + i.total, 0),
-    months: months.map(m => ({
-      label: m.key.split('-')[1] + '/' + m.key.slice(2, 4),
-      revenue: Math.round(m.revenue),
-      appointments: m.appts,
+    collectedMinor: payments.reduce((s, p) => s + p.amountMinor, 0),
+    collectedOnInvoicesMinor: collectedOnInvoices,
+    invoicedMinor,
+    outstandingMinor,
+    months: revenueByMonth.map((m, index) => ({
+      label: months[index].slice(5, 7) + '/' + months[index].slice(0, 4),
+      revenueMinor: m.totalMinor,
+      payments: m.count,
+      appointments: appointmentsByMonth.get(months[index]) ?? 0,
     })),
-    byDoctor: [...byDoctor.entries()].map(([id, count]) => ({
+    byDoctor: [...byDoctorAppointments.entries()].map(([id, count]) => ({
       label: doctors.find(d => d.id === id)?.name?.split(' ')[0] ?? '—', value: count,
     })),
+    collectedByDoctor: summarizeByDoctor(payments, doctors).map(row => ({
+      label: row.name, value: Math.round(row.collectedMinor / 100),
+      collectedMinor: row.collectedMinor, payments: row.payments, invoices: row.invoices,
+    })),
     statusCounts: ['SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map(s => ({
-      label: ({ SCHEDULED: 'محجوز', COMPLETED: 'تم', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر' } as any)[s],
+      label: ({ SCHEDULED: 'محجوز', COMPLETED: 'تم', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر' } as Record<string, string>)[s],
       value: appointments.filter(a => a.status === s).length,
     })),
-    inventoryValue: meds.reduce((s, m) => s + m.stock * m.price, 0),
+    inventoryValueMinor: meds.reduce((s, m) => s + m.stock * m.priceMinor, 0),
     patients,
   });
 }

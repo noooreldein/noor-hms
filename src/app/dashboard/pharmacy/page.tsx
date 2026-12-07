@@ -10,7 +10,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { useToast } from '@/components/ui/Toast';
 import { fmtEGP } from '@/lib/money';
 
-const empty = { name: '', category: '', price: 0, stock: 0, minStock: 5 };
+const empty = { name: '', category: '', price: '', stock: 0, minStock: 5 };
 
 export default function PharmacyPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -33,7 +33,7 @@ export default function PharmacyPage() {
   };
 
   const low = rows.filter(m => m.stock <= m.minStock);
-  const value = rows.reduce((s, m) => s + m.stock * m.price, 0);
+  const value = rows.reduce((s, m) => s + m.stock * m.priceMinor, 0);
 
   const stockBadge = (m: any) =>
     m.stock === 0 ? <Badge tone="red">نفد</Badge>
@@ -58,11 +58,11 @@ export default function PharmacyPage() {
           render={m => [
             <td key="n" className="td font-semibold">{m.name}</td>,
             <td key="c" className="td"><Badge tone="primary">{m.category}</Badge></td>,
-            <td key="p" className="td font-mono text-xs">{fmtEGP(m.price)}</td>,
+            <td key="p" className="td font-mono text-xs">{fmtEGP(m.priceMinor)}</td>,
             <td key="s" className="td">{stockBadge(m)}</td>,
             <td key="m" className="td text-slate-500">{m.minStock}</td>,
             <td key="a" className="td whitespace-nowrap">
-              <Button size="sm" variant="outline" onClick={() => setForm(m)}>تعديل</Button>
+              <Button size="sm" variant="outline" onClick={() => setForm({ ...m, price: (m.priceMinor / 100).toFixed(2) })}>تعديل</Button>
               {' '}<Button size="sm" variant="danger" onClick={() => setDelId(m.id)}>حذف</Button>
             </td>,
           ]} />
@@ -75,7 +75,8 @@ export default function PharmacyPage() {
             <div><label className="field-label">التصنيف</label>
               <input className="inp" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} /></div>
             <div><label className="field-label">السعر</label>
-              <input className="inp" type="number" value={form.price} onChange={e => setForm({ ...form, price: Number(e.target.value) })} /></div>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0.00" value={form.price}
+                onChange={e => setForm({ ...form, price: e.target.value })} /></div>
             <div><label className="field-label">المخزون</label>
               <input className="inp" type="number" value={form.stock} onChange={e => setForm({ ...form, stock: Number(e.target.value) })} /></div>
             <div><label className="field-label">حد إعادة الطلب</label>

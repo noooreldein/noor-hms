@@ -88,7 +88,7 @@ describe('patient write with a national ID', () => {
   it('refuses an impossible ID with an Arabic message', () => {
     const result = buildPatientWrite({ name: 'محمد', nationalId: '123' });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toMatch(/١٤/);
+    if (!result.ok) expect(result.error).toMatch(/14/);
   });
 
   it('warns but saves when the unofficial check digit does not match', () => {

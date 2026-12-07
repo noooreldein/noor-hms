@@ -66,7 +66,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       medications: p.medications, notes: p.notes, doctor: p.doctor.name,
     })),
     invoices: patient.invoices.map(i => ({
-      id: i.id, number: i.number, items: i.items, total: i.total,
+      id: i.id, number: i.number, subtotalMinor: i.subtotalMinor,
+      discountMinor: i.discountMinor, taxMinor: i.taxMinor,
+      totalMinor: i.totalMinor, paidMinor: i.paidMinor,
       status: i.status, issuedAt: i.issuedAt, dueAt: i.dueAt,
     })),
     attachments: patient.attachments,

@@ -11,7 +11,8 @@ import { prisma } from './db';
 
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'RESTORE' | 'EXPORT' | 'LINK';
 export type AuditEntity =
-  | 'Patient' | 'Prescription' | 'Invoice' | 'Appointment' | 'MedicalAttachment' | 'VisitNote' | 'Vital';
+  | 'Patient' | 'Prescription' | 'Invoice' | 'Payment' | 'Appointment' | 'MedicalAttachment'
+  | 'VisitNote' | 'Vital' | 'Dispense';
 
 /**
  * The fields worth keeping per entity. Deliberately excludes secrets and file
@@ -21,7 +22,15 @@ export type AuditEntity =
 export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
   Patient: ['name', 'phone', 'email', 'gender', 'birthDate', 'address', 'notes', 'patientUserId', 'deletedAt'],
   Prescription: ['patientId', 'doctorId', 'diagnosis', 'medications', 'notes', 'deletedAt'],
-  Invoice: ['patientId', 'number', 'items', 'total', 'status', 'dueAt', 'deletedAt'],
+  Invoice: [
+    'patientId', 'doctorId', 'number', 'subtotalMinor', 'discountMinor', 'taxMinor',
+    'totalMinor', 'paidMinor', 'status', 'dueAt', 'deletedAt',
+  ],
+  Payment: [
+    'invoiceId', 'patientId', 'doctorId', 'receiptNumber', 'method', 'amountMinor',
+    'tenderedMinor', 'changeMinor', 'reference', 'note', 'provider', 'receivedAt',
+    'voidedAt', 'voidReason',
+  ],
   Appointment: ['patientId', 'doctorId', 'date', 'status', 'reason', 'notes', 'deletedAt'],
   MedicalAttachment: ['patientId', 'kind', 'name', 'mimeType', 'notes', 'deletedAt'],
   VisitNote: [
@@ -29,6 +38,7 @@ export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
     'followUpAt', 'prescriptionId', 'copiedFromId', 'deletedAt',
   ],
   Vital: ['patientId', 'type', 'value', 'value2', 'unit', 'measuredAt', 'inRange', 'flags', 'deletedAt'],
+  Dispense: ['patientId', 'prescriptionId', 'doctorId', 'totalMinor', 'voidedAt'],
 };
 
 /** Keep only the auditable fields that are present on the row. */

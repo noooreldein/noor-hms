@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { DateField } from '@/components/ui/DateField';
 
 interface DiagnosisLine { code: string; text: string }
 interface VisitRow {
@@ -138,7 +139,7 @@ export function VisitNoteEditor({
         placeholder="العلاج، الروشتة، تعليمات المتابعة" />
 
       <label className="field-label mt-2">تاريخ المتابعة (اختياري)</label>
-      <input className="inp" type="date" value={form.followUpAt} onChange={e => setForm({ ...form, followUpAt: e.target.value })} />
+      <DateField value={form.followUpAt} onChange={iso => setForm({ ...form, followUpAt: iso })} />
 
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}>إلغاء</Button>

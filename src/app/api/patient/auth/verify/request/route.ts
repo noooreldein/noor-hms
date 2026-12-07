@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       subject: 'رابط تأكيد البريد — Noor HMS',
       text:
         `أهلاً ${user.name}،\n\n` +
-        `ده رابط تأكيد بريدك (صالح ٢٤ ساعة):\n${link}\n\n` +
+        `ده رابط تأكيد بريدك (صالح 24 ساعة):\n${link}\n\n` +
         'لو مش انت اللي طلبت الرابط، تجاهل الرسالة.',
     });
   } catch (error) {

@@ -11,7 +11,7 @@ export default function MyInvoicesPage() {
   const [rows, setRows] = useState<any[]>([]);
   useEffect(() => { api('/api/patient/invoices').then(setRows).catch(() => {}); }, []);
 
-  const due = rows.filter(i => i.status === 'UNPAID').reduce((s, i) => s + i.total, 0);
+  const due = rows.reduce((s: number, i: any) => s + (i.balanceMinor ?? 0), 0);
 
   return (
     <>
@@ -28,7 +28,7 @@ export default function MyInvoicesPage() {
               <td key="n" className="td font-mono text-xs">{i.number}</td>,
               <td key="c" className="td font-semibold">{i.clinic}</td>,
               <td key="d" className="td text-xs text-slate-500">{fmtDate(i.issuedAt)}</td>,
-              <td key="t" className="td font-mono font-bold">{fmtEGP(i.total)}</td>,
+              <td key="t" className="td font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
             ];
           }} />

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, minorFromBody, ok } from '@/lib/api';
 import { required } from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
@@ -23,10 +23,12 @@ export async function POST(req: NextRequest) {
   if (error) return error;
   const body = await req.json().catch(() => null);
   if (!body || !required(body.name)) return bad('اسم الدواء مطلوب');
+  const price = minorFromBody(body, 'priceMinor', 'price');
+  if (!price.ok) return bad(price.error);
   const medicine = await prisma.medicine.create({
     data: {
       clinicId: session.clinicId!, name: body.name, category: body.category || 'عام',
-      price: Number(body.price) || 0, stock: Number(body.stock) || 0,
+      priceMinor: price.minor, stock: Number(body.stock) || 0,
       minStock: Number(body.minStock) || 5,
     },
   });

@@ -12,6 +12,7 @@ import { fmtEGP } from '@/lib/money';
 import { VisitNoteEditor } from '@/components/VisitNoteEditor';
 import { VitalsPanel } from '@/components/VitalsPanel';
 import { isolateLtrRuns } from '@/lib/ltr-isolate';
+import { DateField } from '@/components/ui/DateField';
 
 /** Numbers, dates and drug names stay whole inside Arabic text on screen too. */
 const iso = (value: unknown) => isolateLtrRuns(String(value ?? ''));
@@ -59,7 +60,7 @@ export default function PatientFilePage() {
   const onFile = (e: any) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 3 * 1024 * 1024) return toast('الملف أكبر من ٣ ميجا', 'err');
+    if (f.size > 3 * 1024 * 1024) return toast('الملف أكبر من 3 ميجا', 'err');
     const r = new FileReader();
     r.onload = () => setUpData(String(r.result));
     r.readAsDataURL(f);
@@ -273,7 +274,7 @@ export default function PatientFilePage() {
               <input className="inp" dir="ltr" inputMode="numeric" maxLength={14} value={form.nationalId ?? ''}
                 onChange={e => setForm({ ...form, nationalId: e.target.value })} /></div>
             <div><label className="field-label">تاريخ الميلاد</label>
-              <input className="inp" type="date" value={form.birthDate ?? ''} onChange={e => setForm({ ...form, birthDate: e.target.value })} /></div>
+              <DateField value={form.birthDate ?? ''} onChange={iso => setForm({ ...form, birthDate: iso })} /></div>
             <div><label className="field-label">العنوان</label><input className="inp" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
             <div className="col-span-2"><label className="field-label">ملاحظات طبية</label>
               <textarea className="inp min-h-24" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
@@ -306,7 +307,7 @@ export default function PatientFilePage() {
           <input className="inp" value={upName} onChange={e => setUpName(e.target.value)} placeholder="مثال: صورة دم كاملة" />
           <label className="field-label mt-2">ملاحظة (اختياري)</label>
           <input className="inp" value={upNotes} onChange={e => setUpNotes(e.target.value)} placeholder="النتيجة أو ملخص" />
-          <label className="field-label mt-2">الملف (صورة أو PDF — حتى ٣ ميجا)</label>
+          <label className="field-label mt-2">الملف (صورة أو PDF — حتى 3 ميجا)</label>
           <input type="file" accept="image/*,application/pdf" onChange={onFile}
             className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
           {upData && <p className="mt-1 text-[11px] text-emerald-600">تم تجهيز الملف ✓</p>}

@@ -5,7 +5,7 @@
  * off is a real complaint at the desk. Everything here works on integers, and
  * the only place a decimal point exists is parsing input and formatting output.
  */
-import { foldArabicDigits } from './national-id';
+import { foldDigits } from './format';
 
 export const CURRENCY = 'EGP';
 export const MINOR_PER_UNIT = 100;
@@ -17,7 +17,7 @@ export type AmountResult = { ok: true; minor: number } | { ok: false; error: str
  * More than two decimals is refused instead of silently rounded.
  */
 export function parseAmount(input: unknown): AmountResult {
-  const raw = foldArabicDigits(String(input ?? '')).replace(/[\s,_٬]/g, '').trim();
+  const raw = foldDigits(input).replace(/[\s,_٬]/g, '').trim();
   if (!raw) return { ok: false, error: 'المبلغ مطلوب' };
   if (!/^-?\d*(\.\d*)?$/.test(raw)) return { ok: false, error: 'المبلغ أرقام فقط' };
   if (raw.startsWith('-')) return { ok: false, error: 'المبلغ ما ينفعش يكون سالب' };

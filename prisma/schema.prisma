@@ -58,6 +58,7 @@ model Clinic {
   prescriptions        Prescription[]
   medicines            Medicine[]
   invoices             Invoice[]
+  payments             Payment[]
   hours                ClinicHours[]
   services             Service[]
   visitNotes           VisitNote[]
@@ -107,6 +108,7 @@ model Patient {
   attachments   MedicalAttachment[]
   visitNotes    VisitNote[]
   vitals        Vital[]
+  payments      Payment[]
 
   @@index([clinicId, name])
   @@index([clinicId, deletedAt])
@@ -122,7 +124,8 @@ model Doctor {
   name          String
   specialty     String
   phone         String?
-  fee           Int             @default(0)
+  /// Consultation fee in piastres (src/lib/money-units.ts).
+  feeMinor      Int             @default(0)
   /// Default appointment length in minutes; a service can override it.
   slotMinutes   Int             @default(20)
   createdAt     DateTime        @default(now())
@@ -134,6 +137,8 @@ model Doctor {
   timeOff       DoctorTimeOff[]
   services      Service[]
   visitNotes    VisitNote[]
+  invoices      Invoice[]
+  payments      Payment[]
 
   @@index([clinicId])
 }
@@ -203,7 +208,8 @@ model Medicine {
   clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   name      String
   category  String
-  price     Float    @default(0)
+  /// Unit price in piastres.
+  priceMinor Int     @default(0)
   stock     Int      @default(0)
   minStock  Int      @default(5)
   createdAt DateTime @default(now())
@@ -217,17 +223,35 @@ model Invoice {
   clinic    Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientId String
   patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  /// The doctor whose visit this invoice bills; null for a clinic-level sale.
+  doctorId  String?
+  doctor    Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   number    String
-  items     Json
-  total     Float
+  /// Money is whole piastres everywhere; these four are the printed parts of
+  /// one total computed by invoiceTotals() and never re-derived per screen.
+  subtotalMinor Int       @default(0)
+  discountMinor Int       @default(0)
+  /// Discount as basis points (1000 = 10%), used when no fixed amount is set.
+  discountBp    Int       @default(0)
+  taxMinor      Int       @default(0)
+  /// Tax rate in basis points (1400 = 14%).
+  taxBp         Int       @default(0)
+  totalMinor    Int       @default(0)
+  /// Cached sum of the payments that are not voided. Payments are the source
+  /// of truth for reports; this column only saves a join on the list screen.
+  paidMinor     Int       @default(0)
   status    InvoiceStatus @default(UNPAID)
   issuedAt  DateTime      @default(now())
   dueAt     DateTime?
   deletedAt DateTime?
+  lines     InvoiceLine[]
+  payments  Payment[]
 
   @@unique([clinicId, number])
   @@index([clinicId, issuedAt])
+  @@index([clinicId, status])
   @@index([patientId, deletedAt])
+  @@index([doctorId, issuedAt])
 }
 
 /// Monotonic per-clinic invoice sequence. Never decremented, so deleting an
@@ -238,9 +262,84 @@ model InvoiceCounter {
   updatedAt  DateTime @updatedAt
 }
 
+/// One printed row of an invoice. Rows, not a JSON blob, so a line can be
+/// queried (per service, per doctor) and audited like any other record.
+model InvoiceLine {
+  id             String  @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description    String
+  qty            Int     @default(1)
+  unitMinor      Int
+  lineTotalMinor Int
+  /// Print order, 0-based.
+  position       Int     @default(0)
+
+  @@index([invoiceId])
+}
+
 enum InvoiceStatus {
   PAID
+  PARTIAL
   UNPAID
+}
+
+/// How the money arrived. A real gateway is deliberately not integrated: the
+/// desk records what it took, and src/lib/payments/provider.ts is the seam a
+/// gateway would plug into later.
+enum PaymentMethod {
+  CASH
+  CARD
+  WALLET
+  TRANSFER
+  OTHER
+}
+
+/// One collection against an invoice. Partial payments are normal: a patient
+/// may pay part at the desk and the rest later, and every row is its own
+/// printable receipt.
+model Payment {
+  id         String        @id @default(cuid())
+  clinicId   String
+  clinic     Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId  String
+  invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  patientId  String
+  patient    Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId   String?
+  doctor     Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  /// RCP-YYYY-NNNN, from a per-clinic counter that only moves forward.
+  receiptNumber String
+  method     PaymentMethod @default(CASH)
+  amountMinor   Int
+  /// Cash handed over by the patient, and the change given back. Both null for
+  /// a non-cash payment or when the desk did not record them.
+  tenderedMinor Int?
+  changeMinor   Int?
+  /// Card terminal slip number, transfer reference, wallet transaction id.
+  reference  String?
+  note       String?
+  /// Which provider implementation recorded it, e.g. "manual-cash".
+  provider   String        @default("manual-cash")
+  receivedById String?
+  receivedAt   DateTime    @default(now()) @db.Timestamptz(3)
+  voidedAt     DateTime?   @db.Timestamptz(3)
+  voidedById   String?
+  voidReason   String?
+  createdAt    DateTime    @default(now())
+
+  @@unique([clinicId, receiptNumber])
+  @@index([clinicId, receivedAt])
+  @@index([invoiceId])
+  @@index([doctorId, receivedAt])
+  @@index([patientId, receivedAt])
+}
+
+/// Monotonic per-clinic receipt sequence, next to the invoice counter.
+model ReceiptCounter {
+  clinicId   String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
 }
 
 // ===== Patient platform (Vezeeta-style) — v1.1.0 =====
@@ -423,7 +522,8 @@ model Service {
   doctor       Doctor?       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   name         String
   minutes      Int           @default(20)
-  price        Float         @default(0)
+  /// Price in piastres.
+  priceMinor   Int           @default(0)
   createdAt    DateTime      @default(now())
   appointments Appointment[]
 

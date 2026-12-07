@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { addDaysToDateKey } from '@/lib/time';
 import { useToast } from '@/components/ui/Toast';
+import { DateField } from '@/components/ui/DateField';
 
 interface SlotOption {
   start: string;
@@ -70,8 +71,7 @@ export function SlotPicker({
       <label className="field-label">{label}</label>
       <div className="flex items-center gap-2">
         <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, -1), value)} disabled={!date}>‹</button>
-        <input className="inp" type="date" value={date}
-          onChange={e => load(e.target.value, value)} />
+        <DateField value={date} onChange={iso => load(iso, value)} />
         <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, 1), value)} disabled={!date}>›</button>
       </div>
 

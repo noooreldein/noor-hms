@@ -1,0 +1,234 @@
+#!/usr/bin/env node
+/**
+ * The harness: the whole money and pharmacy flow, over HTTP, against a running
+ * server and a real database.
+ *
+ * The unit tests prove the arithmetic. This proves the parts that only break
+ * when they are wired together: the cookie session, the tenant scope, the
+ * counter under concurrent requests, the receipt PDF, the reports, and the
+ * pagination envelope every screen reads.
+ *
+ *   DATABASE_URL=... AUTH_SECRET=... npm run start -- -p 3100
+ *   HARNESS_BASE_URL=http://127.0.0.1:3100 node scripts/harness.mjs
+ *
+ * It registers the first clinic (the app allows exactly one activation), so run
+ * it against a scratch database. Exit code 0 means every check passed.
+ */
+import { PrismaClient } from '@prisma/client';
+
+const BASE = process.env.HARNESS_BASE_URL || 'http://127.0.0.1:3100';
+const prisma = new PrismaClient();
+
+let cookie = '';
+const results = [];
+
+function check(name, ok, detail = '') {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
+}
+
+async function call(path, { method = 'GET', body, expect = 200, binary = false } = {}) {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(cookie ? { cookie } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    redirect: 'manual',
+  });
+  const setCookie = res.headers.get('set-cookie');
+  if (setCookie) cookie = setCookie.split(';')[0];
+  if (binary) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { status: res.status, buf, type: res.headers.get('content-type') };
+  }
+  const text = await res.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { /* not json */ }
+  if (expect !== null && res.status !== expect) {
+    throw new Error(`${method} ${path} -> ${res.status} (expected ${expect}): ${text.slice(0, 300)}`);
+  }
+  return { status: res.status, json, text };
+}
+
+const unique = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+async function main() {
+  console.log(`harness -> ${BASE}\n`);
+
+  // ---- 0. the app answers and refuses without a session ----
+  const anon = await call('/api/invoices', { expect: null });
+  check('an unauthenticated list is refused', anon.status === 401, `status ${anon.status}`);
+
+  // ---- 1. activate the clinic ----
+  const email = `owner-${unique()}@harness.test`;
+  const password = 'Harness12345';
+  await call('/api/auth/register', {
+    method: 'POST',
+    body: { name: 'مالك الاختبار', email, password, clinicName: `عيادة الاختبار ${unique()}` },
+  });
+  check('clinic activated and session cookie set', cookie.startsWith('noor_session='));
+
+  const me = await call('/api/dashboard');
+  check('dashboard reads with the session', !!me.json?.kpis);
+
+  // ---- 2. a doctor and a patient ----
+  const doctor = (await call('/api/doctors', {
+    method: 'POST',
+    body: { name: 'د. سارة', specialty: 'باطنة', fee: '300', slotMinutes: 20 },
+  })).json;
+  check('doctor fee is stored in piastres', doctor.feeMinor === 30000, `feeMinor=${doctor.feeMinor}`);
+
+  const patient = (await call('/api/patients', {
+    method: 'POST',
+    body: { name: 'مريض الاختبار', phone: '01000000007' },
+  })).json;
+  check('patient created', !!patient.id);
+
+  // ---- 3. an invoice with a line, a discount and tax ----
+  const invoice = (await call('/api/invoices', {
+    method: 'POST',
+    body: {
+      patientId: patient.id,
+      doctorId: doctor.id,
+      lines: [
+        { description: 'كشف', qty: 1, unitMinor: 30000 },
+        { description: 'أشعة', qty: 2, unitMinor: 7500 },
+      ],
+      discountBp: 1000, // 10%
+      taxBp: 1400,      // 14%
+    },
+  })).json;
+  check('invoice number is sequential per clinic', /^INV-\d{4}-0001$/.test(invoice.number), invoice.number);
+  check('subtotal is the sum of the lines', invoice.subtotalMinor === 45000, `${invoice.subtotalMinor}`);
+  check('discount is taken before tax', invoice.discountMinor === 4500 && invoice.taxMinor === 5670,
+    `discount=${invoice.discountMinor} tax=${invoice.taxMinor}`);
+  check('the printed parts add up to the total',
+    invoice.totalMinor === invoice.subtotalMinor - invoice.discountMinor + invoice.taxMinor,
+    `total=${invoice.totalMinor}`);
+  check('a new invoice starts unpaid', invoice.status === 'UNPAID' && invoice.paidMinor === 0);
+
+  // ---- 4. Arabic-Indic digits are accepted and normalised ----
+  const arabicInvoice = (await call('/api/invoices', {
+    method: 'POST',
+    body: { patientId: patient.id, lines: [{ description: 'كشف', qty: 1, price: '١٢٠٠٫٥٠' }] },
+  })).json;
+  check('an amount typed in Arabic-Indic digits is read as pounds', arabicInvoice.totalMinor === 120050,
+    `${arabicInvoice.totalMinor}`);
+
+  // ---- 5. partial payment, then the rest ----
+  const part = (await call(`/api/invoices/${invoice.id}/payments`, {
+    method: 'POST',
+    body: { amount: '200', method: 'CASH', tendered: '500' },
+  })).json;
+  check('a partial payment leaves the invoice PARTIAL', part.invoice.status === 'PARTIAL', part.invoice.status);
+  check('the balance is exact', part.invoice.balanceMinor === invoice.totalMinor - 20000, `${part.invoice.balanceMinor}`);
+  check('cash change is computed', part.payment.changeMinor === 30000, `${part.payment.changeMinor}`);
+  check('a receipt number is issued', /^RCP-\d{4}-\d{4}$/.test(part.payment.receiptNumber), part.payment.receiptNumber);
+
+  const over = await call(`/api/invoices/${invoice.id}/payments`, {
+    method: 'POST', body: { amount: '9999', method: 'CASH' }, expect: null,
+  });
+  check('an overpayment is refused', over.status === 400, `status ${over.status}`);
+
+  const rest = (await call(`/api/invoices/${invoice.id}/payments`, {
+    method: 'POST',
+    body: { amountMinor: invoice.totalMinor - 20000, method: 'CARD', reference: 'POS-7781' },
+  })).json;
+  check('the invoice is PAID once the balance is collected', rest.invoice.status === 'PAID', rest.invoice.status);
+
+  const paidAgain = await call(`/api/invoices/${invoice.id}/payments`, {
+    method: 'POST', body: { amount: '10', method: 'CASH' }, expect: null,
+  });
+  check('a paid invoice takes no more money', paidAgain.status === 400, `status ${paidAgain.status}`);
+
+  // ---- 6. the printed documents ----
+  const invoicePdf = await call(`/api/invoices/${invoice.id}/pdf`, { binary: true });
+  check('the invoice prints as a PDF', invoicePdf.status === 200 && invoicePdf.buf.subarray(0, 4).toString() === '%PDF',
+    `${invoicePdf.buf.length} bytes`);
+  const receiptPdf = await call(`/api/payments/${part.payment.id}/receipt`, { binary: true });
+  check('the receipt prints as a PDF', receiptPdf.status === 200 && receiptPdf.buf.subarray(0, 4).toString() === '%PDF',
+    `${receiptPdf.buf.length} bytes`);
+
+  // ---- 7. voiding a payment puts the money back ----
+  const voided = (await call(`/api/payments/${rest.payment.id}`, {
+    method: 'DELETE', body: { reason: 'اختبار الإلغاء' },
+  })).json;
+  check('voiding the last payment makes the invoice PARTIAL again',
+    voided.invoice.status === 'PARTIAL' && voided.invoice.paidMinor === 20000,
+    `${voided.invoice.status} paid=${voided.invoice.paidMinor}`);
+
+  // ---- 8. reports are computed from payments ----
+  const daily = (await call('/api/reports/daily')).json;
+  check('the daily close counts only live payments', daily.totalMinor === 20000, `${daily.totalMinor}`);
+  check('the daily close splits by method',
+    daily.byMethod.length === 1 && daily.byMethod[0].method === 'CASH', JSON.stringify(daily.byMethod));
+
+  const byDoctor = (await call('/api/reports/doctors')).json;
+  const doctorRow = byDoctor.rows.find(r => r.doctorId === doctor.id);
+  check('per-doctor collection is attributed to the doctor',
+    doctorRow && doctorRow.collectedMinor === 20000, doctorRow ? `${doctorRow.collectedMinor}` : 'missing');
+
+  const reports = (await call('/api/reports')).json;
+  check('the dashboard revenue is the collected amount, not the invoiced amount',
+    reports.collectedMinor === 20000 && reports.invoicedMinor > 20000,
+    `collected=${reports.collectedMinor} invoiced=${reports.invoicedMinor}`);
+
+  // ---- 9. the counter under concurrent creates ----
+  const concurrent = await Promise.all(Array.from({ length: 8 }, (_, i) => call('/api/invoices', {
+    method: 'POST',
+    body: { patientId: patient.id, lines: [{ description: `بند ${i}`, qty: 1, unitMinor: 1000 + i }] },
+  })));
+  const numbers = concurrent.map(r => r.json.number);
+  const sequences = numbers.map(n => Number(n.split('-')[2])).sort((a, b) => a - b);
+  check('concurrent creates get unique numbers', new Set(numbers).size === 8, numbers.join(','));
+  check('concurrent creates leave no gap in the sequence',
+    sequences.every((n, i) => i === 0 || n === sequences[i - 1] + 1), sequences.join(','));
+
+  // ---- 10. pagination on the list endpoint ----
+  const page1 = (await call('/api/invoices?pageSize=2&page=1')).json;
+  check('the list pages', page1.items.length === 2 && page1.total >= 10 && page1.hasMore === true,
+    `items=${page1.items.length} total=${page1.total}`);
+
+  // ---- 11. tenant isolation: a second clinic cannot read this one's invoice ----
+  const otherClinic = await prisma.clinic.create({ data: { name: `عيادة تانية ${unique()}` } });
+  const otherEmail = `other-${unique()}@harness.test`;
+  const bcryptModule = await import('bcryptjs');
+  const bcrypt = bcryptModule.default ?? bcryptModule;
+  await prisma.user.create({
+    data: {
+      email: otherEmail, name: 'مالك تاني', role: 'OWNER', clinicId: otherClinic.id,
+      passwordHash: bcrypt.hashSync(password, 10),
+    },
+  });
+  const ownerCookie = cookie;
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: otherEmail, password } });
+  const foreign = await call(`/api/invoices/${invoice.id}`, { expect: null });
+  check('another clinic cannot read the invoice', foreign.status === 404, `status ${foreign.status}`);
+  const foreignPay = await call(`/api/invoices/${invoice.id}/payments`, {
+    method: 'POST', body: { amount: '10', method: 'CASH' }, expect: null,
+  });
+  check('another clinic cannot pay the invoice', foreignPay.status === 404 || foreignPay.status === 400,
+    `status ${foreignPay.status}`);
+  const foreignList = (await call('/api/invoices')).json;
+  check('another clinic sees none of the invoices', foreignList.items.length === 0, `${foreignList.items.length}`);
+  cookie = ownerCookie;
+
+  // ---- summary ----
+  const failed = results.filter(r => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+  if (failed.length) {
+    console.log('\nfailed:');
+    failed.forEach(f => console.log(` - ${f.name} ${f.detail}`));
+    process.exitCode = 1;
+  }
+}
+
+main()
+  .catch(error => {
+    console.error('\nharness stopped:', error.message);
+    process.exitCode = 1;
+  })
+  .finally(async () => { await prisma.$disconnect(); });

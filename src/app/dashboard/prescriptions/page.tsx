@@ -109,7 +109,7 @@ export default function PrescriptionsPage() {
           {form.medications.map((m: MedLine, i: number) => (
             <div key={i} className="mb-2 grid grid-cols-6 gap-2">
               <input className="inp col-span-3" list="meds" placeholder="الدواء" value={m.name} onChange={e => setLine(i, { name: e.target.value })} />
-              <input className="inp col-span-2" placeholder="الجرعة (١×٢...)" value={m.dose} onChange={e => setLine(i, { dose: e.target.value })} />
+              <input className="inp col-span-2" placeholder="الجرعة (1×2...)" value={m.dose} onChange={e => setLine(i, { dose: e.target.value })} />
               <input className="inp" placeholder="المدة" value={m.duration} onChange={e => setLine(i, { duration: e.target.value })} />
             </div>
           ))}

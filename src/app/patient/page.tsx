@@ -1,4 +1,5 @@
 'use client';
+import { fmtTime } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
@@ -51,19 +52,19 @@ export default function PatientHome() {
                 <>
                   <div className="text-sm font-bold">قدامك <span className="text-emerald-600">{queue.ahead}</span> مريض</div>
                   <div className="mt-1 text-xs text-slate-500">
-                    موعدك الساعة {new Date(queue.appointment.date).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                    موعدك الساعة {fmtTime(queue.appointment.date)}
                     {queue.estimatedWaitMin > 0 && ` · انتظار تقديري ~${queue.estimatedWaitMin} دقيقة`}
                   </div>
                   {queue.servingAt && (
                     <div className="mt-1 text-xs text-slate-500">
-                      المطلوب الآن: الساعة {new Date(queue.servingAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                      المطلوب الآن: الساعة {fmtTime(queue.servingAt)}
                       {' · '}{queue.waitingNow} في الطابور اليوم
                     </div>
                   )}
                 </>
               )}
             </div>
-            <span className="badge bg-emerald-100 text-emerald-700">يتحدث كل ٥ ثواني ●</span>
+            <span className="badge bg-emerald-100 text-emerald-700">يتحدث كل 5 ثواني ●</span>
           </div>
         </div>
       ) : (

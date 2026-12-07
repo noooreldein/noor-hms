@@ -14,7 +14,9 @@
     "test": "vitest run --passWithNoTests",
     "db:migrate": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "harness": "node scripts/harness.mjs",
+    "verify": "bash scripts/verify.sh"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",

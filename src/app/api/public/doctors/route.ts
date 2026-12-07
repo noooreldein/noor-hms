@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
       ? d.reviews.reduce((s, r) => s + r.stars, 0) / d.reviews.length
       : 0;
     return {
-      id: d.id, name: d.name, specialty: d.specialty, fee: d.fee,
+      id: d.id, name: d.name, specialty: d.specialty, feeMinor: d.feeMinor,
       clinic: d.clinic.name, clinicSpecialty: d.clinic.specialty,
       address: d.clinic.address,
       rating: Math.round(avg * 10) / 10, reviewsCount: d.reviews.length,

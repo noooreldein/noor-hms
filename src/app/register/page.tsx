@@ -27,7 +27,7 @@ export default function RegisterPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">N</div>
           <div>
             <div className="text-base font-bold">أنشئ حساب عيادتك</div>
-            <div className="text-[11px] text-slate-500">١٤ يوم تجربة مجانية — بدون بطاقة</div>
+            <div className="text-[11px] text-slate-500">14 يوم تجربة مجانية — بدون بطاقة</div>
           </div>
         </div>
         <form onSubmit={submit} className="mt-4 grid grid-cols-2 gap-3">
@@ -52,7 +52,7 @@ export default function RegisterPage() {
             <input className="inp" dir="ltr" type="email" required value={form.email} onChange={e => set('email', e.target.value)} />
           </div>
           <div className="col-span-2">
-            <label className="field-label">كلمة المرور * (٨ أحرف ورقم على الأقل)</label>
+            <label className="field-label">كلمة المرور * (8 أحرف ورقم على الأقل)</label>
             <input className="inp" type="password" required value={form.password} onChange={e => set('password', e.target.value)} />
           </div>
           {err && <div className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{err}</div>}

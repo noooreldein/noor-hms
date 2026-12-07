@@ -163,3 +163,23 @@ export function drawRow(
   });
   return columns.reduce((sum, column) => sum + column.width, 0);
 }
+
+/**
+ * An amount in piastres as "1,234.50" — the one money format the documents use.
+ * Integer arithmetic only: a printed total must not depend on float rounding.
+ */
+export function moneyMinor(minor: number): string {
+  const value = Math.round(Number(minor) || 0);
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${sign}${whole}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/** A rate in basis points as "14%" / "2.5%". */
+export function percent(bp: number): string {
+  const value = Math.round(Number(bp) || 0);
+  const whole = Math.trunc(value / 100);
+  const fraction = Math.abs(value % 100);
+  return fraction === 0 ? `${whole}%` : `${whole}.${String(fraction).padStart(2, '0').replace(/0$/, '')}%`;
+}

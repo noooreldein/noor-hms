@@ -21,7 +21,7 @@ export default function OverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="إجمالي المرضى" value={k.patients} />
         <StatCard label="مواعيد اليوم" value={k.todayAppointments} tone="text-brand-600" />
-        <StatCard label="إيراد الشهر" value={fmtEGP(k.revenueMonth)} tone="text-emerald-600" />
+        <StatCard label="محصل الشهر" value={fmtEGP(k.revenueMonthMinor)} tone="text-emerald-600" />
         <StatCard label="فواتير غير مدفوعة" value={k.unpaid} tone={k.unpaid ? 'text-red-600' : 'text-slate-900'} />
       </div>
 

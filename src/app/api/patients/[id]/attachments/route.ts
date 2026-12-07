@@ -38,7 +38,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!body?.name || !body?.data) return bad('الاسم والملف مطلوبان');
   if (!KINDS.includes(body.kind)) return bad('نوع غير صالح');
   const approxBytes = (body.data.length * 3) / 4;
-  if (approxBytes > MAX_BYTES) return bad('الملف كبير — الحد ٣ ميجابايت');
+  if (approxBytes > MAX_BYTES) return bad('الملف كبير — الحد 3 ميجابايت');
   if (!/^data:image\/(png|jpe?g|webp);base64,|^data:application\/pdf;base64,/.test(body.data)) {
     return bad('صيغة غير مدعومة — صورة أو PDF فقط');
   }

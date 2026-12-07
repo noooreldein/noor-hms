@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, minorFromBody, ok } from '@/lib/api';
 import { required } from '@/lib/validation';
 
 /** Optional visit types with their own length (and price). */
@@ -11,7 +11,7 @@ export async function GET() {
   const services = await prisma.service.findMany({
     where: { clinicId: session.clinicId! },
     orderBy: { name: 'asc' },
-    select: { id: true, name: true, minutes: true, price: true, doctorId: true },
+    select: { id: true, name: true, minutes: true, priceMinor: true, doctorId: true },
   });
   return ok(services);
 }
@@ -23,7 +23,9 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body || !required(body.name)) return bad('اسم الخدمة مطلوب');
   const minutes = Number(body.minutes);
-  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 480) return bad('مدة غير صالحة (٥ إلى ٤٨٠ دقيقة)');
+  if (!Number.isInteger(minutes) || minutes < 5 || minutes > 480) return bad('مدة غير صالحة (5 إلى 480 دقيقة)');
+  const price = minorFromBody(body, 'priceMinor', 'price');
+  if (!price.ok) return bad(price.error);
 
   const service = await prisma.service.create({
     data: {
@@ -31,7 +33,7 @@ export async function POST(req: NextRequest) {
       doctorId: body.doctorId || null,
       name: body.name,
       minutes,
-      price: Number(body.price) || 0,
+      priceMinor: price.minor,
     },
   });
   return ok(service);

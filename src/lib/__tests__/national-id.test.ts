@@ -47,7 +47,7 @@ describe('national ID', () => {
   it('refuses what cannot be true, with a reason', () => {
     const cases: [string, RegExp][] = [
       ['', /مطلوب/],
-      ['123', /١٤/],
+      ['123', /14/],
       [build().replace(/\d$/, 'x'), /أرقام/],
       ['1' + build().slice(1), /الخانة الأولى/],
       [build({ mm: '13' }), /تاريخ الميلاد/],

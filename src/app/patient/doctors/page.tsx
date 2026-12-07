@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { SearchBox } from '@/components/ui/SearchBox';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
+import { fmtEGP } from '@/lib/money';
 
 const Stars = ({ rating, count }: { rating: number; count: number }) => (
   <span className="flex items-center gap-1" title={`${rating} من 5`}>
@@ -105,7 +106,7 @@ export default function BrowseDoctorsPage() {
             </div>
             <div className="flex items-center justify-between gap-3 border-slate-100 pt-3 sm:ms-auto sm:flex-col sm:items-end sm:border-s sm:border-s-slate-100 sm:pt-0 sm:pe-2">
               <div className="text-end">
-                <div className="text-lg font-extrabold text-slate-900">{d.fee ? `${d.fee}` : '—'}</div>
+                <div className="text-lg font-extrabold text-slate-900">{d.feeMinor ? fmtEGP(d.feeMinor) : '—'}</div>
                 <div className="text-[10px] text-slate-500">ج.م / الكشف</div>
               </div>
               <Button size="sm" className="shrink-0 !bg-emerald-600 hover:!bg-emerald-700 sm:px-6" onClick={() => {
@@ -127,7 +128,7 @@ export default function BrowseDoctorsPage() {
       {book && (
         <Modal title={`حجز مع ${book.name}`} onClose={() => setBook(null)}>
           <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-            {book.clinic} · {book.specialty} · كشف {book.fee} ج.م
+            {book.clinic} · {book.specialty} · كشف {fmtEGP(book.feeMinor)}
           </div>
           <SlotPicker doctorId={book.id} value={slot} onChange={setSlot} />
           <label className="field-label mt-2">سبب الزيارة (اختياري)</label>

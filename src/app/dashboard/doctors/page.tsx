@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 import { useToast } from '@/components/ui/Toast';
 import { fmtEGP } from '@/lib/money';
+import { DateField } from '@/components/ui/DateField';
 
 const empty = { name: '', specialty: '', phone: '', fee: 0, slotMinutes: 20 };
 
@@ -96,7 +97,7 @@ export default function DoctorsPage() {
             </div>
             <div className="mt-3 font-bold">{d.name}</div>
             <div className="mt-1 text-xs text-slate-500">
-              كشف: {fmtEGP(d.fee)} {d.phone ? `· ${d.phone}` : ''}
+              كشف: {fmtEGP(d.feeMinor)} {d.phone ? `· ${d.phone}` : ''}
             </div>
             <div className="mt-1 text-[11px] text-slate-400">مدة الكشف: {d.slotMinutes ?? 20} دقيقة</div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -119,7 +120,8 @@ export default function DoctorsPage() {
             <div><label className="field-label">الهاتف</label>
               <input className="inp" dir="ltr" value={form.phone ?? ''} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
             <div><label className="field-label">سعر الكشف</label>
-              <input className="inp" type="number" value={form.fee} onChange={e => setForm({ ...form, fee: Number(e.target.value) })} /></div>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0.00" value={form.fee}
+                onChange={e => setForm({ ...form, fee: e.target.value })} /></div>
             <div><label className="field-label">مدة الكشف (دقيقة)</label>
               <input className="inp" type="number" min={5} max={480} value={form.slotMinutes ?? 20}
                 onChange={e => setForm({ ...form, slotMinutes: Number(e.target.value) })} /></div>
@@ -145,7 +147,7 @@ export default function DoctorsPage() {
             <div className="mb-2 text-sm font-bold">أيام الإجازة والإغلاق</div>
             <div className="grid grid-cols-2 gap-2">
               <div><label className="field-label">التاريخ</label>
-                <input className="inp" type="date" value={offForm.date} onChange={e => setOffForm({ ...offForm, date: e.target.value })} /></div>
+                <DateField value={offForm.date} onChange={iso => setOffForm({ ...offForm, date: iso })} /></div>
               <div><label className="field-label">السبب (اختياري)</label>
                 <input className="inp" value={offForm.reason} onChange={e => setOffForm({ ...offForm, reason: e.target.value })} /></div>
               <div><label className="field-label">من (اتركه فارغاً ليوم كامل)</label>

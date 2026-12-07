@@ -13,7 +13,8 @@ export async function GET() {
   });
 
   return ok(invoices.map(i => ({
-    id: i.id, number: i.number, items: i.items, total: i.total,
+    id: i.id, number: i.number, totalMinor: i.totalMinor, paidMinor: i.paidMinor,
+    balanceMinor: Math.max(0, i.totalMinor - i.paidMinor),
     status: i.status, issuedAt: i.issuedAt, clinic: i.clinic.name,
   })));
 }

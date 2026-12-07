@@ -1,4 +1,5 @@
 'use client';
+import { fmtDate, fmtTime } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client';
 import { useToast } from '@/components/ui/Toast';
@@ -81,7 +82,7 @@ export function ChatWindow({ threadId, meSide, title, subtitle, onBack }: {
               <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-ee-sm bg-brand-600 text-white' : 'rounded-es-sm bg-white border border-slate-200'}`}>
                 <div className="whitespace-pre-wrap break-words">{m.body}</div>
                 <div className={`mt-1 text-[10px] ${mine ? 'text-white/60' : 'text-slate-400'}`}>
-                  {new Date(m.createdAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                  {fmtTime(m.createdAt)}
                   {mine ? (m.readAt ? ' ✓✓' : ' ✓') : ''}
                 </div>
               </div>
@@ -125,7 +126,7 @@ export function ThreadList({ threads, activeId, onPick, renderTitle }: {
             {t.unread > 0 && <span className="shrink-0 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{t.unread}</span>}
           </div>
           <div className="truncate text-xs text-slate-500">{t.preview || '—'}</div>
-          <div className="text-[10px] text-slate-400">{new Date(t.lastMessageAt).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}</div>
+          <div className="text-[10px] text-slate-400">{fmtDate(t.lastMessageAt)}</div>
         </button>
       ))}
     </div>

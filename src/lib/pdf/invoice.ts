@@ -1,35 +1,52 @@
 /**
- * The printed invoice: number, patient, one row per line item, the total, and
- * whether it is paid.
+ * The printed invoice: number, patient, one row per line item, the parts of the
+ * total, and what has actually been paid.
+ *
+ * Every amount is piastres and every printed number comes from the invoice row
+ * itself (computed once by invoiceTotals), so the rows, the discount, the tax
+ * and the total on paper are the same numbers the database holds.
  */
 import { PDFDocument } from 'pdf-lib';
-import { MUTED, drawLine, drawRow, formatDate, money, rule, type Column } from './text';
+import {
+  MUTED, drawLine, drawRow, formatDate, moneyMinor, percent, rule, type Column,
+} from './text';
 import { embedDocumentFont } from './text';
 import { ensureSpace, finishSheet, labelValue, startSheet, type SheetClinic } from './sheet';
 
-export interface InvoiceItem {
-  desc?: string | null;
+export interface InvoiceLineInput {
+  description: string;
   qty: number;
-  price: number;
+  unitMinor: number;
+  lineTotalMinor: number;
 }
 
 export interface InvoiceInput {
   clinic: SheetClinic & { timezone?: string | null };
   patient: { name: string; phone?: string | null; nationalId?: string | null };
+  doctor?: { name: string } | null;
   invoice: {
     number: string;
-    items: InvoiceItem[];
-    total: number;
-    status: 'PAID' | 'UNPAID';
+    lines: InvoiceLineInput[];
+    subtotalMinor: number;
+    discountMinor: number;
+    taxMinor: number;
+    taxBp: number;
+    totalMinor: number;
+    paidMinor: number;
+    status: 'PAID' | 'PARTIAL' | 'UNPAID';
     issuedAt: Date | string;
     dueAt?: Date | string | null;
   };
 }
 
-const STATUS_AR: Record<string, string> = { PAID: 'مدفوعة', UNPAID: 'غير مدفوعة' };
+const STATUS_AR: Record<string, string> = {
+  PAID: 'مدفوعة',
+  PARTIAL: 'مدفوعة جزئياً',
+  UNPAID: 'غير مدفوعة',
+};
 
 export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> {
-  const { clinic, patient, invoice } = input;
+  const { clinic, patient, invoice, doctor } = input;
   const timezone = clinic.timezone || 'Africa/Cairo';
   const doc = await PDFDocument.create();
   const font = await embedDocumentFont(doc);
@@ -59,6 +76,10 @@ export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> 
     labelValue(ctx, 'الرقم القومي: ', patient.nationalId, { labelSize: 10, valueSize: 10 });
     ctx.y -= 18;
   }
+  if (doctor?.name) {
+    labelValue(ctx, 'الطبيب: ', `د. ${doctor.name}`, { labelSize: 10, valueSize: 10 });
+    ctx.y -= 18;
+  }
   if (invoice.dueAt) {
     labelValue(ctx, 'تاريخ الاستحقاق: ', formatDate(invoice.dueAt, timezone), { labelSize: 10, valueSize: 10 });
     ctx.y -= 20;
@@ -79,31 +100,49 @@ export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> 
   rule(ctx.page, ctx.y + 10, ctx.leftX, ctx.rightX, 0.6);
   ctx.y -= 12;
 
-  for (const item of invoice.items ?? []) {
+  for (const line of invoice.lines ?? []) {
     ensureSpace(ctx, 40);
     drawRow(ctx.page, font, columns, [
-      item.desc || '—',
-      String(item.qty),
-      money(item.price),
-      money(Number(item.qty) * Number(item.price)),
+      line.description || '—',
+      String(line.qty),
+      moneyMinor(line.unitMinor),
+      moneyMinor(line.lineTotalMinor),
     ], { rightX: ctx.rightX, y: ctx.y, size: 11 });
     ctx.y -= 12;
     rule(ctx.page, ctx.y + 8, ctx.leftX, ctx.rightX, 0.4);
     ctx.y -= 12;
   }
 
-  ensureSpace(ctx, 70);
+  ensureSpace(ctx, 150);
   ctx.y -= 6;
-  const totalLabel = 'الإجمالي المستحق';
-  const totalValue = `${money(invoice.total)} ج.م`;
-  const totalValueWidth = drawLine(ctx.page, font, totalValue, {
-    x: ctx.rightX, y: ctx.y, size: 14,
-  });
-  drawLine(ctx.page, font, totalLabel, {
-    x: ctx.rightX - totalValueWidth - 12, y: ctx.y, size: 12, color: MUTED,
-  });
-  ctx.y -= 26;
-  rule(ctx.page, ctx.y + 14, ctx.rightX - 200, ctx.rightX, 1);
+
+  /** One totals row: label right, value left, on the same baseline. */
+  const totalRow = (label: string, value: string, size = 11, muted = true) => {
+    drawLine(ctx.page, font, label, {
+      x: ctx.rightX, y: ctx.y, size, color: muted ? MUTED : undefined,
+    });
+    drawLine(ctx.page, font, value, { x: ctx.leftX, y: ctx.y, size, align: 'left' });
+    ctx.y -= size + 8;
+  };
+
+  totalRow('الإجمالي قبل الخصم', `${moneyMinor(invoice.subtotalMinor)} ج.م`);
+  if (invoice.discountMinor > 0) {
+    totalRow('الخصم', `- ${moneyMinor(invoice.discountMinor)} ج.م`);
+  }
+  if (invoice.taxMinor > 0 || invoice.taxBp > 0) {
+    totalRow(`الضريبة (${percent(invoice.taxBp)})`, `${moneyMinor(invoice.taxMinor)} ج.م`);
+  }
+
+  ctx.y -= 4;
+  rule(ctx.page, ctx.y + 18, ctx.leftX, ctx.rightX, 0.8);
+  totalRow('الإجمالي المستحق', `${moneyMinor(invoice.totalMinor)} ج.م`, 14, false);
+  ctx.y -= 6;
+
+  if (invoice.paidMinor > 0) {
+    totalRow('المدفوع', `${moneyMinor(invoice.paidMinor)} ج.م`);
+    const remaining = Math.max(0, invoice.totalMinor - invoice.paidMinor);
+    totalRow('المتبقي', `${moneyMinor(remaining)} ج.م`, 12, false);
+  }
 
   finishSheet(ctx, `Noor HMS · ${clinic.name}`);
   return doc.save();

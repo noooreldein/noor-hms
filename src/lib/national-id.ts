@@ -106,12 +106,12 @@ const pad = (n: number, size = 2) => String(n).padStart(size, '0');
 export function parseNationalId(input: unknown): NationalIdResult {
   const value = normalizeNationalIdInput(input);
   if (!value) return { ok: false, error: 'الرقم القومي مطلوب' };
-  if (!/^\d+$/.test(value)) return { ok: false, error: 'الرقم القومي أرقام فقط (١٤ رقماً)' };
-  if (value.length !== 14) return { ok: false, error: `الرقم القومي ١٤ رقماً — المدخل ${value.length}` };
+  if (!/^\d+$/.test(value)) return { ok: false, error: 'الرقم القومي أرقام فقط (14 رقماً)' };
+  if (value.length !== 14) return { ok: false, error: `الرقم القومي 14 رقماً — المدخل ${value.length}` };
 
   const centuryDigit = value[0];
   if (centuryDigit !== '2' && centuryDigit !== '3') {
-    return { ok: false, error: 'الخانة الأولى من الرقم القومي لازم تكون 2 (مواليد ١٩٠٠) أو 3 (مواليد ٢٠٠٠)' };
+    return { ok: false, error: 'الخانة الأولى من الرقم القومي لازم تكون 2 (مواليد 1900) أو 3 (مواليد 2000)' };
   }
   const century = centuryDigit === '2' ? 1900 : 2000;
   const year = century + Number(value.slice(1, 3));

@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const stars = Number(body?.stars);
   if (!body?.doctorId || !Number.isInteger(stars) || stars < 1 || stars > 5) {
-    return bad('التقييم من ١ إلى ٥');
+    return bad('التقييم من 1 إلى 5');
   }
 
   const doctor = await prisma.doctor.findUnique({ where: { id: body.doctorId } });
