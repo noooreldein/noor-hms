@@ -189,6 +189,29 @@ describe('dispensing', () => {
     }
   });
 
+  itDb('refuses to dispense a batch past its expiry date', async () => {
+    const expired = await prisma!.medicine.create({
+      data: {
+        clinicId, name: 'دواء منتهي', category: 'عام', priceMinor: 500, stock: 0,
+        expiryDate: new Date(Date.now() - 86_400_000),
+      },
+    });
+    await prisma!.$transaction(tx => applyStock(tx, {
+      clinicId, medicineId: expired.id, delta: 3, reason: 'PURCHASE',
+    }));
+
+    await expect(dispense({
+      clinicId, patientId, lines: [{ medicineId: expired.id, qty: 1 }],
+    })).rejects.toMatchObject({ code: 'EXPIRED' });
+    expect(await stockOf(expired.id)).toBe(3);
+
+    // the only way it leaves the shelf is a write-off
+    await prisma!.$transaction(tx => applyStock(tx, {
+      clinicId, medicineId: expired.id, delta: -3, reason: 'EXPIRED', note: 'شطب صلاحية',
+    }));
+    expect(await stockOf(expired.id)).toBe(0);
+  });
+
   itDb('refuses a dispense for a medicine from another clinic', async () => {
     const foreign = await prisma!.medicine.create({
       data: { clinicId: otherClinicId, name: 'دواء تاني', category: 'عام', priceMinor: 100, stock: 5 },

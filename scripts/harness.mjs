@@ -304,6 +304,11 @@ async function main() {
   check('a batch expiring inside the window warns',
     expiringList.items.some(m => m.id === soon.id) && !expiringList.items.some(m => m.id === expired.id));
 
+  const expiredDispense = await call('/api/dispenses', {
+    method: 'POST', body: { patientId: patient.id, lines: [{ medicineId: expired.id, qty: 1 }] }, expect: null,
+  });
+  check('expired stock cannot be dispensed', expiredDispense.status === 400, `status ${expiredDispense.status}`);
+
   // another clinic's patient cannot be dispensed to
   const foreignPatient = await prisma.patient.create({
     data: { clinicId: otherClinic.id, name: 'مريض تاني', phone: '01000000099' },

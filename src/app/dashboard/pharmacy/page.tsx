@@ -97,7 +97,7 @@ export default function PharmacyPage() {
         <StatCard label="أدوية مسجلة" value={fmtInt(rows.length)} />
         <StatCard label="قيمة المخزون" value={fmtEGP(value)} tone="text-brand-600" />
         <StatCard label="تحت حد الطلب" value={fmtInt(low.length)} tone={low.length ? 'text-amber-600' : 'text-slate-900'} />
-        <StatCard label="صلاحية قرب الانتهاء" value={fmtInt(expiring.length)} tone={expiring.length ? 'text-red-600' : 'text-slate-900'} />
+        <StatCard label="أدوية قاربت على الانتهاء" value={fmtInt(expiring.length)} tone={expiring.length ? 'text-red-600' : 'text-slate-900'} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -324,6 +324,9 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
   }, [draft.patientId]);
 
   const byId = useMemo(() => new Map(medicines.map(m => [m.id, m])), [medicines]);
+  // Expired stock is not offerable at the counter at all; the server refuses it
+  // too, this just keeps the list honest.
+  const dispensable = useMemo(() => medicines.filter(m => m.expiryState !== 'expired'), [medicines]);
   const total = draft.lines.reduce((s: number, l: any) => {
     const m = byId.get(l.medicineId);
     return s + (m ? m.priceMinor * (Number(l.qty) || 0) : 0);
@@ -388,7 +391,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
               <div key={i} className="flex items-center gap-2">
                 <select className="inp grow" value={line.medicineId} onChange={e => setLine(i, { medicineId: e.target.value })}>
                   <option value="">اختر الدواء...</option>
-                  {medicines.map(m => (
+                  {dispensable.map(m => (
                     <option key={m.id} value={m.id}>{m.name} — متاح {m.stock}</option>
                   ))}
                 </select>
@@ -402,6 +405,11 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
         </div>
         <Button size="sm" variant="outline" className="mt-2"
           onClick={() => onChange({ ...draft, lines: [...draft.lines, { medicineId: '', qty: 1 }] })}>+ بند</Button>
+        {dispensable.length < medicines.length && (
+          <div className="mt-2 text-xs text-amber-700">
+            {fmtInt(medicines.length - dispensable.length)} دواء منتهي الصلاحية مش ظاهر هنا — لازم يتشطب من المخزون.
+          </div>
+        )}
         {draft.lines.some((l: any) => {
           const m = byId.get(l.medicineId);
           return m && Number(l.qty) > m.stock;

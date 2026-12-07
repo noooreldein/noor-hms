@@ -46,7 +46,8 @@ export type StockErrorCode =
   | 'INSUFFICIENT_STOCK'
   | 'BAD_QUANTITY'
   | 'ALREADY_VOID'
-  | 'EMPTY_LINES';
+  | 'EMPTY_LINES'
+  | 'EXPIRED';
 
 export class StockError extends Error {
   code: StockErrorCode;
@@ -84,12 +85,22 @@ export async function applyStock(
     throw new StockError('BAD_QUANTITY', 'التغيير في المخزون لازم يكون رقم صحيح غير صفر');
   }
 
-  const locked = await tx.$queryRaw<{ id: string; stock: number; name: string }[]>`
-    SELECT "id", "stock", "name" FROM "Medicine"
+  const locked = await tx.$queryRaw<{ id: string; stock: number; name: string; expiryDate: Date | null }[]>`
+    SELECT "id", "stock", "name", "expiryDate" FROM "Medicine"
     WHERE "id" = ${medicineId} AND "clinicId" = ${clinicId}
     FOR UPDATE`;
   const medicine = locked[0];
   if (!medicine) throw new StockError('NOT_FOUND', 'الدواء غير موجود');
+
+  // Patient safety, not paperwork: stock past its expiry date never goes to a
+  // patient. It leaves the shelf only as a write-off (EXPIRED/DAMAGE), which is
+  // why this check sits on the DISPENSE path and not on the movement path.
+  if (change.reason === 'DISPENSE' && expiryState(medicine.expiryDate) === 'expired') {
+    throw new StockError(
+      'EXPIRED',
+      `«${medicine.name}» منتهي الصلاحية — ممنوع الصرف. لازم يتشطب من المخزون (تلف — انتهاء صلاحية).`,
+    );
+  }
 
   const next = medicine.stock + delta;
   if (next < 0) {
