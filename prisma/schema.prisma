@@ -44,6 +44,11 @@ model Clinic {
   subscriptionStatus   SubStatus       @default(TRIALING)
   trialEndsAt          DateTime?
   waPhone              String?
+  /// The Meta phone number id this clinic sends from and is reached on. Unique,
+  /// because an inbound webhook names this id and nothing else: it is what ties
+  /// a message to the clinic that owns the number.
+  waPhoneNumberId      String?         @unique
+  waDisplayName        String?
   waCodeHash           String?
   waCodeExp            DateTime?
   waConnectedAt        DateTime?
@@ -153,32 +158,36 @@ model Doctor {
 }
 
 model Appointment {
-  id          String            @id @default(cuid())
-  clinicId    String
-  clinic      Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId   String
-  patient     Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId    String
-  doctor      Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  id             String            @id @default(cuid())
+  clinicId       String
+  clinic         Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String
+  doctor         Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   /// Stored as timestamptz: the value is an instant, never a wall clock.
-  date        DateTime          @db.Timestamptz(3)
+  date           DateTime          @db.Timestamptz(3)
   /// Start + length, stored as an instant. The overlap constraint is built on
   /// (date, endsAt), so this is always written.
-  endsAt      DateTime          @db.Timestamptz(3)
-  status      AppointmentStatus @default(SCHEDULED)
-  reason      String?
-  notes       String?
-  reviewToken String?           @unique
-  createdAt   DateTime          @default(now())
-  deletedAt   DateTime?
-  serviceId   String?
-  service     Service?          @relation(fields: [serviceId], references: [id])
+  endsAt         DateTime          @db.Timestamptz(3)
+  status         AppointmentStatus @default(SCHEDULED)
+  reason         String?
+  notes          String?
+  reviewToken    String?           @unique
+  createdAt      DateTime          @default(now())
+  deletedAt      DateTime?
+  serviceId      String?
+  service        Service?          @relation(fields: [serviceId], references: [id])
   /// A walk-in has no booked slot: it is not subject to the overlap constraint.
-  isWalkIn    Boolean           @default(false)
+  isWalkIn       Boolean           @default(false)
   /// Set when the patient actually shows up; the live queue is ordered by it.
-  checkedInAt DateTime?         @db.Timestamptz(3)
-  visitNote   VisitNote?
-  dispenses   Dispense[]
+  checkedInAt    DateTime?         @db.Timestamptz(3)
+  /// When the 24-hour reminder went out (or was recorded in dry-run), so a
+  /// re-run of the job never reminds the same visit twice.
+  reminderSentAt DateTime?
+  reminderError  String?
+  visitNote      VisitNote?
+  dispenses      Dispense[]
 
   @@index([clinicId, date])
   @@index([patientId, deletedAt])
@@ -444,16 +453,43 @@ model MedicalAttachment {
 }
 
 model WhatsAppLog {
-  id        String   @id @default(cuid())
-  clinicId  String
-  toPhone   String
-  kind      String // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING
-  ref       String? // dedupe key for automated alerts
-  body      String
-  status    String // SENT | LOGGED
-  createdAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  clinicId          String
+  toPhone           String
+  fromPhone         String?
+  kind              String // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING | REMINDER
+  ref               String? // dedupe key for automated alerts
+  body              String
+  /// SENT | DRY_RUN | FAILED — DRY_RUN means the provider was never called.
+  status            String
+  provider          String?
+  providerMessageId String?
+  templateName      String?
+  templateLang      String?
+  error             String?
+  createdAt         DateTime @default(now())
 
   @@index([clinicId, createdAt])
+  @@index([providerMessageId])
+}
+
+/// A message a patient sent to a clinic's WhatsApp number.
+model WhatsAppInbound {
+  id                String    @id @default(cuid())
+  clinicId          String
+  fromPhone         String
+  /// Matched patient inside that clinic, when the number belongs to one.
+  patientId         String?
+  body              String
+  /// The provider's message id: the webhook retries, so this is the dedupe key.
+  providerMessageId String    @unique
+  receivedAt        DateTime  @default(now())
+  handledAt         DateTime?
+  handledById       String?
+
+  @@index([clinicId, receivedAt])
+  @@index([fromPhone])
+  @@index([patientId])
 }
 
 // ===== Audit trail + hardening — stage 0/1 =====
