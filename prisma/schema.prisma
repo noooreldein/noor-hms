@@ -48,6 +48,9 @@ model Clinic {
   waCodeExp            DateTime?
   waConnectedAt        DateTime?
   createdAt            DateTime       @default(now())
+  /// IANA zone the clinic works in. Every stored instant is UTC; this only
+  /// turns wall-clock working hours into instants and back.
+  timezone             String         @default("Africa/Cairo")
   users                User[]
   patients             Patient[]
   doctors              Doctor[]
@@ -55,6 +58,8 @@ model Clinic {
   prescriptions        Prescription[]
   medicines            Medicine[]
   invoices             Invoice[]
+  hours                ClinicHours[]
+  services             Service[]
 }
 
 enum Plan {
@@ -97,18 +102,23 @@ model Patient {
 }
 
 model Doctor {
-  id            String         @id @default(cuid())
+  id            String          @id @default(cuid())
   clinicId      String
-  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   name          String
   specialty     String
   phone         String?
-  fee           Int            @default(0)
-  createdAt     DateTime       @default(now())
+  fee           Int             @default(0)
+  /// Default appointment length in minutes; a service can override it.
+  slotMinutes   Int             @default(20)
+  createdAt     DateTime        @default(now())
   appointments  Appointment[]
   prescriptions Prescription[]
   threads       ChatThread[]
   reviews       Review[]
+  workingHours  WorkingHours[]
+  timeOff       DoctorTimeOff[]
+  services      Service[]
 
   @@index([clinicId])
 }
@@ -121,16 +131,28 @@ model Appointment {
   patient     Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctorId    String
   doctor      Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  date        DateTime
+  /// Stored as timestamptz: the value is an instant, never a wall clock.
+  date        DateTime          @db.Timestamptz(3)
+  /// Start + length, stored as an instant. The overlap constraint is built on
+  /// (date, endsAt), so this is always written.
+  endsAt      DateTime          @db.Timestamptz(3)
   status      AppointmentStatus @default(SCHEDULED)
   reason      String?
   notes       String?
   reviewToken String?           @unique
   createdAt   DateTime          @default(now())
   deletedAt   DateTime?
+  serviceId   String?
+  service     Service?          @relation(fields: [serviceId], references: [id])
+  /// A walk-in has no booked slot: it is not subject to the overlap constraint.
+  isWalkIn    Boolean           @default(false)
+  /// Set when the patient actually shows up; the live queue is ordered by it.
+  checkedInAt DateTime?         @db.Timestamptz(3)
 
   @@index([clinicId, date])
   @@index([patientId, deletedAt])
+  @@index([doctorId, date])
+  @@index([doctorId, checkedInAt])
 }
 
 enum AppointmentStatus {
@@ -325,4 +347,69 @@ model AuditLog {
   @@index([clinicId, createdAt])
   @@index([entity, entityId])
   @@index([patientId, createdAt])
+}
+
+// ===== Scheduling — stage 2 =====
+
+/// Clinic-wide default working ranges. A doctor with no rows for a weekday
+/// inherits these; a doctor with rows for that weekday overrides them.
+model ClinicHours {
+  id          String @id @default(cuid())
+  clinicId    String
+  clinic      Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  /// 0 = Sunday … 6 = Saturday
+  weekday     Int
+  /// Minutes from midnight, clinic local wall clock (not an instant).
+  startMinute Int
+  endMinute   Int
+
+  @@index([clinicId, weekday])
+}
+
+/// A doctor's own working ranges. Several rows per weekday = several ranges
+/// with a break between them.
+model WorkingHours {
+  id          String @id @default(cuid())
+  clinicId    String
+  doctorId    String
+  doctor      Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  @@index([doctorId, weekday])
+}
+
+/// A day (or part of a day) the doctor is not available.
+model DoctorTimeOff {
+  id          String   @id @default(cuid())
+  clinicId    String
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// The calendar date in the clinic timezone (date only, no time).
+  date        DateTime @db.Date
+  /// Both null = whole day off; otherwise a blocked range.
+  startMinute Int?
+  endMinute   Int?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([doctorId, date])
+}
+
+/// Optional visit type with its own length (and price), per clinic.
+model Service {
+  id           String        @id @default(cuid())
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctorId     String?
+  doctor       Doctor?       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  name         String
+  minutes      Int           @default(20)
+  price        Float         @default(0)
+  createdAt    DateTime      @default(now())
+  appointments Appointment[]
+
+  @@index([clinicId])
+  @@index([doctorId])
 }
