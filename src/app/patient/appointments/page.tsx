@@ -27,6 +27,7 @@ export default function MyAppointmentsPage() {
   };
 
   const submitReview = async () => {
+    if (!rateDoc?.doctorId) { toast('تعذر تحديد الطبيب — أعد تحميل الصفحة', 'err'); return; }
     try {
       await api('/api/patient/reviews', { method: 'POST', body: { doctorId: rateDoc.doctorId, stars, comment } });
       toast('شكراً لتقييمك ⭐'); setRateDoc(null);
@@ -48,7 +49,7 @@ export default function MyAppointmentsPage() {
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
               <td key="a" className="td whitespace-nowrap">
                 {a.status === 'SCHEDULED' && <Button size="sm" variant="danger" onClick={() => setCancelId(a.id)}>إلغاء</Button>}
-                {a.status === 'COMPLETED' && (
+                {a.status === 'COMPLETED' && a.doctorId && (
                   <Button size="sm" variant="outline" onClick={() => { setStars(5); setComment(''); setRateDoc({ doctorId: a.doctorId, doctor: a.doctor }); }}>
                     قيّم الدكتور ⭐
                   </Button>

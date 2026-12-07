@@ -10,6 +10,6 @@ describe('money', () => {
     expect(total([{ qty: 2, price: 30 }, { qty: 1, price: 40 }])).toBe(100);
   });
   it('generates sequential invoice numbers', () => {
-    expect(invoiceNumber(7)).toMatch(/^INV-\d{6}-0007$/);
+    expect(invoiceNumber(2026, 7)).toMatch(/^INV-\d{4}-0007$/);
   });
 });
