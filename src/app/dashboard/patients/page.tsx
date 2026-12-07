@@ -17,6 +17,7 @@ export default function PatientsPage() {
   const [form, setForm] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
+  const [warn, setWarn] = useState('');
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -31,8 +32,14 @@ export default function PatientsPage() {
       const res = form.id
         ? await api(`/api/patients/${form.id}`, { method: 'PATCH', body: form })
         : await api('/api/patients', { method: 'POST', body: form });
+      if (res?.warnings?.length) {
+        // saved, but the number needs a second look: keep the form open and say why
+        setWarn(res.warnings[0]);
+        toast('تم الحفظ مع تنبيه', 'err');
+        load();
+        return;
+      }
       toast('تم حفظ بيانات المريض ✓');
-      if (res?.warnings?.length) toast(res.warnings[0], 'err');
       setForm(null); load();
     } catch (e: any) { toast(e.message, 'err'); }
   };
@@ -56,7 +63,7 @@ export default function PatientsPage() {
         <Button variant="outline" onClick={() => setShowDeleted(v => !v)}>
           {showDeleted ? 'المرضى الحاليين' : 'المحذوفة'}
         </Button>
-        {!showDeleted && <Button onClick={() => setForm(empty)}>+ مريض جديد</Button>}
+        {!showDeleted && <Button onClick={() => { setWarn(''); setForm(empty); }}>+ مريض جديد</Button>}
       </div>
       <div className="card card-body p-0">
         <Table cols={['الاسم', 'الهاتف', 'النوع', 'تاريخ الميلاد', 'ملاحظات', '']} rows={rows}
@@ -105,8 +112,11 @@ export default function PatientsPage() {
             <div className="col-span-2"><label className="field-label">ملاحظات طبية (حساسية، أمراض مزمنة...)</label>
               <textarea className="inp" rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
           </div>
+          {warn && (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{warn}</p>
+          )}
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
+            <Button variant="outline" onClick={() => { setForm(null); setWarn(''); }}>إغلاق</Button>
             <Button onClick={save}>حفظ</Button>
           </div>
         </Modal>

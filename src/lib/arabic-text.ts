@@ -9,6 +9,9 @@
  */
 import bidiFactory from 'bidi-js';
 import { ARABIC_FORMS, LAM_ALEF } from './arabic-forms';
+import { isolateLtrRuns } from './ltr-isolate';
+
+export { isolateLtrRuns };
 
 /** Harakat, tanween, shadda, sukun, superscript alef, tatweel. */
 const DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
@@ -98,50 +101,6 @@ const PDI = '\u2069';
  * the isolate marks are removed afterwards. Without this a hyphenated date
  * prints as 07-12-2026 and a phone number as 5678-1234-010.
  */
-const LTR_TOKEN = /^[A-Za-z0-9][A-Za-z0-9\/\-.:_,%]*/;
-const hasLetter = (text: string) => /[A-Za-z]/.test(text);
-
-/**
- * A number with its own separators ("2026-12-07", "010-1234-5678",
- * "INV-2026-0042", "250.00") is one left-to-right unit, and so is a Latin
- * phrase ("Paracetamol 500 mg", "acute pharyngitis"). The bidi algorithm treats
- * a hyphen as a separator between two numbers and can split the run, so each
- * such unit is wrapped in an explicit LTR isolate before reordering and the
- * isolate marks are removed afterwards. Without this a hyphenated date prints
- * as 07-12-2026 and a phone number as 5678-1234-010.
- */
-export function isolateLtrRuns(text: string): string {
-  const chars = [...text];
-  const out: string[] = [];
-  let i = 0;
-  while (i < chars.length) {
-    const rest = chars.slice(i).join('');
-    const match = LTR_TOKEN.exec(rest);
-    if (!match) { out.push(chars[i]); i++; continue; }
-
-    let unit = match[0];
-    let consumed = [...unit].length;
-    // What follows stays inside the unit while it would otherwise be reordered
-    // around the number: any Latin word ("500 mg", "38.5 °C"), and, once the
-    // unit already has a letter in it, the rest of a Latin phrase
-    // ("acute pharyngitis"). An Arabic word after a bare number ends it, so
-    // "2026-12-07 بتاريخ" keeps the date whole and the word after it in place.
-    for (;;) {
-      const tail = chars.slice(i + consumed).join('');
-      const spaced = /^[ \u00A0]([A-Za-z0-9][A-Za-z0-9\/\-.:_,%]*)/.exec(tail);
-      if (!spaced) break;
-      const next = spaced[1];
-      const latinWord = /^[A-Za-z%][A-Za-z%]*$/.test(next);
-      if (!latinWord && !hasLetter(unit)) break;
-      unit += ` ${next}`;
-      consumed += 1 + [...next].length;
-    }
-    out.push(`${LRI}${unit}${PDI}`);
-    i += consumed;
-  }
-  return out.join('');
-}
-
 /** Right-to-left visual order, ready to be drawn left to right. */
 export function toVisualOrder(text: string, baseDirection: 'rtl' | 'ltr' = 'rtl'): string {
   const isolated = isolateLtrRuns(text);

@@ -11,6 +11,10 @@ import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { fmtEGP } from '@/lib/money';
 import { VisitNoteEditor } from '@/components/VisitNoteEditor';
 import { VitalsPanel } from '@/components/VitalsPanel';
+import { isolateLtrRuns } from '@/lib/ltr-isolate';
+
+/** Numbers, dates and drug names stay whole inside Arabic text on screen too. */
+const iso = (value: unknown) => isolateLtrRuns(String(value ?? ''));
 
 const KIND_LABEL: Record<string, string> = { LAB: 'تحليل', IMAGING: 'أشعة', REPORT: 'تقرير' };
 
@@ -27,6 +31,7 @@ export default function PatientFilePage() {
   const [busy, setBusy] = useState(false);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [visitOpen, setVisitOpen] = useState(false);
+  const [warn, setWarn] = useState('');
 
   const load = useCallback(() => {
     api(`/api/patients/${id}`).then(setData).catch(e => toast(e.message, 'err'));
@@ -40,12 +45,12 @@ export default function PatientFilePage() {
   const imaging = data.attachments.filter((a: any) => a.kind === 'IMAGING');
   const reports = data.attachments.filter((a: any) => a.kind === 'REPORT');
 
-  const startEdit = () => { setForm({ name: p.name, phone: p.phone, gender: p.gender || '', address: p.address || '', notes: p.notes || '', nationalId: p.nationalId || '', birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : '' }); setEditing(true); };
+  const startEdit = () => { setWarn(''); setForm({ name: p.name, phone: p.phone, gender: p.gender || '', address: p.address || '', notes: p.notes || '', nationalId: p.nationalId || '', birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : '' }); setEditing(true); };
   const saveEdit = async () => {
     try {
       const res = await api(`/api/patients/${id}`, { method: 'PATCH', body: form });
+      if (res?.warnings?.length) { setWarn(res.warnings[0]); toast('تم الحفظ مع تنبيه', 'err'); load(); return; }
       toast('تم حفظ الملف ✓');
-      if (res?.warnings?.length) toast(res.warnings[0], 'err');
       setEditing(false); load();
     }
     catch (e: any) { toast(e.message, 'err'); }
@@ -166,19 +171,19 @@ export default function PatientFilePage() {
                   <div className="text-[11px] text-slate-500">{fmtDateTime(v.createdAt)}</div>
                 </div>
                 <div className="grid gap-1 text-[13px]">
-                  <div><span className="text-slate-500">الشكوى: </span>{v.complaint}</div>
-                  {v.examination && <div><span className="text-slate-500">الفحص: </span>{v.examination}</div>}
+                  <div><span className="text-slate-500">الشكوى: </span>{iso(v.complaint)}</div>
+                  {v.examination && <div><span className="text-slate-500">الفحص: </span>{iso(v.examination)}</div>}
                   {Array.isArray(v.diagnoses) && v.diagnoses.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1">
                       <span className="text-slate-500">التشخيص: </span>
                       {v.diagnoses.map((d: any, i: number) => (
                         <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
-                          {d.code ? <span className="font-mono text-[10px] text-slate-500" dir="ltr">{d.code} </span> : null}{d.text}
+                          {d.code ? <span className="font-mono text-[10px] text-slate-500" dir="ltr">{d.code} </span> : null}{iso(d.text)}
                         </span>
                       ))}
                     </div>
                   )}
-                  {v.plan && <div><span className="text-slate-500">الخطة: </span>{v.plan}</div>}
+                  {v.plan && <div><span className="text-slate-500">الخطة: </span>{iso(v.plan)}</div>}
                   {v.followUpAt && <div className="text-[11px] text-brand-700">متابعة: {fmtDate(v.followUpAt)}</div>}
                 </div>
                 <div className="mt-1 flex items-center gap-3">
@@ -207,13 +212,13 @@ export default function PatientFilePage() {
           <div className="card-body max-h-80 overflow-y-auto">
             {data.prescriptions.map((rx: any) => (
               <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
-                <div className="flex justify-between"><span className="text-sm font-semibold">{rx.diagnosis}</span><span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
+                <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
                 <div className="text-[11px] text-slate-500">د. {rx.doctor.name} · {(rx.medications as any[]).length} دواء
                   <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-brand-600">طباعة</a>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(rx.medications as any[]).slice(0, 4).map((m, i) => (
-                    <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{m.name}</span>
+                    <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{iso(m.name)}</span>
                   ))}
                   {(rx.medications as any[]).length > 4 && <span className="text-[10px] text-slate-400">+{(rx.medications as any[]).length - 4}</span>}
                 </div>
@@ -273,8 +278,11 @@ export default function PatientFilePage() {
             <div className="col-span-2"><label className="field-label">ملاحظات طبية</label>
               <textarea className="inp min-h-24" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
           </div>
+          {warn && (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{warn}</p>
+          )}
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setEditing(false)}>إلغاء</Button>
+            <Button variant="outline" onClick={() => { setEditing(false); setWarn(''); }}>إغلاق</Button>
             <Button onClick={saveEdit}>حفظ</Button>
           </div>
         </Modal>
