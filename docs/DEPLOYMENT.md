@@ -115,3 +115,54 @@ psql "$DATABASE_URL" -c "SELECT extname FROM pg_extension WHERE extname = 'btree
   + المنطقة الزمنية). من غير الخطوة دي مفيش أي ميعاد هيظهر للحجز، وأي محاولة حجز هترجع
   ٤٠٩ برسالة «مواعيد العمل لسه متظبطتش». الأطباء اللي ليهم مواعيد مختلفة: الأطباء →
   «مواعيد العمل»، وأيام الإجازة من نفس الشاشة.
+
+## 7) ترقية قاعدة بيانات موجودة إلى الملف الطبي (المرحلة ٣)
+
+المرحلة دي بتضيف: ملاحظات الزيارة، العلامات الحيوية، الرقم القومي، وفهارس البحث.
+
+```bash
+# 1) خد نسخة احتياطية قبل أي حاجة
+pg_dump "$DATABASE_URL" -Fc -f noor-before-stage3.dump
+
+# 2) تحقق إن مفيش تكرار في الرقم القومي (العمود جديد فالجواب دايماً صفر،
+#    بس نفّذها لو رجّعت النسخة بعد ما اشتغلت عليها)
+psql "$DATABASE_URL" -c "
+  SELECT \"clinicId\", \"nationalId\", count(*)
+  FROM \"Patient\"
+  WHERE \"nationalId\" IS NOT NULL AND \"deletedAt\" IS NULL
+  GROUP BY 1, 2 HAVING count(*) > 1;"
+
+# 3) طبّق الميجريشن
+npm run db:migrate
+#   20261207240000_stage_3_medical_file
+
+# 4) تحقق
+psql "$DATABASE_URL" -c "SELECT indexname FROM pg_indexes
+  WHERE tablename = 'Patient' AND indexname LIKE '%Norm%' OR indexname LIKE '%nationalId%';"
+psql "$DATABASE_URL" -c "SELECT extname FROM pg_extension WHERE extname = 'pg_trgm';"
+psql "$DATABASE_URL" -c "SELECT count(*) FROM \"Patient\" WHERE \"nameNorm\" = '';"
+```
+
+الاستعلام الأخير المفروض يرجّع صفر: الميجريشن بيملأ `nameNorm` و`phoneNorm` لكل المرضى
+الموجودين بنفس قواعد التطبيع اللي التطبيق بيستخدمها (تشكيل وتطويل، أ إ آ ٱ ← ا، ة ← ه،
+ى ← ي، أرقام عربية ← إنجليزية، علامات الترقيم ← مسافة).
+
+ملاحظات على الترقية:
+
+- **`pg_trgm` اختياري**: لو المستخدم مش superuser ومش قادر ينشئ الامتداد، الميجريشن بيكمّل
+  ويكتب `NOTICE` في اللوج، وفهارس البحث بالاسم (`%اسم%`) مش هتتنشأ. البحث بيفضل شغال
+  لكن بمسح للجدول لحد ما تنشئ الامتداد بحساب أعلى صلاحية:
+  `CREATE EXTENSION IF NOT EXISTS pg_trgm;` وبعدها نفّذ:
+  `CREATE INDEX "Patient_nameNorm_trgm_idx" ON "Patient" USING gin ("nameNorm" gin_trgm_ops);`
+  `CREATE INDEX "Patient_phoneNorm_trgm_idx" ON "Patient" USING gin ("phoneNorm" gin_trgm_ops);`
+- **الرقم القومي فريد لكل عيادة بين المرضى غير المحذوفين**: الفهرس جزئي
+  (`WHERE "nationalId" IS NOT NULL AND "deletedAt" IS NULL`)، فحذف مريض بيفضّي رقمه
+  لمريض جديد. لو الرقم مكرر، الـ API بيرجع ٤٠٠ برسالة فيها اسم المريض الآخر.
+- **خانة التحقق الأخيرة مش شرط للحفظ**: الخوارزمية الرسمية غير منشورة، فالتطبيق بيتحقق من
+  كل حاجة ممكن تكون غلط (الطول، القرن، التاريخ، كود المحافظة، خانة النوع) وبيسجّل
+  `nationalIdChecksumOk` في سجل التدقيق لو خانة التحقق مش مطابقة — بدون رفض المريض.
+- **الخط `assets/fonts/Amiri-Regular.ttf`** لازم يكون موجود في النشر (هو في المستودع).
+  مسارات طباعة الروشتة والفاتورة بتشتغل على Node runtime مش Edge، لأنها بتقرأ ملف الخط
+  من القرص.
+- **الروشتة والفاتورة المطبوعتان**: عربي مُدمج ومُشكّل، أرقام وتليفونات وتواريخ بترتيب
+  صحيح من الشمال لليمين جوه نص عربي.
