@@ -1,14 +1,16 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok, clinicOf } from '@/lib/api';
+import { bad, ok } from '@/lib/api';
 import { required } from '@/lib/validation';
+import { NOT_DELETED } from '@/lib/soft-delete';
+import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
   const patientId = req.nextUrl.searchParams.get('patientId');
-  const where: any = { clinicId: session.clinicId! };
+  const where: any = { clinicId: session.clinicId!, ...NOT_DELETED, patient: { deletedAt: null } };
   if (patientId) where.patientId = patientId;
   const prescriptions = await prisma.prescription.findMany({
     where, include: { patient: true, doctor: true }, orderBy: { createdAt: 'desc' }, take: 200,
@@ -32,10 +34,8 @@ export async function POST(req: NextRequest) {
     return bad('أضف دواءً واحداً على الأقل');
   }
 
-  const clinic = await clinicOf(cid);
-
   const [p, d] = await Promise.all([
-    prisma.patient.findFirst({ where: { id: body.patientId, clinicId: cid } }),
+    prisma.patient.findFirst({ where: { id: body.patientId, clinicId: cid, ...NOT_DELETED } }),
     prisma.doctor.findFirst({ where: { id: body.doctorId, clinicId: cid } }),
   ]);
   if (!p || !d) return bad('مريض أو طبيب غير صالح');
@@ -46,5 +46,17 @@ export async function POST(req: NextRequest) {
       diagnosis: body.diagnosis, medications: body.medications, notes: body.notes || null,
     },
   });
+
+  await recordAudit({
+    clinicId: cid,
+    actor: userActor(session),
+    action: 'CREATE',
+    entity: 'Prescription',
+    entityId: prescription.id,
+    patientId: prescription.patientId,
+    after: pickAuditFields('Prescription', prescription as unknown as Record<string, unknown>),
+    ...requestMeta(req),
+  });
+
   return ok(prescription);
 }

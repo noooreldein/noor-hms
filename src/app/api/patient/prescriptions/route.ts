@@ -8,7 +8,7 @@ export async function GET() {
   if (error) return error;
 
   const prescriptions = await prisma.prescription.findMany({
-    where: { patient: { patientUserId: session.userId } },
+    where: { patient: { patientUserId: session.userId }, deletedAt: null },
     include: {
       doctor: { select: { name: true, specialty: true } },
       clinic: { select: { name: true } },

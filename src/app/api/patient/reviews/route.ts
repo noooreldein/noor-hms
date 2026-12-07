@@ -20,7 +20,8 @@ export async function POST(req: NextRequest) {
     where: {
       doctorId: body.doctorId,
       status: 'COMPLETED',
-      patient: { patientUserId: session.userId },
+      deletedAt: null,
+      patient: { patientUserId: session.userId, deletedAt: null },
     },
   });
   if (!visited) return bad('يمكنك تقييم طبيب زرته فقط');

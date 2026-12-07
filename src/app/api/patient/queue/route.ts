@@ -19,7 +19,8 @@ export async function GET() {
     where: {
       status: 'SCHEDULED',
       date: { gte: startOfDay() },
-      patient: { patientUserId: session.userId },
+      deletedAt: null,
+      patient: { patientUserId: session.userId, deletedAt: null },
     },
     orderBy: { date: 'asc' },
     include: {
@@ -33,6 +34,7 @@ export async function GET() {
   const day = await prisma.appointment.findMany({
     where: {
       doctorId: mine.doctorId,
+      deletedAt: null,
       date: { gte: startOfDay(mine.date), lte: endOfDay(mine.date) },
     },
     orderBy: { date: 'asc' },

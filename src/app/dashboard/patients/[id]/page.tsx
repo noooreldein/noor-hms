@@ -91,7 +91,10 @@ export default function PatientFilePage() {
           <h1 className="text-xl font-extrabold">الملف الطبي — {p.name}</h1>
           <div className="text-xs text-slate-500">كل ما يخص المريض: زيارات، روشتات، تحاليل، أشعة</div>
         </div>
-        <Button size="sm" onClick={startEdit}>تعديل البيانات</Button>
+        <div className="flex items-center gap-2">
+          <a href={`/api/patients/${id}/export`} className="btn-outline btn-sm inline-block">تصدير الملف</a>
+          <Button size="sm" onClick={startEdit}>تعديل البيانات</Button>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">

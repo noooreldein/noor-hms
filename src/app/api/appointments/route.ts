@@ -4,6 +4,8 @@ import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { required } from '@/lib/validation';
 import { startOfDay, endOfDay } from '@/lib/dates';
+import { NOT_DELETED } from '@/lib/soft-delete';
+import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
@@ -12,7 +14,7 @@ export async function GET(req: NextRequest) {
   const status = req.nextUrl.searchParams.get('status');
   const day = req.nextUrl.searchParams.get('day');
 
-  const where: any = { clinicId: cid };
+  const where: any = { clinicId: cid, ...NOT_DELETED, patient: { deletedAt: null } };
   if (status) where.status = status;
   if (day) where.date = { gte: startOfDay(new Date(day)), lte: endOfDay(new Date(day)) };
 
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest) {
   }
   // ownership of referenced records
   const [p, d] = await Promise.all([
-    prisma.patient.findFirst({ where: { id: body.patientId, clinicId: cid } }),
+    prisma.patient.findFirst({ where: { id: body.patientId, clinicId: cid, ...NOT_DELETED } }),
     prisma.doctor.findFirst({ where: { id: body.doctorId, clinicId: cid } }),
   ]);
   if (!p || !d) return bad('مريض أو طبيب غير صالح');
@@ -47,5 +49,17 @@ export async function POST(req: NextRequest) {
       date: new Date(body.date), reason: body.reason || null, notes: body.notes || null,
     },
   });
+
+  await recordAudit({
+    clinicId: cid,
+    actor: userActor(session),
+    action: 'CREATE',
+    entity: 'Appointment',
+    entityId: appointment.id,
+    patientId: appointment.patientId,
+    after: pickAuditFields('Appointment', appointment as unknown as Record<string, unknown>),
+    ...requestMeta(req),
+  });
+
   return ok(appointment);
 }

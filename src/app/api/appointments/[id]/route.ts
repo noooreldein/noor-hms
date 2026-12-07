@@ -4,11 +4,15 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { queueAhead, sendWhatsApp, waConnected } from '@/lib/whatsapp';
+import { NOT_DELETED } from '@/lib/soft-delete';
+import { changedFields, pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
-  const existing = await prisma.appointment.findFirst({ where: { id: params.id, clinicId: session.clinicId! } });
+  const existing = await prisma.appointment.findFirst({
+    where: { id: params.id, clinicId: session.clinicId!, ...NOT_DELETED },
+  });
   if (!existing) return bad('الموعد غير موجود', 404);
   const body = await req.json().catch(() => ({}));
   const appointment = await prisma.appointment.update({
@@ -18,6 +22,22 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.date != null && { date: new Date(body.date) }),
       ...(body.notes !== undefined && { notes: body.notes || null }),
     },
+  });
+
+  const diff = changedFields(
+    pickAuditFields('Appointment', existing as unknown as Record<string, unknown>),
+    pickAuditFields('Appointment', appointment as unknown as Record<string, unknown>),
+  );
+  await recordAudit({
+    clinicId: session.clinicId!,
+    actor: userActor(session),
+    action: 'UPDATE',
+    entity: 'Appointment',
+    entityId: appointment.id,
+    patientId: appointment.patientId,
+    before: diff.before,
+    after: diff.after,
+    ...requestMeta(req),
   });
 
   // ===== automatic WhatsApp notifications =====
@@ -75,11 +95,29 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return ok(appointment);
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+/** Soft delete: the visit leaves the schedule but stays in the record and the audit trail. */
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
-  const existing = await prisma.appointment.findFirst({ where: { id: params.id, clinicId: session.clinicId! } });
+  const existing = await prisma.appointment.findFirst({
+    where: { id: params.id, clinicId: session.clinicId!, ...NOT_DELETED },
+  });
   if (!existing) return bad('الموعد غير موجود', 404);
-  await prisma.appointment.delete({ where: { id: params.id } });
+
+  const now = new Date();
+  await prisma.appointment.update({ where: { id: params.id }, data: { deletedAt: now } });
+
+  await recordAudit({
+    clinicId: session.clinicId!,
+    actor: userActor(session),
+    action: 'DELETE',
+    entity: 'Appointment',
+    entityId: existing.id,
+    patientId: existing.patientId,
+    before: pickAuditFields('Appointment', existing as unknown as Record<string, unknown>),
+    after: { deletedAt: now },
+    ...requestMeta(req),
+  });
+
   return ok({ done: true });
 }

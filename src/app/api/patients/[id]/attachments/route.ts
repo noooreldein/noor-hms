@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
+import { NOT_DELETED } from '@/lib/soft-delete';
+import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 
 const MAX_BYTES = 3 * 1024 * 1024; // 3MB
 const KINDS = ['LAB', 'IMAGING', 'REPORT'];
@@ -11,12 +13,12 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const { session, error } = await requireSession();
   if (error) return error;
   const patient = await prisma.patient.findFirst({
-    where: { id: params.id, clinicId: session.clinicId! },
+    where: { id: params.id, clinicId: session.clinicId!, ...NOT_DELETED },
   });
   if (!patient) return bad('المريض غير موجود', 404);
 
   const attachments = await prisma.medicalAttachment.findMany({
-    where: { patientId: params.id },
+    where: { patientId: params.id, ...NOT_DELETED },
     select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   });
@@ -28,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const { session, error } = await requireSession();
   if (error) return error;
   const patient = await prisma.patient.findFirst({
-    where: { id: params.id, clinicId: session.clinicId! },
+    where: { id: params.id, clinicId: session.clinicId!, ...NOT_DELETED },
   });
   if (!patient) return bad('المريض غير موجود', 404);
 
@@ -50,5 +52,19 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     },
     select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
   });
+
+  await recordAudit({
+    clinicId: session.clinicId!,
+    actor: userActor(session),
+    action: 'CREATE',
+    entity: 'MedicalAttachment',
+    entityId: attachment.id,
+    patientId: params.id,
+    after: pickAuditFields('MedicalAttachment', {
+      ...attachment, patientId: params.id,
+    } as unknown as Record<string, unknown>),
+    ...requestMeta(req),
+  });
+
   return ok(attachment);
 }

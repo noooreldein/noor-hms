@@ -1,6 +1,5 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { api } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -17,11 +16,14 @@ export default function PatientsPage() {
   const [q, setQ] = useState('');
   const [form, setForm] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api(`/api/patients?q=${encodeURIComponent(q)}`).then(setRows).catch(e => toast(e.message, 'err'));
-  }, [q, toast]);
+    const params = new URLSearchParams({ q });
+    if (showDeleted) params.set('deleted', '1');
+    api(`/api/patients?${params.toString()}`).then(setRows).catch(e => toast(e.message, 'err'));
+  }, [q, showDeleted, toast]);
   useEffect(load, [load]);
 
   const save = async () => {
@@ -30,6 +32,13 @@ export default function PatientsPage() {
       else await api('/api/patients', { method: 'POST', body: form });
       toast('تم حفظ بيانات المريض ✓');
       setForm(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const restore = async (id: string) => {
+    try {
+      await api(`/api/patients/${id}/restore`, { method: 'POST' });
+      toast('تم استرجاع المريض وملفه ✓'); load();
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
@@ -42,19 +51,31 @@ export default function PatientsPage() {
         </div>
         <div className="grow" />
         <SearchBox value={q} onChange={setQ} placeholder="بحث بالاسم أو الهاتف..." />
-        <Button onClick={() => setForm(empty)}>+ مريض جديد</Button>
+        <Button variant="outline" onClick={() => setShowDeleted(v => !v)}>
+          {showDeleted ? 'المرضى الحاليين' : 'المحذوفة'}
+        </Button>
+        {!showDeleted && <Button onClick={() => setForm(empty)}>+ مريض جديد</Button>}
       </div>
       <div className="card card-body p-0">
         <Table cols={['الاسم', 'الهاتف', 'النوع', 'تاريخ الميلاد', 'ملاحظات', '']} rows={rows}
           render={p => [
-            <td key="n" className="td font-semibold">{p.name}</td>,
+            <td key="n" className="td font-semibold">
+              {p.name}
+              {p.deletedAt && <Badge tone="red">محذوف</Badge>}
+            </td>,
             <td key="p" className="td font-mono text-xs">{p.phone}</td>,
             <td key="g" className="td">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
             <td key="b" className="td text-xs text-slate-500">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
             <td key="no" className="td max-w-48 truncate text-xs text-slate-500">{p.notes || '—'}</td>,
             <td key="a" className="td whitespace-nowrap">
-              <Button size="sm" variant="outline" onClick={() => setForm({ ...empty, ...p, birthDate: p.birthDate?.slice(0, 10) })}>تعديل</Button>
-              {' '}<Button size="sm" variant="danger" onClick={() => setDelId(p.id)}>حذف</Button>
+              {p.deletedAt ? (
+                <Button size="sm" variant="outline" onClick={() => restore(p.id)}>استرجاع</Button>
+              ) : (
+                <>
+                  <Button size="sm" variant="outline" onClick={() => setForm({ ...empty, ...p, birthDate: p.birthDate?.slice(0, 10) })}>تعديل</Button>
+                  {' '}<Button size="sm" variant="danger" onClick={() => setDelId(p.id)}>حذف</Button>
+                </>
+              )}
             </td>,
           ]} />
       </div>
@@ -86,11 +107,14 @@ export default function PatientsPage() {
       )}
       {delId && (
         <Modal title="حذف المريض" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">سيتم حذف المريض وكل مواعيده وروشتاته. هل أنت متأكد؟</p>
+          <p className="text-sm text-slate-600">
+            هيتنقل المريض وكل مواعيده وروشتاته وفواتيره ومرفقاته لقائمة المحذوفة، ومش هتظهر في السجلات.
+            تقدر ترجعه في أي وقت من زرار «المحذوفة».
+          </p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
             <Button variant="danger" onClick={async () => {
-              try { await api(`/api/patients/${delId}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
+              try { await api(`/api/patients/${delId}`, { method: 'DELETE' }); toast('تم نقل المريض للمحذوفة'); setDelId(null); load(); }
               catch (e: any) { toast(e.message, 'err'); }
             }}>تأكيد الحذف</Button>
           </div>

@@ -10,15 +10,15 @@ export async function GET() {
   const cid = session.clinicId!;
 
   const [patients, todayAppts, invoices, meds, upcoming] = await Promise.all([
-    prisma.patient.count({ where: { clinicId: cid } }),
+    prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
     prisma.appointment.findMany({
-      where: { clinicId: cid, date: { gte: startOfDay(), lte: endOfDay() } },
+      where: { clinicId: cid, deletedAt: null, date: { gte: startOfDay(), lte: endOfDay() } },
       include: { patient: true, doctor: true }, orderBy: { date: 'asc' },
     }),
-    prisma.invoice.findMany({ where: { clinicId: cid } }),
+    prisma.invoice.findMany({ where: { clinicId: cid, deletedAt: null } }),
     prisma.medicine.findMany({ where: { clinicId: cid } }),
     prisma.appointment.findMany({
-      where: { clinicId: cid, status: 'SCHEDULED', date: { gte: new Date() } },
+      where: { clinicId: cid, status: 'SCHEDULED', deletedAt: null, date: { gte: new Date() } },
       include: { patient: true, doctor: true }, orderBy: { date: 'asc' }, take: 5,
     }),
   ]);

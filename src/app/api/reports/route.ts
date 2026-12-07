@@ -10,9 +10,9 @@ export async function GET() {
   const cid = session.clinicId!;
 
   const [invoices, appointments, patients, meds] = await Promise.all([
-    prisma.invoice.findMany({ where: { clinicId: cid } }),
-    prisma.appointment.findMany({ where: { clinicId: cid } }),
-    prisma.patient.count({ where: { clinicId: cid } }),
+    prisma.invoice.findMany({ where: { clinicId: cid, deletedAt: null } }),
+    prisma.appointment.findMany({ where: { clinicId: cid, deletedAt: null } }),
+    prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
     prisma.medicine.findMany({ where: { clinicId: cid } }),
   ]);
 

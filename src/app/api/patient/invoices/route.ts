@@ -7,7 +7,7 @@ export async function GET() {
   if (error) return error;
 
   const invoices = await prisma.invoice.findMany({
-    where: { patient: { patientUserId: session.userId } },
+    where: { patient: { patientUserId: session.userId }, deletedAt: null },
     include: { clinic: { select: { name: true } } },
     orderBy: { issuedAt: 'desc' },
   });
