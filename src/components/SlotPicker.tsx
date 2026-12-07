@@ -31,15 +31,27 @@ export function SlotPicker({
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
+  const fetchDay = useCallback((dateKey?: string) => {
+    const qs = new URLSearchParams({
+      ...(dateKey ? { date: dateKey } : {}),
+      ...(serviceId ? { serviceId } : {}),
+    });
+    return api<any>(`/api/public/doctors/${doctorId}/slots?${qs}`);
+  }, [doctorId, serviceId]);
+
   const load = useCallback(async (dateKey?: string, keepValue?: string | null) => {
     if (!doctorId) return;
     setLoading(true);
     try {
-      const qs = new URLSearchParams({
-        ...(dateKey ? { date: dateKey } : {}),
-        ...(serviceId ? { serviceId } : {}),
-      });
-      const res = await api<any>(`/api/public/doctors/${doctorId}/slots?${qs}`);
+      let res = await fetchDay(dateKey);
+      // opening late in the day (or on a day off) should not look like "no appointments ever":
+      // walk forward to the next day that has something to offer
+      if (!dateKey && res.configured !== false && (res.slots ?? []).length === 0) {
+        for (let i = 1; i <= 14; i++) {
+          const probe = await fetchDay(addDaysToDateKey(res.date, i));
+          if ((probe.slots ?? []).length > 0) { res = probe; break; }
+        }
+      }
       setDate(res.date);
       setSlots(res.slots ?? []);
       setTimezone(res.timezone ?? '');
