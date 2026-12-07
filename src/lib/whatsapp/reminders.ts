@@ -10,6 +10,7 @@
 import { prisma } from '../db';
 import { sendWhatsApp, toE164 } from '../whatsapp';
 import { fmtDate, fmtTime } from '../format';
+import { doctorName } from '@/lib/format';
 
 /** How far ahead a reminder goes out. */
 export const REMINDER_LEAD_HOURS = 24;
@@ -41,7 +42,7 @@ export interface ReminderCandidate {
 export function reminderBody(c: ReminderCandidate): string {
   return (
     `تذكير بموعدك في ${c.clinicName}\n` +
-    `د. ${c.doctorName} — ${fmtDate(c.startsAt, c.timezone)} الساعة ${fmtTime(c.startsAt, c.timezone)}\n` +
+    `${doctorName(c.doctorName)} — ${fmtDate(c.startsAt, c.timezone)} الساعة ${fmtTime(c.startsAt, c.timezone)}\n` +
     `لو محتاج تغيّر الموعد، رد على الرسالة دي.`
   );
 }
@@ -50,7 +51,7 @@ export function reminderParams(c: ReminderCandidate): string[] {
   return [
     c.patientName,
     c.clinicName,
-    `د. ${c.doctorName}`,
+    `${doctorName(c.doctorName)}`,
     fmtDate(c.startsAt, c.timezone),
     fmtTime(c.startsAt, c.timezone),
   ];

@@ -27,7 +27,7 @@ export default function RegisterPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">N</div>
           <div>
             <div className="text-base font-bold">أنشئ حساب عيادتك</div>
-            <div className="text-[11px] text-slate-500">14 يوم تجربة مجانية — بدون بطاقة</div>
+            <div className="text-[11px] text-slate-500">نسخة كاملة لعيادتك — بياناتك على السيرفر بتاعك</div>
           </div>
         </div>
         <form onSubmit={submit} className="mt-4 grid grid-cols-2 gap-3">

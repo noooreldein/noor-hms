@@ -9,7 +9,7 @@ import { NOT_DELETED } from '@/lib/soft-delete';
 import { patientActor, pickAuditFields, recordAudit, requestMeta } from '@/lib/audit';
 import { checkSlot, getClinicTimezone } from '@/lib/scheduling-service';
 import { DEFAULT_TIMEZONE, formatInZone } from '@/lib/time';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, doctorName } from '@/lib/format';
 import {
   SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
 } from '@/lib/appointment-conflict';
@@ -168,7 +168,7 @@ export async function POST(req: NextRequest) {
   // auto WhatsApp: booking confirmation to the patient
   if (await waConnected(doctor.clinicId)) {
     await sendWhatsApp(doctor.clinicId, me.phone, 'BOOKING',
-      `تم تأكيد حجزك مع د. ${doctor.name} 🩺
+      `تم تأكيد حجزك مع ${doctorName(doctor.name)} 🩺
 ` +
       `الموعد: ${fmtDateTime(result.appointment.date, doctor.clinic.timezone ?? undefined)}
 ` +

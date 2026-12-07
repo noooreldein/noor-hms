@@ -27,7 +27,6 @@ export async function POST(req: NextRequest) {
     const clinic = await tx.clinic.create({
       data: {
         name: clinicName, specialty: specialty || null, phone: phone || null,
-        trialEndsAt: new Date(Date.now() + 14 * 24 * 3600 * 1000),
       },
     });
     const user = await tx.user.create({

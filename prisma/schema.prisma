@@ -1,6 +1,8 @@
-// Noor HMS — multi-tenant clinic SaaS data model.
-// Every tenant record carries clinicId so data isolation is enforced
-// at the query layer, and plan limits gate the SaaS tiers.
+// Noor HMS — multi-tenant clinic data model.
+// Every tenant record carries clinicId so data isolation is enforced at the
+// query layer. Each clinic runs its own copy of this database (see
+// docs/DEPLOYMENT.md), so there are no plans, trials or subscription state:
+// nothing in the schema gates a clinic's own data.
 
 generator client {
   provider = "prisma-client-js"
@@ -38,11 +40,6 @@ model Clinic {
   specialty            String?
   phone                String?
   address              String?
-  plan                 Plan            @default(FREE)
-  stripeCustomerId     String?
-  stripeSubscriptionId String?
-  subscriptionStatus   SubStatus       @default(TRIALING)
-  trialEndsAt          DateTime?
   waPhone              String?
   /// The Meta phone number id this clinic sends from and is reached on. Unique,
   /// because an inbound webhook names this id and nothing else: it is what ties
@@ -70,19 +67,6 @@ model Clinic {
   services             Service[]
   visitNotes           VisitNote[]
   vitals               Vital[]
-}
-
-enum Plan {
-  FREE
-  PRO
-  CLINIC
-}
-
-enum SubStatus {
-  TRIALING
-  ACTIVE
-  PAST_DUE
-  CANCELED
 }
 
 model Patient {

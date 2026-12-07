@@ -21,7 +21,6 @@ export default function SettingsPage() {
   const [outbox, setOutbox] = useState<any[]>([]);
   const [status, setStatus] = useState<any>(null);
   const [busy, setBusy] = useState(false);
-  const [billing, setBilling] = useState<any>(null);
   const [clinicForm, setClinicForm] = useState<any>(null);
   const [memberForm, setMemberForm] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
@@ -33,7 +32,6 @@ export default function SettingsPage() {
     api('/api/settings').then((d: any) => { setData(d); setWa(d.clinic.whatsapp); }).catch(e => toast(e.message, 'err'));
     api('/api/admin/whatsapp/status').then((d: any) => { setOutbox(d.outbox); setStatus(d); }).catch(() => {});
 
-    api('/api/billing').then(setBilling).catch(() => {});
     api('/api/clinic-hours').then(setClinicHours).catch(() => {});
   }, [toast]);
   useEffect(load, [load]);

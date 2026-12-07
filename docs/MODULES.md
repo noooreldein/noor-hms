@@ -6,9 +6,9 @@
 | /api/auth/login | POST | دخول وإصدار JWT cookie |
 | /api/auth/logout | POST | إنهاء الجلسة |
 | /api/dashboard | GET | KPIs ونظرة عامة للعيادة |
-| /api/patients | GET/POST | قائمة بحث + إضافة (مع حد الباقة) |
+| /api/patients | GET/POST | قائمة بحث + إضافة |
 | /api/patients/[id] | PATCH/DELETE | تعديل/حذف مع إثبات الملكية |
-| /api/doctors | GET/POST | أطباء (حد الباقة مطبق) |
+| /api/doctors | GET/POST | أطباء العيادة |
 | /api/appointments | GET/POST | مواعيد بفلاتر |
 | /api/prescriptions | GET/POST | روشتات إلكترونية |
 | /api/medicines | GET/POST/PATCH/DELETE | صيدلية (المخزون مش قابل للتعديل من هنا) |
@@ -30,9 +30,6 @@
 | /api/cron/reminders | GET/POST | وظيفة تذكير المواعيد (24 ساعة) — محتاجة CRON_SECRET |
 | /api/settings | GET/PATCH | بيانات العيادة + الفريق |
 | /api/team | POST/DELETE | أعضاء بصلاحيات (OWNER فقط) |
-| /api/billing | GET | حالة الاشتراك والاستخدام |
-| /api/stripe/checkout | POST | إنشاء جلسة دفع |
-| /api/stripe/webhook | POST | تفعيل/إلغاء الباقات |
 
 كل مسار (عدا auth) يبدأ بـ `requireSession()` — لا استعلام خارج نطاق العيادة.
 

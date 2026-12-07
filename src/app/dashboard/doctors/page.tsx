@@ -81,7 +81,7 @@ export default function DoctorsPage() {
       <div className="mb-4 flex items-center gap-3">
         <div>
           <h1 className="text-xl font-extrabold">الأطباء</h1>
-          <div className="text-xs text-slate-500">حد الباقة يظهر تلقائياً — طوّر خطتك لإضافة المزيد</div>
+          <div className="text-xs text-slate-500">أطباء العيادة — بدون حد أقصى</div>
         </div>
         <div className="grow" />
         <Button onClick={() => setForm({ ...empty })}>+ طبيب جديد</Button>

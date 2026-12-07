@@ -10,6 +10,7 @@ import { checkSlot } from '@/lib/scheduling-service';
 import {
   SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
 } from '@/lib/appointment-conflict';
+import { doctorName } from '@/lib/format';
 
 /**
  * Update an appointment. A new `date` is a reschedule and goes through the same
@@ -91,7 +92,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       const token = full.reviewToken ?? randomBytes(12).toString('hex');
       await prisma.appointment.update({ where: { id: full.id }, data: { reviewToken: token } });
       await sendWhatsApp(session.clinicId!, full.patient.phone, 'REVIEW_LINK',
-        `شكراً لزيارتك د. ${full.doctor.name} 🌟
+        `شكراً لزيارتك ${doctorName(full.doctor.name)} 🌟
 ` +
         `تقييمك يساعد غيرك: ${baseUrl}/review/${token}`);
     }
@@ -120,8 +121,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           });
           if (already) continue;
           const msg = ahead === 0
-            ? `دورك الآن مع د. ${full.doctor.name} — تفضل بالدخول 🩺`
-            : `تنبيه الطابور: قدامك مريضين بس مع د. ${full.doctor.name} — جهز نفسك 👀`;
+            ? `دورك الآن مع ${doctorName(full.doctor.name)} — تفضل بالدخول 🩺`
+            : `تنبيه الطابور: قدامك مريضين بس مع ${doctorName(full.doctor.name)} — جهز نفسك 👀`;
           await sendWhatsApp(session.clinicId!, appt.patient.phone, 'QUEUE', msg,
             `queue:${appt.id}:${ahead}`);
         }
