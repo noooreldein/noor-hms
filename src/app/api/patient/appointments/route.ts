@@ -7,6 +7,11 @@ import { required } from '@/lib/validation';
 import { decidePatientLink } from '@/lib/patient-link';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { patientActor, pickAuditFields, recordAudit, requestMeta } from '@/lib/audit';
+import { checkSlot, getClinicTimezone } from '@/lib/scheduling-service';
+import { DEFAULT_TIMEZONE, formatInZone } from '@/lib/time';
+import {
+  SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
+} from '@/lib/appointment-conflict';
 
 /** My appointments across every clinic I ever visited. */
 export async function GET() {
@@ -14,19 +19,26 @@ export async function GET() {
   if (error) return error;
 
   const patients = await prisma.patient.findMany({
-    where: { patientUserId: session.userId, ...NOT_DELETED }, select: { id: true },
+    where: { patientUserId: session.userId, ...NOT_DELETED }, select: { id: true, clinicId: true },
   });
   const ids = patients.map(p => p.id);
 
-  const appointments = await prisma.appointment.findMany({
-    where: { patientId: { in: ids }, ...NOT_DELETED },
-    include: { doctor: { select: { name: true, specialty: true } }, clinic: { select: { name: true } } },
-    orderBy: { date: 'desc' },
-  });
+  const [appointments, timezone] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { patientId: { in: ids }, ...NOT_DELETED },
+      include: { doctor: { select: { name: true, specialty: true } }, clinic: { select: { name: true } } },
+      orderBy: { date: 'desc' },
+    }),
+    // a patient can hold records at more than one clinic; the list is rendered
+    // in the timezone of the clinic they are looking at
+    patients[0] ? getClinicTimezone(patients[0].clinicId) : Promise.resolve(DEFAULT_TIMEZONE),
+  ]);
 
   return ok(appointments.map(a => ({
-    id: a.id, date: a.date, status: a.status, reason: a.reason,
+    id: a.id, date: a.date, endsAt: a.endsAt, status: a.status, reason: a.reason,
     doctorId: a.doctorId,
+    dateLabel: formatInZone(a.date, timezone, { dateStyle: 'medium', timeStyle: 'short' }),
+    checkedInAt: a.checkedInAt,
     doctor: a.doctor.name, specialty: a.doctor.specialty, clinic: a.clinic.name,
   })));
 }
@@ -53,10 +65,26 @@ export async function POST(req: NextRequest) {
   const me = await prisma.patientUser.findUnique({ where: { id: session.userId } });
   if (!me) return bad('الحساب غير موجود', 401);
 
+  // the patient picks a real slot; anything else is refused before we write
+  const start = new Date(body.date);
+  if (Number.isNaN(start.getTime())) return bad('تاريخ غير صالح');
+  const slot = await checkSlot({
+    clinicId: doctor.clinicId, doctorId: doctor.id, start, serviceId: body.serviceId ?? null,
+  });
+  if (!slot.ok) {
+    if (slot.reason === 'not-configured') return bad(SLOTS_NOT_CONFIGURED_MESSAGE, 409);
+    if (slot.reason === 'not-a-slot') {
+      return Response.json({ error: SLOT_UNAVAILABLE_MESSAGE, availableSlots: slot.slots }, { status: 409 });
+    }
+    return bad('الطبيب غير موجود', 404);
+  }
+
   let linked = false;
   let verificationRequired = false;
 
-  const result = await prisma.$transaction(async tx => {
+  let result;
+  try {
+    result = await prisma.$transaction(async tx => {
     // link or create my patient record inside this clinic
     let patient = await tx.patient.findFirst({
       where: { clinicId: doctor.clinicId, patientUserId: me.id, ...NOT_DELETED },
@@ -95,7 +123,9 @@ export async function POST(req: NextRequest) {
     const appointment = await tx.appointment.create({
       data: {
         clinicId: doctor.clinicId, patientId: patient.id, doctorId: doctor.id,
-        date: new Date(body.date), reason: body.reason || null,
+        date: slot.start, endsAt: slot.end,
+        serviceId: body.serviceId || null,
+        reason: body.reason || null,
         notes: `حجز أونلاين من ${me.name} (${me.phone})`,
       },
     });
@@ -108,8 +138,13 @@ export async function POST(req: NextRequest) {
       update: {},
     });
 
-    return { appointment, thread, patient };
-  });
+      return { appointment, thread, patient };
+    });
+  } catch (error) {
+    // someone took the slot between the check and the insert
+    if (isOverlapViolation(error)) return bad(SLOT_TAKEN_MESSAGE, 409);
+    throw error;
+  }
 
   // audit trail: the booking, and the record link when one happened
   const meta = requestMeta(req);

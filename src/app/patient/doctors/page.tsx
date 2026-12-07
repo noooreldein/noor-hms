@@ -4,6 +4,7 @@ import { api } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SearchBox } from '@/components/ui/SearchBox';
+import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
 
 const Stars = ({ rating, count }: { rating: number; count: number }) => (
@@ -19,7 +20,7 @@ export default function BrowseDoctorsPage() {
   const [q, setQ] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [book, setBook] = useState<any>(null);
-  const [date, setDate] = useState('');
+  const [slot, setSlot] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const { toast } = useToast();
 
@@ -30,9 +31,10 @@ export default function BrowseDoctorsPage() {
   useEffect(load, [load]);
 
   const submitBooking = async () => {
+    if (!slot) { toast('اختر موعداً متاحاً', 'err'); return; }
     try {
       const res = await api('/api/patient/appointments', {
-        method: 'POST', body: { doctorId: book.id, date, reason },
+        method: 'POST', body: { doctorId: book.id, date: slot, reason },
       });
       toast('تم تأكيد الحجز ✓ — سجّل دخول لمتابعة مواعيدك ورسائلك');
       setBook(null);
@@ -107,8 +109,7 @@ export default function BrowseDoctorsPage() {
                 <div className="text-[10px] text-slate-500">ج.م / الكشف</div>
               </div>
               <Button size="sm" className="shrink-0 !bg-emerald-600 hover:!bg-emerald-700 sm:px-6" onClick={() => {
-                const dt = new Date(); dt.setDate(dt.getDate() + 1); dt.setHours(10, 0, 0, 0);
-                setDate(dt.toISOString().slice(0, 16)); setReason('');
+                setSlot(null); setReason('');
                 setBook(d);
               }}>احجز الآن</Button>
             </div>
@@ -128,13 +129,12 @@ export default function BrowseDoctorsPage() {
           <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
             {book.clinic} · {book.specialty} · كشف {book.fee} ج.م
           </div>
-          <label className="field-label">الموعد</label>
-          <input className="inp" type="datetime-local" value={date} onChange={e => setDate(e.target.value)} />
+          <SlotPicker doctorId={book.id} value={slot} onChange={setSlot} />
           <label className="field-label mt-2">سبب الزيارة (اختياري)</label>
           <input className="inp" value={reason} onChange={e => setReason(e.target.value)} />
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setBook(null)}>إلغاء</Button>
-            <Button className="!bg-emerald-600 hover:!bg-emerald-700" onClick={submitBooking}>تأكيد الحجز</Button>
+            <Button className="!bg-emerald-600 hover:!bg-emerald-700" disabled={!slot} onClick={submitBooking}>تأكيد الحجز</Button>
           </div>
         </Modal>
       )}
