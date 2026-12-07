@@ -319,6 +319,79 @@ async function main() {
   check('another clinic cannot dispense to a patient it does not own',
     foreignDispense.status === 404, `status ${foreignDispense.status}`);
 
+  // ---- 13. WhatsApp: the sender, the reminder job, and inbound routing ----
+  const { createHmac } = await import('node:crypto');
+  const phoneNumberId = `PNID-${unique()}`;
+  const clinicRow = await prisma.clinic.findFirst({ where: { users: { some: { email } } } });
+  await prisma.clinic.update({ where: { id: clinicRow.id }, data: { waPhoneNumberId: phoneNumberId, waPhone: '201000000000' } });
+
+  const challenge = `challenge-${unique()}`;
+  const badVerify = await fetch(`${BASE}/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=${challenge}`);
+  check('the webhook refuses a wrong verify token', badVerify.status === 403, `status ${badVerify.status}`);
+  const goodVerify = await fetch(`${BASE}/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=${process.env.WA_META_VERIFY_TOKEN}&hub.challenge=${challenge}`);
+  const echoed = await goodVerify.text();
+  check('the webhook answers the subscription handshake', goodVerify.status === 200 && echoed === challenge, `${goodVerify.status} ${echoed}`);
+
+  const inboundPayload = {
+    entry: [{
+      changes: [{
+        value: {
+          metadata: { phone_number_id: phoneNumberId },
+          messages: [{ id: `wamid.${unique()}`, from: '201000000007', type: 'text', text: { body: 'عايز أغير الموعد' } }],
+        },
+      }],
+    }],
+  };
+  const rawInbound = JSON.stringify(inboundPayload);
+  const signature = 'sha256=' + createHmac('sha256', process.env.WA_META_APP_SECRET).update(rawInbound, 'utf8').digest('hex');
+  const unsigned = await fetch(`${BASE}/api/whatsapp/webhook`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: rawInbound,
+  });
+  check('an unsigned webhook call is refused', unsigned.status === 401, `status ${unsigned.status}`);
+
+  const signed = async (body) => fetch(`${BASE}/api/whatsapp/webhook`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-hub-signature-256': 'sha256=' + createHmac('sha256', process.env.WA_META_APP_SECRET).update(body, 'utf8').digest('hex'),
+    },
+    body,
+  });
+  const accepted = await signed(rawInbound);
+  check('a signed webhook call is accepted', accepted.status === 200, `status ${accepted.status}`);
+  const messageId = inboundPayload.entry[0].changes[0].value.messages[0].id;
+  const stored = await prisma.whatsAppInbound.findUnique({ where: { providerMessageId: messageId } });
+  check('the inbound message is stored against the right clinic', !!stored && stored.clinicId === clinicRow.id);
+  check('the inbound message is routed to the patient who owns the number',
+    !!stored && stored.patientId === patient.id, `patientId=${stored?.patientId}`);
+
+  await signed(rawInbound); // the provider retries the same delivery
+  const duplicateCount = await prisma.whatsAppInbound.count({ where: { providerMessageId: messageId } });
+  check('a retried webhook delivery is not stored twice', duplicateCount === 1, `${duplicateCount} rows`);
+
+  const cronNoAuth = await fetch(`${BASE}/api/cron/reminders`);
+  check('the reminder job refuses to run without its secret', cronNoAuth.status === 401, `status ${cronNoAuth.status}`);
+
+  const dueAt = new Date(Date.now() + 24 * 3_600_000);
+  const dueAppointment = await prisma.appointment.create({
+    data: {
+      clinicId: clinicRow.id, doctorId: doctor.id, patientId: patient.id,
+      date: dueAt, endsAt: new Date(dueAt.getTime() + 20 * 60_000), status: 'SCHEDULED',
+    },
+  });
+  const cronRun = await fetch(`${BASE}/api/cron/reminders?clinicId=${clinicRow.id}`, {
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+  });
+  const cronBody = await cronRun.json();
+  check('the reminder job sends in dry-run without Meta credentials',
+    cronRun.status === 200 && cronBody.dryRun === 1 && cronBody.failed === 0, JSON.stringify(cronBody));
+  const reminded = await prisma.appointment.findUnique({ where: { id: dueAppointment.id } });
+  check('the reminded visit is stamped', !!reminded?.reminderSentAt);
+  const secondRun = await (await fetch(`${BASE}/api/cron/reminders?clinicId=${clinicRow.id}`, {
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+  })).json();
+  check('running the job again sends nothing', secondRun.considered === 0, JSON.stringify(secondRun));
+
   // ---- summary ----
   const failed = results.filter(r => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
