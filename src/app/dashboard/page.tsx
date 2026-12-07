@@ -7,6 +7,7 @@ import { Badge, statusBadge } from '@/components/ui/Badge';
 import { BarChart } from '@/components/charts/Charts';
 import { fmtEGP } from '@/lib/money';
 import { fmtDateTime } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
 
 export default function OverviewPage() {
   const [data, setData] = useState<any>(null);
@@ -65,7 +66,7 @@ export default function OverviewPage() {
               {data.upcoming.length ? data.upcoming.map((a: any) => (
                 <div key={a.id} className="border-b border-slate-100 py-2 text-sm last:border-0">
                   <div className="font-semibold">{a.patient} — <span className="font-mono text-xs text-slate-500">{fmtDateTime(a.date)}</span></div>
-                  <div className="text-xs text-slate-500">د. {a.doctor}</div>
+                  <div className="text-xs text-slate-500">{doctorName(a.doctor)}</div>
                 </div>
               )) : <div className="py-2 text-center text-sm text-slate-500">لا مواعيد قادمة</div>}
             </div>

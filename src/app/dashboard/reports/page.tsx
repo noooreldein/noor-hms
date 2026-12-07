@@ -7,7 +7,7 @@ import { DateField } from '@/components/ui/DateField';
 import { Table } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
 import { fmtEGP } from '@/lib/money';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, doctorName } from '@/lib/format';
 
 const METHOD_LABEL: Record<string, string> = {
   CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
@@ -89,7 +89,7 @@ export default function ReportsPage() {
                         <tr key={r.id}>
                           <td className="td font-mono text-xs">{r.receiptNumber}</td>
                           <td className="td font-semibold">{r.patient}</td>
-                          <td className="td text-xs text-slate-500">{r.doctor ? `د. ${r.doctor}` : '—'}</td>
+                          <td className="td text-xs text-slate-500">{r.doctor ? doctorName(r.doctor) : '—'}</td>
                           <td className="td font-mono text-xs">{r.invoiceNumber}</td>
                           <td className="td text-xs">{METHOD_LABEL[r.method] ?? r.method}</td>
                           <td className="td font-mono text-xs font-bold">{fmtEGP(r.amountMinor)}</td>
@@ -117,7 +117,7 @@ export default function ReportsPage() {
           </span>
         </div>
         <div className="card-body p-0">
-          <Table cols={['الطبيب', 'المحصل', 'عدد الدفعات', 'فواتير', 'مواعيد', 'تمت']} rows={byDoctor?.rows ?? []}
+          <Table cols={['الطبيب', 'المحصل', 'عدد الدفعات', 'فواتير', 'مواعيد', 'مواعيد مكتملة']} rows={byDoctor?.rows ?? []}
             empty="لا دفعات في الفترة"
             render={(r: any) => [
               <td key="n" className="td font-semibold">{r.name}{r.specialty ? <span className="text-[11px] text-slate-500"> · {r.specialty}</span> : null}</td>,

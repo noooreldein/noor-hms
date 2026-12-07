@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
 
 const KIND_LABEL: Record<string, string> = { LAB: 'تحليل', IMAGING: 'أشعة', REPORT: 'تقرير' };
 
@@ -23,7 +24,7 @@ export default function MyMedicalFile() {
           {visits.map((v: any) => (
             <div key={v.id} className="border-b border-slate-100 py-2.5 last:border-0">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">د. {v.doctor}</span>
+                <span className="text-sm font-semibold">{doctorName(v.doctor)}</span>
                 <span className="text-[11px] text-slate-500">{fmtDateTime(v.date)}</span>
               </div>
               <div className="text-[11px] text-slate-500">{v.clinic}{v.reason ? ` · ${v.reason}` : ''}</div>
@@ -40,7 +41,7 @@ export default function MyMedicalFile() {
             <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
               <div className="flex justify-between"><span className="text-sm font-semibold">{rx.diagnosis}</span>
                 <span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
-              <div className="text-[11px] text-slate-500">د. {rx.doctor} · {rx.clinic}</div>
+              <div className="text-[11px] text-slate-500">{doctorName(rx.doctor)} · {rx.clinic}</div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {(rx.medications as any[]).map((m: any, i: number) => (
                   <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{m.name}</span>

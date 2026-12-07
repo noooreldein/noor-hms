@@ -216,6 +216,104 @@ async function main() {
   check('another clinic sees none of the invoices', foreignList.items.length === 0, `${foreignList.items.length}`);
   cookie = ownerCookie;
 
+  // ---- 12. the pharmacy shelf ----
+  const isoIn = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const medName = `باراسيتامول ${unique()}`;
+  const med = (await call('/api/medicines', {
+    method: 'POST',
+    body: { name: medName, category: 'مسكن', price: '15.00', stock: 10, minStock: 4, expiryDate: isoIn(45) },
+  })).json;
+  check('a new medicine opens with the count the desk typed', med.stock === 10, `stock=${med.stock}`);
+
+  const opening = (await call(`/api/medicines/${med.id}/movements`)).json;
+  check('the opening count has a movement behind it',
+    opening.items.length === 1 && opening.items[0].delta === 10 && opening.items[0].balanceAfter === 10,
+    opening.items.map(m => `${m.delta}->${m.balanceAfter}`).join(','));
+
+  await call(`/api/medicines/${med.id}/stock`, {
+    method: 'POST', body: { reason: 'PURCHASE', qty: 5, note: 'فاتورة مورد' },
+  });
+  const afterReceive = (await call(`/api/medicines/${med.id}/movements`)).json;
+  check('receiving stock adds to the shelf', afterReceive.medicine.stock === 15, `stock=${afterReceive.medicine.stock}`);
+
+  const stockPatch = await call(`/api/medicines/${med.id}`, {
+    method: 'PATCH', body: { stock: 99 }, expect: null,
+  });
+  check('the shelf count cannot be overwritten by an edit', stockPatch.status === 400, `status ${stockPatch.status}`);
+
+  const script = (await call('/api/prescriptions', {
+    method: 'POST',
+    body: {
+      patientId: patient.id, doctorId: doctor.id, diagnosis: 'برد',
+      medications: [{ name: medName, dose: '1×3', duration: '5 أيام' }],
+    },
+  })).json;
+
+  const dispensed = (await call('/api/dispenses', {
+    method: 'POST',
+    body: { patientId: patient.id, doctorId: doctor.id, prescriptionId: script.id, lines: [{ medicineId: med.id, qty: 3 }] },
+  })).json;
+  check('a dispense prices itself from the shelf', dispensed.totalMinor === 4500, `total=${dispensed.totalMinor}`);
+
+  const afterDispense = (await call(`/api/medicines/${med.id}/movements`)).json;
+  check('a dispense takes the stock', afterDispense.medicine.stock === 12, `stock=${afterDispense.medicine.stock}`);
+  check('the dispense is in the stock history',
+    afterDispense.items.some(m => m.reason === 'DISPENSE' && m.delta === -3 && m.dispenseId === dispensed.id));
+
+  const overDispense = await call('/api/dispenses', {
+    method: 'POST',
+    body: { patientId: patient.id, lines: [{ medicineId: med.id, qty: 999 }] },
+    expect: null,
+  });
+  check('a dispense bigger than the shelf is refused', overDispense.status === 400, `status ${overDispense.status}`);
+  const afterRefusal = (await call(`/api/medicines/${med.id}/movements`)).json;
+  check('a refused dispense changes nothing', afterRefusal.medicine.stock === 12, `stock=${afterRefusal.medicine.stock}`);
+
+  const ledger = (await call(`/api/dispenses?patientId=${patient.id}`)).json;
+  const ledgerRow = ledger.items.find(d => d.id === dispensed.id);
+  check('the dispense is linked to its prescription and patient',
+    !!ledgerRow && ledgerRow.prescriptionId === script.id && ledgerRow.lines[0].qty === 3);
+
+  const history = (await call(`/api/medicines/${med.id}/movements?pageSize=100`)).json;
+  const running = history.items.slice().reverse().reduce((s, m) => s + m.delta, 0);
+  check('the history adds up to the count on the shelf',
+    running === history.medicine.stock, `${running} vs ${history.medicine.stock}`);
+
+  await call(`/api/dispenses/${dispensed.id}/void`, { method: 'POST', body: { reason: 'المريض رجع الدواء' } });
+  const afterVoid = (await call(`/api/medicines/${med.id}/movements`)).json;
+  check('voiding a dispense puts the stock back', afterVoid.medicine.stock === 15, `stock=${afterVoid.medicine.stock}`);
+  check('voiding writes a return movement', afterVoid.items.some(m => m.reason === 'RETURN' && m.delta === 3));
+  const voidAgain = await call(`/api/dispenses/${dispensed.id}/void`, { method: 'POST', body: {}, expect: null });
+  check('a dispense cannot be voided twice', voidAgain.status === 400, `status ${voidAgain.status}`);
+
+  const deleteDispensed = await call(`/api/medicines/${med.id}`, { method: 'DELETE', expect: null });
+  check('a medicine that was dispensed cannot be deleted', deleteDispensed.status === 400, `status ${deleteDispensed.status}`);
+
+  // expiry windows
+  const expired = (await call('/api/medicines', {
+    method: 'POST',
+    body: { name: `دواء منتهي ${unique()}`, price: '5.00', stock: 2, expiryDate: isoIn(-1) },
+  })).json;
+  const soon = (await call('/api/medicines', {
+    method: 'POST',
+    body: { name: `دواء قرب ${unique()}`, price: '5.00', stock: 2, expiryDate: isoIn(10) },
+  })).json;
+  const expiredList = (await call('/api/medicines?filter=expired')).json;
+  const expiringList = (await call('/api/medicines?filter=expiring')).json;
+  check('an expired batch shows in the expired filter', expiredList.items.some(m => m.id === expired.id));
+  check('a batch expiring inside the window warns',
+    expiringList.items.some(m => m.id === soon.id) && !expiringList.items.some(m => m.id === expired.id));
+
+  // another clinic's patient cannot be dispensed to
+  const foreignPatient = await prisma.patient.create({
+    data: { clinicId: otherClinic.id, name: 'مريض تاني', phone: '01000000099' },
+  });
+  const foreignDispense = await call('/api/dispenses', {
+    method: 'POST', body: { patientId: foreignPatient.id, lines: [{ medicineId: med.id, qty: 1 }] }, expect: null,
+  });
+  check('another clinic cannot dispense to a patient it does not own',
+    foreignDispense.status === 404, `status ${foreignDispense.status}`);
+
   // ---- summary ----
   const failed = results.filter(r => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

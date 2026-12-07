@@ -35,6 +35,17 @@ export function hasArabicDigits(input: unknown): boolean {
   return /[\u0660-\u0669\u06F0-\u06F9]/.test(text);
 }
 
+/**
+ * A doctor's name as it is printed: "د. سارة". The honorific is added here and
+ * nowhere else, so a name that already carries it ("د. سارة" typed into the
+ * doctors form) does not come out as "د. د. سارة".
+ */
+export function doctorName(name: string | null | undefined): string {
+  let clean = String(name ?? '').trim();
+  while (/^د\.?\s+/.test(clean) || /^د\.$/.test(clean)) clean = clean.replace(/^د\.?\s*/, '').trim();
+  return clean ? `د. ${clean}` : '';
+}
+
 /** Whole number with thousands separators, Western digits: 12,340. */
 export function fmtInt(value: number | string | null | undefined): string {
   const n = Math.round(Number(value ?? 0) || 0);
@@ -71,11 +82,18 @@ export function fmtDate(value: Date | string | null | undefined, timeZone?: stri
   return p ? `${p.day}/${p.month}/${p.year}` : '—';
 }
 
-/** 07/12/2026 14:05 */
+/**
+ * 07/12/2026 14:05
+ *
+ * Wrapped in an LTR isolate: in a right-to-left line the date and the time are
+ * two runs and the browser would draw them time-first, so the same instant read
+ * as "14:05 07/12/2026" — which looks like a different value on a screen the
+ * clinic reads all day.
+ */
 export function fmtDateTime(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}` : '—';
+  return p ? `\u2066${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}\u2069` : '—';
 }
 
 /** 14:05 */

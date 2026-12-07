@@ -33,30 +33,32 @@ enum Role {
 }
 
 model Clinic {
-  id                   String         @id @default(cuid())
+  id                   String          @id @default(cuid())
   name                 String
   specialty            String?
   phone                String?
   address              String?
-  plan                 Plan           @default(FREE)
+  plan                 Plan            @default(FREE)
   stripeCustomerId     String?
   stripeSubscriptionId String?
-  subscriptionStatus   SubStatus      @default(TRIALING)
+  subscriptionStatus   SubStatus       @default(TRIALING)
   trialEndsAt          DateTime?
   waPhone              String?
   waCodeHash           String?
   waCodeExp            DateTime?
   waConnectedAt        DateTime?
-  createdAt            DateTime       @default(now())
+  createdAt            DateTime        @default(now())
   /// IANA zone the clinic works in. Every stored instant is UTC; this only
   /// turns wall-clock working hours into instants and back.
-  timezone             String         @default("Africa/Cairo")
+  timezone             String          @default("Africa/Cairo")
   users                User[]
   patients             Patient[]
   doctors              Doctor[]
   appointments         Appointment[]
   prescriptions        Prescription[]
   medicines            Medicine[]
+  stockMovements       StockMovement[]
+  dispenses            Dispense[]
   invoices             Invoice[]
   payments             Payment[]
   hours                ClinicHours[]
@@ -109,9 +111,15 @@ model Patient {
   visitNotes    VisitNote[]
   vitals        Vital[]
   payments      Payment[]
+  dispenses     Dispense[]
 
   @@index([clinicId, name])
   @@index([clinicId, deletedAt])
+  /// Trigram indexes for tolerant name/phone search (pg_trgm). They are created
+  /// by the stage-3 migration only when the extension is available, which is why
+  /// they carry explicit map names.
+  @@index([nameNorm(ops: raw("gin_trgm_ops"))], type: Gin, map: "Patient_nameNorm_trgm_idx")
+  @@index([phoneNorm(ops: raw("gin_trgm_ops"))], type: Gin, map: "Patient_phoneNorm_trgm_idx")
   @@index([clinicId, nameNorm])
   @@index([clinicId, phoneNorm])
   @@index([clinicId, nationalId])
@@ -139,6 +147,7 @@ model Doctor {
   visitNotes    VisitNote[]
   invoices      Invoice[]
   payments      Payment[]
+  dispenses     Dispense[]
 
   @@index([clinicId])
 }
@@ -169,6 +178,7 @@ model Appointment {
   /// Set when the patient actually shows up; the live queue is ordered by it.
   checkedInAt DateTime?         @db.Timestamptz(3)
   visitNote   VisitNote?
+  dispenses   Dispense[]
 
   @@index([clinicId, date])
   @@index([patientId, deletedAt])
@@ -197,55 +207,61 @@ model Prescription {
   createdAt   DateTime   @default(now())
   deletedAt   DateTime?
   visitNote   VisitNote?
+  Dispense    Dispense[]
 
   @@index([clinicId, createdAt])
   @@index([patientId, deletedAt])
 }
 
 model Medicine {
-  id        String   @id @default(cuid())
-  clinicId  String
-  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  name      String
-  category  String
+  id            String          @id @default(cuid())
+  clinicId      String
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name          String
+  category      String
   /// Unit price in piastres.
-  priceMinor Int     @default(0)
-  stock     Int      @default(0)
-  minStock  Int      @default(5)
-  createdAt DateTime @default(now())
+  priceMinor    Int             @default(0)
+  stock         Int             @default(0)
+  minStock      Int             @default(5)
+  /// Nearest expiry of the stock on the shelf; null when the clinic does not
+  /// track it. The pharmacy warns this many days ahead (EXPIRY_WARN_DAYS).
+  expiryDate    DateTime?
+  createdAt     DateTime        @default(now())
+  movements     StockMovement[]
+  dispenseLines DispenseLine[]
 
   @@index([clinicId])
 }
 
 model Invoice {
-  id        String        @id @default(cuid())
-  clinicId  String
-  clinic    Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId String
-  patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  id            String        @id @default(cuid())
+  clinicId      String
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
   /// The doctor whose visit this invoice bills; null for a clinic-level sale.
-  doctorId  String?
-  doctor    Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
-  number    String
+  doctorId      String?
+  doctor        Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  number        String
   /// Money is whole piastres everywhere; these four are the printed parts of
   /// one total computed by invoiceTotals() and never re-derived per screen.
-  subtotalMinor Int       @default(0)
-  discountMinor Int       @default(0)
+  subtotalMinor Int           @default(0)
+  discountMinor Int           @default(0)
   /// Discount as basis points (1000 = 10%), used when no fixed amount is set.
-  discountBp    Int       @default(0)
-  taxMinor      Int       @default(0)
+  discountBp    Int           @default(0)
+  taxMinor      Int           @default(0)
   /// Tax rate in basis points (1400 = 14%).
-  taxBp         Int       @default(0)
-  totalMinor    Int       @default(0)
+  taxBp         Int           @default(0)
+  totalMinor    Int           @default(0)
   /// Cached sum of the payments that are not voided. Payments are the source
   /// of truth for reports; this column only saves a join on the list screen.
-  paidMinor     Int       @default(0)
-  status    InvoiceStatus @default(UNPAID)
-  issuedAt  DateTime      @default(now())
-  dueAt     DateTime?
-  deletedAt DateTime?
-  lines     InvoiceLine[]
-  payments  Payment[]
+  paidMinor     Int           @default(0)
+  status        InvoiceStatus @default(UNPAID)
+  issuedAt      DateTime      @default(now())
+  dueAt         DateTime?
+  deletedAt     DateTime?
+  lines         InvoiceLine[]
+  payments      Payment[]
 
   @@unique([clinicId, number])
   @@index([clinicId, issuedAt])
@@ -299,34 +315,34 @@ enum PaymentMethod {
 /// may pay part at the desk and the rest later, and every row is its own
 /// printable receipt.
 model Payment {
-  id         String        @id @default(cuid())
-  clinicId   String
-  clinic     Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  invoiceId  String
-  invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  patientId  String
-  patient    Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId   String?
-  doctor     Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  id            String        @id @default(cuid())
+  clinicId      String
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId     String
+  invoice       Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String?
+  doctor        Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   /// RCP-YYYY-NNNN, from a per-clinic counter that only moves forward.
   receiptNumber String
-  method     PaymentMethod @default(CASH)
+  method        PaymentMethod @default(CASH)
   amountMinor   Int
   /// Cash handed over by the patient, and the change given back. Both null for
   /// a non-cash payment or when the desk did not record them.
   tenderedMinor Int?
   changeMinor   Int?
   /// Card terminal slip number, transfer reference, wallet transaction id.
-  reference  String?
-  note       String?
+  reference     String?
+  note          String?
   /// Which provider implementation recorded it, e.g. "manual-cash".
-  provider   String        @default("manual-cash")
-  receivedById String?
-  receivedAt   DateTime    @default(now()) @db.Timestamptz(3)
-  voidedAt     DateTime?   @db.Timestamptz(3)
-  voidedById   String?
-  voidReason   String?
-  createdAt    DateTime    @default(now())
+  provider      String        @default("manual-cash")
+  receivedById  String?
+  receivedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  voidedAt      DateTime?     @db.Timestamptz(3)
+  voidedById    String?
+  voidReason    String?
+  createdAt     DateTime      @default(now())
 
   @@unique([clinicId, receiptNumber])
   @@index([clinicId, receivedAt])
@@ -613,4 +629,87 @@ model Vital {
 
   @@index([patientId, type, measuredAt])
   @@index([clinicId, measuredAt])
+}
+
+/// Why a medicine's stock changed. Every change writes one row, so the shelf
+/// count can always be explained by its history.
+enum StockReason {
+  /// Stock received from the supplier.
+  PURCHASE
+  /// Handed to a patient against a dispense.
+  DISPENSE
+  /// Stock came back (a voided dispense, or a patient returning packs).
+  RETURN
+  /// A manual correction after a physical count.
+  ADJUSTMENT
+  /// Written off because the batch expired.
+  EXPIRED
+  /// Written off because the batch was damaged.
+  DAMAGE
+}
+
+/// One line of stock history. `balanceAfter` is the shelf count right after
+/// this change, so the history reads as a running statement.
+model StockMovement {
+  id             String      @id @default(cuid())
+  clinicId       String
+  clinic         Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  medicineId     String
+  medicine       Medicine    @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  /// Signed change: positive in, negative out. Never zero.
+  delta          Int
+  balanceAfter   Int
+  reason         StockReason
+  note           String?
+  dispenseId     String?
+  dispense       Dispense?   @relation(fields: [dispenseId], references: [id], onDelete: SetNull)
+  prescriptionId String?
+  userId         String?
+  createdAt      DateTime    @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([medicineId, createdAt])
+}
+
+/// Handing medicines to a patient, optionally against a prescription.
+model Dispense {
+  id             String          @id @default(cuid())
+  clinicId       String
+  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String?
+  doctor         Doctor?         @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  prescriptionId String?
+  prescription   Prescription?   @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  /// Sum of the lines at the prices on the shelf when it was dispensed.
+  totalMinor     Int             @default(0)
+  note           String?
+  dispensedById  String?
+  createdAt      DateTime        @default(now())
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  lines          DispenseLine[]
+  movements      StockMovement[]
+  Appointment    Appointment?    @relation(fields: [appointmentId], references: [id])
+  appointmentId  String?
+
+  @@index([clinicId, createdAt])
+  @@index([patientId])
+}
+
+model DispenseLine {
+  id             String   @id @default(cuid())
+  dispenseId     String
+  dispense       Dispense @relation(fields: [dispenseId], references: [id], onDelete: Cascade)
+  medicineId     String
+  medicine       Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  /// Name snapshot: the medicine may be renamed later, the paper must not change.
+  name           String
+  qty            Int
+  unitPriceMinor Int
+  totalMinor     Int
+
+  @@index([dispenseId])
 }

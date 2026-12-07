@@ -26,7 +26,7 @@ export default function PrescriptionsPage() {
   useEffect(() => {
     api('/api/patients').then(setPatients).catch(() => {});
     api('/api/doctors').then(setDoctors).catch(() => {});
-    api('/api/medicines').then(setMeds).catch(() => {});
+    api<any>('/api/medicines').then(r => setMeds(Array.isArray(r) ? r : r.items ?? [])).catch(() => {});
   }, []);
 
   const openForm = () => {

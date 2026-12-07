@@ -11,6 +11,7 @@ import { DateField } from '@/components/ui/DateField';
 import { useToast } from '@/components/ui/Toast';
 import { fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
 
 const METHOD_LABEL: Record<string, string> = {
   CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
@@ -145,7 +146,7 @@ export default function BillingPage() {
             return [
               <td key="n" className="td whitespace-nowrap font-mono text-xs">{inv.number}</td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
-              <td key="dr" className="td text-xs text-slate-500">{inv.doctor ? `د. ${inv.doctor}` : '—'}</td>,
+              <td key="dr" className="td text-xs text-slate-500">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
               <td key="d" className="td whitespace-nowrap font-mono text-xs text-slate-500">{fmtDate(inv.issuedAt)}</td>,
               <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td whitespace-nowrap font-mono text-xs text-emerald-700">{fmtEGP(inv.paidMinor)}</td>,

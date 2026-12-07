@@ -8,6 +8,7 @@ import { Modal } from '@/components/ui/Modal';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDateTime } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
 
 export default function MyAppointmentsPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -58,7 +59,7 @@ export default function MyAppointmentsPage() {
             <div>
               <div className="text-xs font-semibold text-slate-500">زيارتك القادمة</div>
               <div className="text-sm font-bold">
-                د. {queue.appointment.doctor} · {queue.appointment.dateLabel}
+                {doctorName(queue.appointment.doctor)} · {queue.appointment.dateLabel}
               </div>
               <div className="text-xs text-slate-500">{queue.appointment.clinic}</div>
             </div>
@@ -86,7 +87,7 @@ export default function MyAppointmentsPage() {
             const s = statusBadge(a.status);
             return [
               <td key="d" className="td font-mono text-xs">{a.dateLabel ?? fmtDateTime(a.date)}</td>,
-              <td key="dr" className="td font-semibold">د. {a.doctor}
+              <td key="dr" className="td font-semibold">{doctorName(a.doctor)}
                 <div className="text-[11px] font-normal text-slate-500">{a.specialty}</div></td>,
               <td key="c" className="td text-slate-500">{a.clinic}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
@@ -118,7 +119,7 @@ export default function MyAppointmentsPage() {
       {reschedule && (
         <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setNewSlot(null); }} width={480}>
           <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-            د. {reschedule.doctor} · {reschedule.clinic} — الموعد الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
+            {doctorName(reschedule.doctor)} · {reschedule.clinic} — الموعد الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
           </div>
           <SlotPicker doctorId={reschedule.doctorId} value={newSlot} onChange={setNewSlot} label="الموعد الجديد" />
           <div className="mt-4 flex justify-end gap-2">
@@ -129,7 +130,7 @@ export default function MyAppointmentsPage() {
       )}
 
       {rateDoc && (
-        <Modal title={`تقييم د. ${rateDoc.doctor}`} onClose={() => setRateDoc(null)} width={420}>
+        <Modal title={`تقييم ${doctorName(rateDoc.doctor)}`} onClose={() => setRateDoc(null)} width={420}>
           <div className="mb-3 text-center">
             {[1, 2, 3, 4, 5].map(i => (
               <button key={i} onClick={() => setStars(i)} className={`text-3xl ${i <= stars ? 'text-amber-400' : 'text-slate-300'}`}>★</button>

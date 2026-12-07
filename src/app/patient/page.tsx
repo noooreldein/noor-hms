@@ -1,5 +1,5 @@
 'use client';
-import { fmtTime } from '@/lib/format';
+import { fmtTime, doctorName } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
@@ -36,7 +36,7 @@ export default function PatientHome() {
           <div className="flex flex-wrap items-center gap-6">
             <div className="text-center">
               <div className="text-[11px] font-bold text-emerald-700">دورك مع</div>
-              <div className="text-lg font-extrabold">د. {queue.appointment.doctor}</div>
+              <div className="text-lg font-extrabold">{doctorName(queue.appointment.doctor)}</div>
               <div className="text-[11px] text-slate-500">{queue.appointment.clinic} · {queue.appointment.specialty}</div>
             </div>
             <div className="h-12 w-px bg-emerald-200" />
@@ -87,7 +87,7 @@ export default function PatientHome() {
               return (
                 <div key={a.id} className="border-b border-slate-100 py-2.5 last:border-0">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold">د. {a.doctor}</span>
+                    <span className="font-semibold">{doctorName(a.doctor)}</span>
                     <Badge tone={s.tone}>{s.label}</Badge>
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">{a.clinic} · <span className="font-mono">{fmtDateTime(a.date)}</span></div>
@@ -105,7 +105,7 @@ export default function PatientHome() {
             {rx.slice(0, 4).map(p => (
               <div key={p.id} className="border-b border-slate-100 py-2.5 last:border-0">
                 <div className="font-semibold">{p.diagnosis}</div>
-                <div className="mt-0.5 text-xs text-slate-500">د. {p.doctor} · {(p.medications as any[]).length} دواء</div>
+                <div className="mt-0.5 text-xs text-slate-500">{doctorName(p.doctor)} · {(p.medications as any[]).length} دواء</div>
               </div>
             ))}
             {!rx.length && <div className="py-6 text-center text-sm text-slate-500">لا روشتات بعد</div>}

@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
   return ok(prescriptions.map(p => ({
     id: p.id, createdAt: p.createdAt, diagnosis: p.diagnosis,
     medications: p.medications, notes: p.notes,
+    patientId: p.patientId, doctorId: p.doctorId,
     patient: p.patient.name, doctor: p.doctor.name,
   })));
 }

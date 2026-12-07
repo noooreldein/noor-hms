@@ -12,6 +12,7 @@ import {
 } from './text';
 import { embedDocumentFont } from './text';
 import { ensureSpace, finishSheet, labelValue, startSheet, type SheetClinic } from './sheet';
+import { doctorName } from '@/lib/format';
 
 export interface InvoiceLineInput {
   description: string;
@@ -77,7 +78,7 @@ export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> 
     ctx.y -= 18;
   }
   if (doctor?.name) {
-    labelValue(ctx, 'الطبيب: ', `د. ${doctor.name}`, { labelSize: 10, valueSize: 10 });
+    labelValue(ctx, 'الطبيب: ', doctorName(doctor.name), { labelSize: 10, valueSize: 10 });
     ctx.y -= 18;
   }
   if (invoice.dueAt) {

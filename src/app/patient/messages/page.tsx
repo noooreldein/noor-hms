@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { ChatWindow, ThreadList } from '@/components/chat/Chat';
+import { doctorName } from '@/lib/format';
 
 export default function PatientMessagesPage() {
   const [threads, setThreads] = useState<any[]>([]);
@@ -24,13 +25,13 @@ export default function PatientMessagesPage() {
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className="max-h-[calc(100vh-9rem)] overflow-y-auto lg:pr-1">
           <ThreadList threads={threads} activeId={active ?? undefined} onPick={t => setActive(t.id)}
-            renderTitle={t => `د. ${t.doctor}`} />
+            renderTitle={t => doctorName(t.doctor)} />
         </div>
         {activeThread ? (
           <ChatWindow
             threadId={activeThread.id}
             meSide="PATIENT"
-            title={`د. ${activeThread.doctor}`}
+            title={doctorName(activeThread.doctor)}
             subtitle={`${activeThread.clinic} · ${activeThread.specialty}`}
             onBack={() => setActive(null)}
           />

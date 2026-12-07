@@ -7,6 +7,7 @@ import { SearchBox } from '@/components/ui/SearchBox';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
 import { fmtEGP } from '@/lib/money';
+import { doctorName } from '@/lib/format';
 
 const Stars = ({ rating, count }: { rating: number; count: number }) => (
   <span className="flex items-center gap-1" title={`${rating} من 5`}>
@@ -85,7 +86,7 @@ export default function BrowseDoctorsPage() {
             <div className="flex min-w-0 items-center gap-4">
               <div className="relative">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-sm">
-                  {d.name.replace('د. ', '').charAt(0)}
+                  {doctorName(d.name).replace('د. ', '').charAt(0)}
                 </div>
                 <span className="absolute -bottom-1 -start-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 ring-2 ring-white">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
