@@ -5,6 +5,7 @@ import { bad, ok } from '@/lib/api';
 import { NOT_DELETED, softDeletePatient } from '@/lib/soft-delete';
 import { changedFields, pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { ASSISTANT_DELETE_MESSAGE, canDelete } from '@/lib/permissions';
+import { buildPatientWrite } from '@/lib/patient-search';
 
 /** Patient ownership is re-checked on every mutation (never trust the id alone). */
 /** The full medical file: visits, prescriptions, labs, imaging. */
@@ -25,6 +26,13 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         include: { doctor: { select: { name: true } } },
       },
       invoices: { where: { deletedAt: null }, orderBy: { issuedAt: 'desc' } },
+      visitNotes: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: 'desc' },
+        include: { doctor: { select: { name: true, specialty: true } } },
+        take: 100,
+      },
+      vitals: { where: { deletedAt: null }, orderBy: { measuredAt: 'desc' }, take: 200 },
     },
   });
   if (!patient) return bad('المريض غير موجود', 404);
@@ -39,8 +47,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     patient: {
       id: patient.id, name: patient.name, phone: patient.phone, email: patient.email,
       gender: patient.gender, birthDate: patient.birthDate, address: patient.address,
-      notes: patient.notes, createdAt: patient.createdAt,
+      notes: patient.notes, nationalId: patient.nationalId, createdAt: patient.createdAt,
     },
+    visitNotes: patient.visitNotes,
+    vitals: patient.vitals,
     visits: patient.appointments,
     prescriptions: patient.prescriptions,
     invoices: patient.invoices,
@@ -56,17 +66,21 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   });
   if (!existing) return bad('المريض غير موجود', 404);
   const body = await req.json().catch(() => ({}));
+  const write = buildPatientWrite(body, { partial: true });
+  if (!write.ok) return bad(write.error);
+
+  const nationalId = write.data.nationalId as string | null | undefined;
+  if (nationalId) {
+    const clash = await prisma.patient.findFirst({
+      where: { clinicId: session.clinicId!, nationalId, deletedAt: null, NOT: { id: params.id } },
+      select: { id: true, name: true },
+    });
+    if (clash) return bad(`الرقم القومي مسجل بالفعل للمريض: ${clash.name}`);
+  }
+
   const patient = await prisma.patient.update({
     where: { id: params.id },
-    data: {
-      ...(body.name != null && { name: body.name }),
-      ...(body.phone != null && { phone: body.phone }),
-      ...(body.email !== undefined && { email: body.email || null }),
-      ...(body.gender !== undefined && { gender: body.gender || null }),
-      ...(body.address !== undefined && { address: body.address || null }),
-      ...(body.notes !== undefined && { notes: body.notes || null }),
-      ...(body.birthDate !== undefined && { birthDate: body.birthDate ? new Date(body.birthDate) : null }),
-    },
+    data: write.data as never,
   });
 
   const diff = changedFields(
@@ -81,11 +95,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     entityId: patient.id,
     patientId: patient.id,
     before: diff.before,
-    after: diff.after,
+    after: {
+      ...diff.after,
+      ...(write.checksumOk === undefined ? {} : { nationalIdChecksumOk: write.checksumOk }),
+    },
     ...requestMeta(req),
   });
 
-  return ok(patient);
+  return ok({ patient, warnings: write.warnings });
 }
 
 /** Soft delete: the record and its rows are hidden and restorable, never destroyed. */

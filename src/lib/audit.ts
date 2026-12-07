@@ -10,7 +10,8 @@
 import { prisma } from './db';
 
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'RESTORE' | 'EXPORT' | 'LINK';
-export type AuditEntity = 'Patient' | 'Prescription' | 'Invoice' | 'Appointment' | 'MedicalAttachment';
+export type AuditEntity =
+  | 'Patient' | 'Prescription' | 'Invoice' | 'Appointment' | 'MedicalAttachment' | 'VisitNote' | 'Vital';
 
 /**
  * The fields worth keeping per entity. Deliberately excludes secrets and file
@@ -23,6 +24,11 @@ export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
   Invoice: ['patientId', 'number', 'items', 'total', 'status', 'dueAt', 'deletedAt'],
   Appointment: ['patientId', 'doctorId', 'date', 'status', 'reason', 'notes', 'deletedAt'],
   MedicalAttachment: ['patientId', 'kind', 'name', 'mimeType', 'notes', 'deletedAt'],
+  VisitNote: [
+    'patientId', 'doctorId', 'appointmentId', 'complaint', 'examination', 'diagnoses', 'plan',
+    'followUpAt', 'prescriptionId', 'copiedFromId', 'deletedAt',
+  ],
+  Vital: ['patientId', 'type', 'value', 'value2', 'unit', 'measuredAt', 'inRange', 'flags', 'deletedAt'],
 };
 
 /** Keep only the auditable fields that are present on the row. */

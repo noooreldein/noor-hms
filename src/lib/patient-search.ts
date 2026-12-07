@@ -56,7 +56,13 @@ export interface PatientWriteInput {
 }
 
 export type PatientWriteResult =
-  | { ok: true; data: Prisma.PatientUncheckedCreateInput | Prisma.PatientUncheckedUpdateInput; warnings: string[] }
+  | {
+      ok: true;
+      data: Prisma.PatientUncheckedCreateInput | Prisma.PatientUncheckedUpdateInput;
+      warnings: string[];
+      /** false when the national ID was saved with a check digit that does not match. */
+      checksumOk?: boolean;
+    }
   | { ok: false; error: string };
 
 /**
@@ -71,6 +77,7 @@ export function buildPatientWrite(body: PatientWriteInput, opts: { partial?: boo
   const partial = opts.partial ?? false;
   const data: Record<string, unknown> = {};
   const warnings: string[] = [];
+  let checksumOk: boolean | undefined;
 
   if (!partial || body.name !== undefined) {
     const name = String(body.name ?? '').trim();
@@ -93,6 +100,7 @@ export function buildPatientWrite(body: PatientWriteInput, opts: { partial?: boo
       const parsed = parseNationalId(raw);
       if (!parsed.ok) return { ok: false, error: parsed.error };
       data.nationalId = parsed.info.nationalId;
+      checksumOk = parsed.info.checksumOk;
       if (!parsed.info.checksumOk) {
         warnings.push('الرقم القومي محفوظ لكن رقم التحقق الأخير لا يطابق الحساب المتداول — راجع الرقم');
       }
@@ -126,5 +134,5 @@ export function buildPatientWrite(body: PatientWriteInput, opts: { partial?: boo
   }
   if (body.gender !== undefined && !data.gender) data.gender = body.gender ? String(body.gender).toUpperCase() : null;
 
-  return { ok: true, data: data as Prisma.PatientUncheckedCreateInput, warnings };
+  return { ok: true, data: data as Prisma.PatientUncheckedCreateInput, warnings, checksumOk };
 }
