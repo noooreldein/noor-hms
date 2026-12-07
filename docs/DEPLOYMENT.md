@@ -56,3 +56,62 @@ npm run db:migrate
 1. افتح الموقع → فعّل النظام بحساب المالك (تسجيل واحد فقط — يقفل بعده)
 2. من الإعدادات: بيانات العيادة، فريق العمل، ورقم الواتساب
 3. أضف أطباء ومرضى وابدأ الشغل — النسخة دي مستقلة وملكك بالكامل
+
+## 6) ترقية قاعدة بيانات موجودة إلى نظام الجدولة (المرحلة ٢)
+
+المرحلة دي بتحوّل وقت الموعد إلى `timestamptz`، وتضيف جداول مواعيد العمل والإجازات
+والخدمات، وتضيف قيد قاعدة بيانات يمنع حجز نفس الوقت لنفس الطبيب. نفّذ الخطوات
+بالترتيب ده بالحرف:
+
+```bash
+# 1) نسخة احتياطية أولاً (إلزامي)
+pg_dump "$DATABASE_URL" > backup-before-scheduling.sql
+
+# 2) لو النسخة القديمة كانت شغالة بـ prisma db push ومفيش سجل ميجريشن:
+npx prisma migrate resolve --applied 00000000000000_init
+
+# 3) طبّق ميجريشنات التقوية (المرحلة ٠+١) لو لسه مطبقتش
+npm run db:migrate
+```
+
+**قبل** تطبيق ميجريشنات المرحلة ٢، اتأكد إن مفيش مواعيد قديمة متعارضة — القيد الجديد
+هيرفض يتركب على بيانات متعارضة، والميجريشن هيقف برسالة بتقول عدد التعارضات:
+
+```sql
+SELECT a.id AS appointment_a, b.id AS appointment_b, a."doctorId",
+       a.date AS a_start, a."endsAt" AS a_end, b.date AS b_start, b."endsAt" AS b_end
+  FROM "Appointment" a
+  JOIN "Appointment" b
+    ON a."doctorId" = b."doctorId" AND a.id < b.id
+ WHERE a.status <> 'CANCELLED' AND b.status <> 'CANCELLED'
+   AND a."deletedAt" IS NULL AND b."deletedAt" IS NULL
+   AND a."isWalkIn" = false AND b."isWalkIn" = false
+   AND tstzrange(a.date, a."endsAt", '[)') && tstzrange(b.date, b."endsAt", '[)');
+```
+
+لو رجعت أي صف: ألغِ أو حرّك موعد واحد من كل زوج (من الواجهة أو بـ SQL)، وبعدها كمّل.
+
+```bash
+# 4) طبّق ميجريشنات المرحلة ٢ (بالترتيب)
+npm run db:migrate
+#   20261207230000_stage_2_scheduling
+#   20261207230001_appointment_no_overlap
+
+# 5) تحقق
+psql "$DATABASE_URL" -c "SELECT conname FROM pg_constraint WHERE conname = 'Appointment_no_overlap';"
+psql "$DATABASE_URL" -c "SELECT extname FROM pg_extension WHERE extname = 'btree_gist';"
+```
+
+ملاحظات مهمة على الترقية:
+
+- **امتداد `btree_gist`**: الميجريشن بينشئه تلقائياً (`CREATE EXTENSION IF NOT EXISTS`).
+  لو مستخدم قاعدة البيانات مش superuser (زي بعض خطط Supabase) نفّذها مرة واحدة بحساب
+  أعلى صلاحية قبل الخطوة ٤: `CREATE EXTENSION IF NOT EXISTS btree_gist;`
+- **وقت المواعيد القديمة**: المواعيد كانت متخزنة كـ `timestamp` والقيم فيها UTC (لأن
+  Prisma بيكتب UTC دائماً)، فالميجريشن بيقراها كـ UTC — نفس اللحظة بالظبط، مفيش إزاحة.
+- **`endsAt` للبيانات القديمة**: اتحسب من مدة الكشف الافتراضية للطبيب (٢٠ دقيقة لو مش
+  محددة). راجع المواعيد القديمة لو كانت مدتها مختلفة.
+- **بعد الترقية لازم تضبط مواعيد العمل**: من الإعدادات → «مواعيد العيادة» (فترات كل يوم
+  + المنطقة الزمنية). من غير الخطوة دي مفيش أي ميعاد هيظهر للحجز، وأي محاولة حجز هترجع
+  ٤٠٩ برسالة «مواعيد العمل لسه متظبطتش». الأطباء اللي ليهم مواعيد مختلفة: الأطباء →
+  «مواعيد العمل»، وأيام الإجازة من نفس الشاشة.
