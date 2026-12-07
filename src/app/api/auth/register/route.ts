@@ -4,7 +4,7 @@ import { hashPassword } from '@/lib/password';
 import { signSessionToken } from '@/lib/auth-edge';
 import { bad, ok } from '@/lib/api';
 import { isEmail, passwordIssue, required } from '@/lib/validation';
-import { SESSION_COOKIE } from '@/lib/auth';
+import { SESSION_COOKIE, sessionCookieOptions } from '@/lib/auth';
 
 /** Signup = create clinic (tenant) + owner user in one transaction. */
 export async function POST(req: NextRequest) {
@@ -43,11 +43,9 @@ export async function POST(req: NextRequest) {
 
   const token = await signSessionToken({
     userId: result.user.id, clinicId: result.clinic.id,
-    email: result.user.email, role: result.user.role,
+    email: result.user.email, role: result.user.role, sv: result.user.sessionVersion,
   });
   const res = ok({ id: result.user.id });
-  res.cookies.set(SESSION_COOKIE, token, {
-    httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30, path: '/',
-  });
+  res.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
   return res;
 }
