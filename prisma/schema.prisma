@@ -12,14 +12,18 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String
-  role         Role     @default(OWNER)
-  clinicId     String?
-  clinic       Clinic?  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now())
+  id             String    @id @default(cuid())
+  email          String    @unique
+  passwordHash   String
+  name           String
+  role           Role      @default(OWNER)
+  clinicId       String?
+  clinic         Clinic?   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  /// Bumped to revoke every outstanding session token for this account.
+  sessionVersion Int       @default(0)
+  /// Set when the owner removes a team member; the row is kept for the audit trail.
+  deletedAt      DateTime?
 }
 
 enum Role {
@@ -29,21 +33,21 @@ enum Role {
 }
 
 model Clinic {
-  id                   String        @id @default(cuid())
+  id                   String         @id @default(cuid())
   name                 String
   specialty            String?
   phone                String?
   address              String?
-  plan                 Plan          @default(FREE)
+  plan                 Plan           @default(FREE)
   stripeCustomerId     String?
   stripeSubscriptionId String?
-  subscriptionStatus   SubStatus     @default(TRIALING)
+  subscriptionStatus   SubStatus      @default(TRIALING)
   trialEndsAt          DateTime?
   waPhone              String?
   waCodeHash           String?
   waCodeExp            DateTime?
   waConnectedAt        DateTime?
-  createdAt            DateTime      @default(now())
+  createdAt            DateTime       @default(now())
   users                User[]
   patients             Patient[]
   doctors              Doctor[]
@@ -67,11 +71,11 @@ enum SubStatus {
 }
 
 model Patient {
-  id            String         @id @default(cuid())
+  id            String              @id @default(cuid())
   clinicId      String
-  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic        Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientUserId String?
-  patientUser   PatientUser?   @relation(fields: [patientUserId], references: [id])
+  patientUser   PatientUser?        @relation(fields: [patientUserId], references: [id])
   name          String
   phone         String
   email         String?
@@ -79,13 +83,17 @@ model Patient {
   birthDate     DateTime?
   address       String?
   notes         String?
-  createdAt     DateTime       @default(now())
+  createdAt     DateTime            @default(now())
+  /// Soft delete: hidden from every read, restorable by the clinic.
+  deletedAt     DateTime?
+  deletedBy     String?
   appointments  Appointment[]
   prescriptions Prescription[]
   invoices      Invoice[]
   attachments   MedicalAttachment[]
 
   @@index([clinicId, name])
+  @@index([clinicId, deletedAt])
 }
 
 model Doctor {
@@ -106,21 +114,23 @@ model Doctor {
 }
 
 model Appointment {
-  id        String            @id @default(cuid())
-  clinicId  String
-  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId String
-  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId  String
-  doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  date      DateTime
-  status    AppointmentStatus @default(SCHEDULED)
+  id          String            @id @default(cuid())
+  clinicId    String
+  clinic      Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date        DateTime
+  status      AppointmentStatus @default(SCHEDULED)
   reason      String?
   notes       String?
-  reviewToken String?         @unique
+  reviewToken String?           @unique
   createdAt   DateTime          @default(now())
+  deletedAt   DateTime?
 
   @@index([clinicId, date])
+  @@index([patientId, deletedAt])
 }
 
 enum AppointmentStatus {
@@ -131,30 +141,32 @@ enum AppointmentStatus {
 }
 
 model Prescription {
-  id         String   @id @default(cuid())
-  clinicId   String
-  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId  String
-  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId   String
-  doctor     Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  diagnosis  String
+  id          String    @id @default(cuid())
+  clinicId    String
+  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  diagnosis   String
   medications Json
-  notes      String?
-  createdAt  DateTime @default(now())
+  notes       String?
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
 
   @@index([clinicId, createdAt])
+  @@index([patientId, deletedAt])
 }
 
 model Medicine {
-  id       String   @id @default(cuid())
-  clinicId String
-  clinic   Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  name     String
-  category String
-  price    Float    @default(0)
-  stock    Int      @default(0)
-  minStock Int      @default(5)
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name      String
+  category  String
+  price     Float    @default(0)
+  stock     Int      @default(0)
+  minStock  Int      @default(5)
   createdAt DateTime @default(now())
 
   @@index([clinicId])
@@ -172,9 +184,19 @@ model Invoice {
   status    InvoiceStatus @default(UNPAID)
   issuedAt  DateTime      @default(now())
   dueAt     DateTime?
+  deletedAt DateTime?
 
   @@unique([clinicId, number])
   @@index([clinicId, issuedAt])
+  @@index([patientId, deletedAt])
+}
+
+/// Monotonic per-clinic invoice sequence. Never decremented, so deleting an
+/// invoice cannot hand its number to the next one.
+model InvoiceCounter {
+  clinicId   String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
 }
 
 enum InvoiceStatus {
@@ -185,27 +207,36 @@ enum InvoiceStatus {
 // ===== Patient platform (Vezeeta-style) — v1.1.0 =====
 
 model PatientUser {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  name         String
-  phone        String
-  gender       String?
-  birthDate    DateTime?
-  createdAt    DateTime      @default(now())
-  patients     Patient[]
-  threads      ChatThread[]
-  reviews      Review[]
+  id              String       @id @default(cuid())
+  email           String       @unique
+  passwordHash    String
+  name            String
+  phone           String
+  gender          String?
+  birthDate       DateTime?
+  createdAt       DateTime     @default(now())
+  /// Proof the account owns the email address. Required before an account may
+  /// be attached to an existing clinic patient record.
+  emailVerifiedAt DateTime?
+  verifyTokenHash String?
+  verifyTokenExp  DateTime?
+  /// Bumped to revoke every outstanding session token for this account.
+  sessionVersion  Int          @default(0)
+  patients        Patient[]
+  threads         ChatThread[]
+  reviews         Review[]
+
+  @@index([verifyTokenHash])
 }
 
 model ChatThread {
-  id            String      @id @default(cuid())
+  id            String        @id @default(cuid())
   clinicId      String
   doctorId      String
   patientUserId String
-  patientUser   PatientUser @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
-  doctor        Doctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  lastMessageAt DateTime    @default(now())
+  patientUser   PatientUser   @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  doctor        Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime      @default(now())
   messages      ChatMessage[]
 
   @@unique([clinicId, doctorId, patientUserId])
@@ -214,13 +245,13 @@ model ChatThread {
 }
 
 model ChatMessage {
-  id         String      @id @default(cuid())
+  id         String     @id @default(cuid())
   threadId   String
-  thread     ChatThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  senderType String      // 'DOCTOR' | 'PATIENT'
+  thread     ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderType String // 'DOCTOR' | 'PATIENT'
   body       String
   readAt     DateTime?
-  createdAt  DateTime    @default(now())
+  createdAt  DateTime   @default(now())
 
   @@index([threadId, createdAt])
 }
@@ -243,28 +274,55 @@ model Review {
 // ===== Medical file (EHR) + WhatsApp — v2.0.0 =====
 
 model MedicalAttachment {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   patientId String
-  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  kind      String   // 'LAB' | 'IMAGING' | 'REPORT'
+  patient   Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  kind      String // 'LAB' | 'IMAGING' | 'REPORT'
   name      String
   mimeType  String
-  data      String   // base64
+  data      String // base64
   notes     String?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
 
   @@index([patientId, kind])
+  @@index([patientId, deletedAt])
 }
 
 model WhatsAppLog {
   id        String   @id @default(cuid())
   clinicId  String
   toPhone   String
-  kind      String   // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING
-  ref       String?  // dedupe key for automated alerts
+  kind      String // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING
+  ref       String? // dedupe key for automated alerts
   body      String
-  status    String   // SENT | LOGGED
+  status    String // SENT | LOGGED
   createdAt DateTime @default(now())
 
   @@index([clinicId, createdAt])
+}
+
+// ===== Audit trail + hardening — stage 0/1 =====
+
+/// Append-only record of who touched patient data, when, and what changed.
+/// No foreign keys on purpose: deleting a patient must not delete its history.
+model AuditLog {
+  id        String   @id @default(cuid())
+  clinicId  String
+  actorType String // 'USER' | 'PATIENT' | 'SYSTEM'
+  actorId   String?
+  actorName String?
+  action    String // 'CREATE' | 'UPDATE' | 'DELETE' | 'RESTORE' | 'EXPORT' | 'LINK'
+  entity    String // 'Patient' | 'Prescription' | 'Invoice' | 'Appointment' | 'MedicalAttachment'
+  entityId  String
+  patientId String?
+  before    Json?
+  after     Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([entity, entityId])
+  @@index([patientId, createdAt])
 }
