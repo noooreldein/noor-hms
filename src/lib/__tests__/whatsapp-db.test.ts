@@ -48,8 +48,14 @@ beforeAll(async () => {
   }
   ready = true;
 
+  // unique per run: waPhoneNumberId is unique, and a leftover row from an
+  // earlier run must not turn into a skip that hides a real failure
+  const uniq = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const clinic = await prisma.clinic.create({
-    data: { name: 'عيادة الواتساب', timezone: 'Africa/Cairo', waPhone: '201000000000', waPhoneNumberId: 'PNID-TEST' },
+    data: {
+      name: `عيادة الواتساب ${uniq}`, timezone: 'Africa/Cairo',
+      waPhone: '201000000000', waPhoneNumberId: `PNID-${uniq}`,
+    },
   });
   clinicId = clinic.id;
   doctorId = (await prisma.doctor.create({
