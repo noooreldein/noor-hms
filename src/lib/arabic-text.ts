@@ -121,16 +121,20 @@ export function isolateLtrRuns(text: string): string {
 
     let unit = match[0];
     let consumed = [...unit].length;
-    // a Latin phrase keeps its internal spaces ("acute pharyngitis"); a bare
-    // number does not swallow the words after it
-    if (hasLetter(unit)) {
-      for (;;) {
-        const tail = chars.slice(i + consumed).join('');
-        const spaced = /^[ \u00A0]([A-Za-z0-9][A-Za-z0-9\/\-.:_,%]*)/.exec(tail);
-        if (!spaced) break;
-        unit += ` ${spaced[1]}`;
-        consumed += 1 + [...spaced[1]].length;
-      }
+    // What follows stays inside the unit while it would otherwise be reordered
+    // around the number: any Latin word ("500 mg", "38.5 °C"), and, once the
+    // unit already has a letter in it, the rest of a Latin phrase
+    // ("acute pharyngitis"). An Arabic word after a bare number ends it, so
+    // "2026-12-07 بتاريخ" keeps the date whole and the word after it in place.
+    for (;;) {
+      const tail = chars.slice(i + consumed).join('');
+      const spaced = /^[ \u00A0]([A-Za-z0-9][A-Za-z0-9\/\-.:_,%]*)/.exec(tail);
+      if (!spaced) break;
+      const next = spaced[1];
+      const latinWord = /^[A-Za-z%][A-Za-z%]*$/.test(next);
+      if (!latinWord && !hasLetter(unit)) break;
+      unit += ` ${next}`;
+      consumed += 1 + [...next].length;
     }
     out.push(`${LRI}${unit}${PDI}`);
     i += consumed;

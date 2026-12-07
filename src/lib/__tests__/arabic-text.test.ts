@@ -66,6 +66,23 @@ describe('visual order keeps numbers and Latin phrases intact', () => {
   it('keeps a Latin phrase in order', () => keeps('التشخيص: (acute pharyngitis)', '(acute pharyngitis)'));
   it('keeps a drug line in order', () => keeps('Paracetamol 500 mg — قرص', 'Paracetamol 500 mg'));
 
+  it('keeps a unit word after a number in the same unit', () => {
+    // "باراسيتامول 500 mg" printed as "mg 500" before this: a bare number was
+    // isolated on its own and the bidi pass moved the unit word around it
+    expect(isolateLtrRuns('باراسيتامول 500 mg')).toBe('باراسيتامول \u2066500 mg\u2069');
+    const visual = shapeForPdf('باراسيتامول 500 mg');
+    const atNumber = visual.indexOf('500');
+    const atUnit = visual.indexOf('mg');
+    const atArabic = visual.indexOf([...shapeArabic('باراسيتامول')].reverse().join(''));
+    expect(atNumber).toBeGreaterThan(-1);
+    expect(atUnit).toBeGreaterThan(atNumber);
+    expect(atArabic).toBeGreaterThan(atUnit);
+  });
+
+  it('does not swallow an Arabic word that follows a bare number', () => {
+    expect(isolateLtrRuns('التاريخ 2026-12-07 بتاريخ')).toBe('التاريخ \u20662026-12-07\u2069 بتاريخ');
+  });
+
   it('wraps each left-to-right unit in an isolate and nothing else', () => {
     expect(isolateLtrRuns('التاريخ 2026-12-07')).toBe('التاريخ \u20662026-12-07\u2069');
     expect(isolateLtrRuns('Paracetamol 500 mg')).toBe('\u2066Paracetamol 500 mg\u2069');
