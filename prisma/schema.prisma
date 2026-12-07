@@ -60,6 +60,8 @@ model Clinic {
   invoices             Invoice[]
   hours                ClinicHours[]
   services             Service[]
+  visitNotes           VisitNote[]
+  vitals               Vital[]
 }
 
 enum Plan {
@@ -88,6 +90,13 @@ model Patient {
   birthDate     DateTime?
   address       String?
   notes         String?
+  /// الرقم القومي — 14 digits, stored normalized (no spaces, hyphens or
+  /// Arabic-Indic digits). Unique per clinic among live patients.
+  nationalId    String?
+  /// Folded name for tolerant search (see src/lib/patient-search.ts).
+  nameNorm      String              @default("")
+  /// Digits-only phone for tolerant search.
+  phoneNorm     String              @default("")
   createdAt     DateTime            @default(now())
   /// Soft delete: hidden from every read, restorable by the clinic.
   deletedAt     DateTime?
@@ -96,9 +105,14 @@ model Patient {
   prescriptions Prescription[]
   invoices      Invoice[]
   attachments   MedicalAttachment[]
+  visitNotes    VisitNote[]
+  vitals        Vital[]
 
   @@index([clinicId, name])
   @@index([clinicId, deletedAt])
+  @@index([clinicId, nameNorm])
+  @@index([clinicId, phoneNorm])
+  @@index([clinicId, nationalId])
 }
 
 model Doctor {
@@ -119,6 +133,7 @@ model Doctor {
   workingHours  WorkingHours[]
   timeOff       DoctorTimeOff[]
   services      Service[]
+  visitNotes    VisitNote[]
 
   @@index([clinicId])
 }
@@ -148,6 +163,7 @@ model Appointment {
   isWalkIn    Boolean           @default(false)
   /// Set when the patient actually shows up; the live queue is ordered by it.
   checkedInAt DateTime?         @db.Timestamptz(3)
+  visitNote   VisitNote?
 
   @@index([clinicId, date])
   @@index([patientId, deletedAt])
@@ -163,18 +179,19 @@ enum AppointmentStatus {
 }
 
 model Prescription {
-  id          String    @id @default(cuid())
+  id          String     @id @default(cuid())
   clinicId    String
-  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic      Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientId   String
-  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient     Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctorId    String
-  doctor      Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  doctor      Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   diagnosis   String
   medications Json
   notes       String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime   @default(now())
   deletedAt   DateTime?
+  visitNote   VisitNote?
 
   @@index([clinicId, createdAt])
   @@index([patientId, deletedAt])
@@ -412,4 +429,88 @@ model Service {
 
   @@index([clinicId])
   @@index([doctorId])
+}
+
+// ===== Medical file: visit notes, vitals, search — stage 3 =====
+
+/// One visit's clinical note, attached to the appointment and the patient.
+/// The four sections are the ones the doctor writes on paper: الشكوى، الفحص،
+/// التشخيص، الخطة. Diagnoses are a list (a code is optional, free text is
+/// always allowed), and the plan carries the prescription and any follow-up.
+model VisitNote {
+  id            String       @id @default(cuid())
+  clinicId      String
+  clinic        Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String
+  doctor        Doctor       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// One note per appointment; a walk-in note may have none.
+  appointmentId String?      @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  /// الشكوى
+  complaint      String
+  /// الفحص
+  examination    String?
+  /// التشخيص: [{ code?: string, text: string }]
+  diagnoses      Json          @default("[]")
+  /// الخطة
+  plan           String?
+  /// Follow-up date that belongs to the plan.
+  followUpAt     DateTime?     @db.Timestamptz(3)
+  /// The prescription this plan produced, when the doctor wrote one.
+  prescriptionId String?       @unique
+  prescription   Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+
+  /// Set when this note was started by pulling a previous visit forward.
+  copiedFromId String?
+  copiedFrom   VisitNote?  @relation("VisitCopy", fields: [copiedFromId], references: [id], onDelete: SetNull)
+  copies       VisitNote[] @relation("VisitCopy")
+
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([clinicId, createdAt])
+  @@index([patientId, createdAt])
+  @@index([doctorId, createdAt])
+}
+
+enum VitalType {
+  BLOOD_PRESSURE
+  TEMPERATURE
+  PULSE
+  RESPIRATORY_RATE
+  SPO2
+  WEIGHT
+  HEIGHT
+  GLUCOSE
+}
+
+/// One measurement. `value`/`value2` are systolic/diastolic for blood
+/// pressure and value/null for everything else. Readings outside the normal
+/// band are stored with `inRange = false` rather than refused.
+model Vital {
+  id           String    @id @default(cuid())
+  clinicId     String
+  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type         VitalType
+  value        Float
+  value2       Float?
+  unit         String
+  measuredAt   DateTime  @db.Timestamptz(3)
+  /// False when the reading falls outside the normal band for its type.
+  inRange      Boolean   @default(true)
+  /// Which limits flagged it, e.g. ['PULSE:high'].
+  flags        String[]  @default([])
+  recordedById String?
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  @@index([patientId, type, measuredAt])
+  @@index([clinicId, measuredAt])
 }
