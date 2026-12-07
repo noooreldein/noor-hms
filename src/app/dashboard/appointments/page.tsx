@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
 import { Badge, statusBadge } from '@/components/ui/Badge';
+import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDateTime } from '@/lib/dates';
 
@@ -22,6 +23,11 @@ export default function AppointmentsPage() {
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [form, setForm] = useState<any>(null);
+  const [walkin, setWalkin] = useState<any>(null);
+  const [reschedule, setReschedule] = useState<any>(null);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [queueDoctor, setQueueDoctor] = useState('');
+  const [queue, setQueue] = useState<any>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -31,26 +37,62 @@ export default function AppointmentsPage() {
 
   useEffect(() => {
     api('/api/patients').then(setPatients).catch(() => {});
-    api('/api/doctors').then(setDoctors).catch(() => {});
+    api('/api/doctors').then((d: any[]) => {
+      setDoctors(d);
+      if (d.length) setQueueDoctor(prev => prev || d[0].id);
+    }).catch(() => {});
   }, []);
+
+  const loadQueue = useCallback((doctorId: string) => {
+    if (!doctorId) return;
+    api(`/api/queue?doctorId=${doctorId}`).then(setQueue).catch(() => setQueue(null));
+  }, []);
+  useEffect(() => { loadQueue(queueDoctor); }, [queueDoctor, loadQueue]);
+  // refresh the queue whenever the list changes (check-in, completion, cancel)
+  useEffect(() => { if (queueDoctor) loadQueue(queueDoctor); }, [rows]);
 
   const openForm = () => {
     if (!patients.length) return toast('أضف مريضاً أولاً', 'err');
     if (!doctors.length) return toast('أضف طبيباً أولاً', 'err');
-    const d = new Date(); d.setMinutes(0);
-    setForm({ patientId: patients[0].id, doctorId: doctors[0].id, date: d.toISOString().slice(0, 16), reason: '' });
+    setSlot(null);
+    setForm({ patientId: patients[0].id, doctorId: doctors[0].id, reason: '' });
   };
 
   const save = async () => {
+    if (!slot) return toast('اختر موعداً متاحاً', 'err');
     try {
-      await api('/api/appointments', { method: 'POST', body: { ...form, date: new Date(form.date).toISOString() } });
-      toast('تم حجز الموعد ✓'); setForm(null); load();
+      await api('/api/appointments', { method: 'POST', body: { ...form, date: slot } });
+      toast('تم حجز الموعد ✓'); setForm(null); setSlot(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const confirmReschedule = async () => {
+    if (!slot) return toast('اختر موعداً متاحاً', 'err');
+    try {
+      await api(`/api/appointments/${reschedule.id}`, { method: 'PATCH', body: { date: slot } });
+      toast('تم تأجيل الموعد ✓'); setReschedule(null); setSlot(null); load();
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
   const setSt = async (id: string, s: string) => {
     try { await api(`/api/appointments/${id}`, { method: 'PATCH', body: { status: s } }); load(); }
     catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const checkIn = async (id: string) => {
+    try {
+      const res = await api<any>(`/api/appointments/${id}/checkin`, { method: 'POST' });
+      toast(res.position ? `تم تسجيل الحضور — الدور ${res.position}` : 'تم تسجيل الحضور ✓');
+      load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const saveWalkin = async () => {
+    try {
+      const res = await api<any>('/api/appointments/walkin', { method: 'POST', body: walkin });
+      toast(res.position ? `تمت إضافة الزيارة — الدور ${res.position}` : 'تمت إضافة الزيارة ✓');
+      setWalkin(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
   };
 
   return (
@@ -67,30 +109,88 @@ export default function AppointmentsPage() {
             {s.label}
           </button>
         ))}
+        <Button variant="outline" onClick={() => {
+          if (!patients.length) return toast('أضف مريضاً أولاً', 'err');
+          if (!doctors.length) return toast('أضف طبيباً أولاً', 'err');
+          setWalkin({ patientId: patients[0].id, doctorId: doctors[0].id, reason: '' });
+        }}>زيارة بدون حجز</Button>
         <Button onClick={openForm}>+ موعد جديد</Button>
       </div>
-      <div className="card card-body p-0">
-        <Table cols={['التاريخ', 'المريض', 'الطبيب', 'السبب', 'الحالة', '']} rows={rows}
+
+      <div className="card card-body mb-5 p-0">
+        <Table cols={['الموعد', 'المريض', 'الطبيب', 'السبب', 'الحالة', '']} rows={rows}
           render={a => {
             const s = statusBadge(a.status);
             return [
-              <td key="d" className="td font-mono text-xs">{fmtDateTime(a.date)}</td>,
+              <td key="d" className="td font-mono text-xs">
+                {a.dateLabel ?? fmtDateTime(a.date)}
+                {a.isWalkIn && <span className="ms-1 text-[10px] text-amber-600">بدون حجز</span>}
+              </td>,
               <td key="p" className="td font-semibold">{a.patient}</td>,
               <td key="dr" className="td text-slate-500">{a.doctor}</td>,
               <td key="r" className="td text-xs text-slate-500">{a.reason || '—'}</td>,
-              <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
+              <td key="s" className="td">
+                <Badge tone={s.tone}>{s.label}</Badge>
+                {a.checkedInAt && <div className="mt-1 text-[10px] text-emerald-700">حضر ✓</div>}
+              </td>,
               <td key="a" className="td whitespace-nowrap">
                 {a.status === 'SCHEDULED' && <>
-                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>
-                  {' '}<Button size="sm" variant="danger" onClick={() => setSt(a.id, 'CANCELLED')}>إلغاء</Button>
-                  {' '}<Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>
+                  {!a.checkedInAt && <><Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>{' '}</>}
+                  <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>{' '}
+                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>{' '}
+                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>{' '}
+                  <Button size="sm" variant="danger" onClick={() => setSt(a.id, 'CANCELLED')}>إلغاء</Button>
                 </>}
               </td>,
             ];
           }} />
       </div>
+
+      {/* live queue: arrival order, walk-ins included, no-shows excluded */}
+      <div className="card">
+        <div className="card-head">
+          <h3 className="font-bold">طابور الانتظار الآن</h3>
+          <select className="inp max-w-48 !py-1 !text-xs" value={queueDoctor} onChange={e => setQueueDoctor(e.target.value)}>
+            {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </div>
+        <div className="card-body p-0">
+          {!queue && <div className="px-5 py-4 text-xs text-slate-500">اختر طبيباً لعرض الطابور</div>}
+          {queue && !queue.queue.length && (
+            <div className="px-5 py-4 text-xs text-slate-500">لا أحد في الانتظار حالياً — يظهر المريض بعد تسجيل حضوره.</div>
+          )}
+          {queue?.queue.map((q: any) => (
+            <div key={q.appointmentId} className="flex items-center justify-between border-b border-slate-100 px-5 py-2.5 last:border-0">
+              <div className="flex items-center gap-3">
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${q.position === 1 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{q.position}</span>
+                <div>
+                  <div className="text-sm font-semibold">{q.patientName}
+                    {q.isWalkIn && <span className="ms-2 text-[10px] text-amber-600">بدون حجز</span>}</div>
+                  <div className="text-[11px] text-slate-500">حضر {q.checkedInLabel} · موعده {q.scheduledLabel}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'COMPLETED')}>تم ✓</Button>
+                <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'NO_SHOW')}>لم يحضر</Button>
+              </div>
+            </div>
+          ))}
+          {!!queue?.waitingToArrive?.length && (
+            <div className="border-t border-slate-100 px-5 py-3">
+              <div className="mb-1 text-[11px] font-bold text-slate-500">محجوز ولم يحضر بعد</div>
+              {queue.waitingToArrive.map((w: any) => (
+                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-slate-600">
+                  <span>{w.patient} · {w.scheduledFor}</span>
+                  <Button size="sm" variant="outline" onClick={() => checkIn(w.appointmentId)}>تسجيل حضور</Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {form && (
-        <Modal title="حجز موعد" onClose={() => setForm(null)}>
+        <Modal title="حجز موعد" onClose={() => { setForm(null); setSlot(null); }}>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="field-label">المريض</label>
               <select className="inp" value={form.patientId} onChange={e => setForm({ ...form, patientId: e.target.value })}>
@@ -100,14 +200,50 @@ export default function AppointmentsPage() {
               <select className="inp" value={form.doctorId} onChange={e => setForm({ ...form, doctorId: e.target.value })}>
                 {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select></div>
-            <div className="col-span-2"><label className="field-label">التاريخ والوقت</label>
-              <input className="inp" type="datetime-local" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></div>
+            <div className="col-span-2">
+              <SlotPicker doctorId={form.doctorId} value={slot} onChange={setSlot} label="الموعد المتاح" />
+            </div>
             <div className="col-span-2"><label className="field-label">سبب الزيارة</label>
               <input className="inp" value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} /></div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
-            <Button onClick={save}>حجز</Button>
+            <Button variant="outline" onClick={() => { setForm(null); setSlot(null); }}>إلغاء</Button>
+            <Button disabled={!slot} onClick={save}>حجز</Button>
+          </div>
+        </Modal>
+      )}
+
+      {reschedule && (
+        <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setSlot(null); }} width={480}>
+          <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            {reschedule.patient} · د. {reschedule.doctor} — الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
+          </div>
+          <SlotPicker doctorId={reschedule.doctorId} value={slot} onChange={setSlot} label="الموعد الجديد" />
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => { setReschedule(null); setSlot(null); }}>رجوع</Button>
+            <Button disabled={!slot} onClick={confirmReschedule}>تأكيد التأجيل</Button>
+          </div>
+        </Modal>
+      )}
+
+      {walkin && (
+        <Modal title="زيارة بدون حجز" onClose={() => setWalkin(null)} width={460}>
+          <p className="mb-3 text-xs text-slate-500">تُسجَّل الزيارة في الطابور من الآن، بدون موعد مسبق.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className="field-label">المريض</label>
+              <select className="inp" value={walkin.patientId} onChange={e => setWalkin({ ...walkin, patientId: e.target.value })}>
+                {patients.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select></div>
+            <div><label className="field-label">الطبيب</label>
+              <select className="inp" value={walkin.doctorId} onChange={e => setWalkin({ ...walkin, doctorId: e.target.value })}>
+                {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select></div>
+            <div className="col-span-2"><label className="field-label">السبب (اختياري)</label>
+              <input className="inp" value={walkin.reason} onChange={e => setWalkin({ ...walkin, reason: e.target.value })} /></div>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setWalkin(null)}>إلغاء</Button>
+            <Button onClick={saveWalkin}>إضافة للطابور</Button>
           </div>
         </Modal>
       )}

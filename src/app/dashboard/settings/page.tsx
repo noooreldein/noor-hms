@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
+import { ARABIC_WEEK, WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 
 const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طبيب', ASSISTANT: 'مساعد' };
 
@@ -23,6 +24,8 @@ export default function SettingsPage() {
   const [clinicForm, setClinicForm] = useState<any>(null);
   const [memberForm, setMemberForm] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
+  const [clinicHours, setClinicHours] = useState<any>(null);
+  const [hoursForm, setHoursForm] = useState<{ timezone: string; ranges: HourRange[] } | null>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -30,6 +33,7 @@ export default function SettingsPage() {
     api('/api/admin/whatsapp/status').then((d: any) => setOutbox(d.outbox)).catch(() => {});
 
     api('/api/billing').then(setBilling).catch(() => {});
+    api('/api/clinic-hours').then(setClinicHours).catch(() => {});
   }, [toast]);
   useEffect(load, [load]);
   const requestCode = async () => {
@@ -77,6 +81,16 @@ export default function SettingsPage() {
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
+  const saveClinicHours = async () => {
+    if (!hoursForm) return;
+    try {
+      await api('/api/clinic-hours', { method: 'PUT', body: { timezone: hoursForm.timezone, ranges: hoursForm.ranges } });
+      const fresh = await api<any>('/api/clinic-hours');
+      setClinicHours(fresh); setHoursForm(null);
+      toast('تم حفظ مواعيد العيادة ✓');
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
   const addMember = async () => {
     try {
       await api('/api/team', { method: 'POST', body: memberForm });
@@ -109,6 +123,42 @@ export default function SettingsPage() {
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">التخصص</span><span>{c.specialty || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><span className="font-mono text-xs">{c.phone || '—'}</span></div>
             <div className="flex justify-between py-2"><span className="text-slate-500">العنوان</span><span>{c.address || '—'}</span></div>
+          </div>
+        </div>
+
+        {/* Clinic default working hours */}
+        <div className="card">
+          <div className="card-head"><h3 className="font-bold">مواعيد العيادة</h3>
+            {isOwner && (
+              <Button size="sm" variant="outline" onClick={() => setHoursForm({
+                timezone: clinicHours?.timezone ?? 'Africa/Cairo',
+                ranges: (clinicHours?.hours ?? []).map((h: any) => ({ weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute })),
+              })}>تعديل</Button>
+            )}</div>
+          <div className="card-body text-sm">
+            <div className="flex justify-between border-b border-slate-100 py-2">
+              <span className="text-slate-500">المنطقة الزمنية</span>
+              <span className="font-mono text-xs">{clinicHours?.timezone ?? '—'}</span>
+            </div>
+            {ARABIC_WEEK.map(day => {
+              const own = (clinicHours?.hours ?? []).filter((h: any) => h.weekday === day.weekday);
+              return (
+                <div key={day.weekday} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
+                  <span className="text-slate-500">{day.label}</span>
+                  <span className="font-mono text-xs">
+                    {own.length
+                      ? own.map((h: any) => `${pad(h.startMinute)}-${pad(h.endMinute)}`).join(' / ')
+                      : 'مغلق'}
+                  </span>
+                </div>
+              );
+            })}
+            <p className="mt-2 text-[11px] text-slate-500">تُستخدم هذه المواعيد لأي طبيب لم يحدد مواعيده الخاصة.</p>
+            {clinicHours && (clinicHours.hours ?? []).length === 0 && (
+              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+                لم تُضبط مواعيد العيادة بعد — لن يظهر أي ميعاد للحجز حتى تضيف فترات العمل.
+              </p>
+            )}
           </div>
         </div>
 
@@ -205,6 +255,22 @@ export default function SettingsPage() {
         </Modal>
       )}
 
+      {hoursForm && (
+        <Modal title="مواعيد العيادة الافتراضية" onClose={() => setHoursForm(null)} width={620}>
+          <div className="mb-3">
+            <label className="field-label">المنطقة الزمنية</label>
+            <input className="inp" dir="ltr" value={hoursForm.timezone}
+              onChange={e => setHoursForm({ ...hoursForm, timezone: e.target.value })} />
+            <div className="mt-1 text-[11px] text-slate-500">مثال: Africa/Cairo — تُخزَّن المواعيد بتوقيت UTC وتُعرض بتوقيت العيادة.</div>
+          </div>
+          <WorkingHoursEditor ranges={hoursForm.ranges} onChange={ranges => setHoursForm({ ...hoursForm, ranges })} />
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setHoursForm(null)}>إلغاء</Button>
+            <Button onClick={saveClinicHours}>حفظ</Button>
+          </div>
+        </Modal>
+      )}
+
       {memberForm && (
         <Modal title="إضافة عضو للفريق" onClose={() => setMemberForm(null)}>
           <p className="mb-1 text-xs text-slate-500">ينشأ حساب دخول جديد داخل عيادتك بصلاحيات محددة.</p>
@@ -241,4 +307,9 @@ export default function SettingsPage() {
       )}
     </>
   );
+}
+
+/** 570 -> "09:30" */
+function pad(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
