@@ -28,6 +28,11 @@
 | /api/reports/daily | GET | تقفيل اليوم |
 | /api/reports/doctors | GET | تحصيل كل طبيب |
 | /api/whatsapp/webhook | GET/POST | تحقق Meta + استقبال رسائل المرضى وتوجيهها |
+| /api/admin/whatsapp/link | POST | ربط رقم العيادة بكود اقتران أو QR (Baileys) |
+| /api/admin/whatsapp/status | GET | حالة الربط + صندوق الصادر + الرسائل الواردة |
+| /api/admin/whatsapp/provider | PATCH | اختيار المزوّد (Meta / تسجيل فقط) |
+| /api/admin/whatsapp/test | POST | رسالة تجريبية من نفس مسار الإرسال |
+| /api/admin/whatsapp/disconnect | POST | فصل الربط ومسح الجلسة |
 | /api/cron/reminders | GET/POST | وظيفة تذكير المواعيد (24 ساعة) — محتاجة CRON_SECRET |
 | /api/settings | GET/PATCH | بيانات العيادة + الفريق |
 | /api/team | POST/DELETE | أعضاء بصلاحيات (OWNER فقط) |
@@ -57,16 +62,29 @@
 30 يوم (`EXPIRY_WARN_DAYS`)، والفلترة في شاشة الصيدلية: تحت حد الطلب / قرب الانتهاء / منتهي.
 
 ## v2.0 — WhatsApp
-الإرسال عبر واجهة واحدة (`src/lib/whatsapp/provider.ts`): `DryRunProvider` (الافتراضي — بيسجل اللي
-كان هيتبعت ومش بيبعت حاجة) و`MetaCloudProvider` (Graph API، قوالب لما تكون برة نافذة الـ24 ساعة).
-`providerFor()` بيختار Meta بس لما يكون فيه توكن على السيرفر AND العيادة ليها `waPhoneNumberId`،
-لأن الـwebhook بيسمّي الرقم مش العيادة — فالرقم هو اللي بيحدد العيادة. كل إرسال بيتسجل في
-`WhatsAppLog` بحالة `SENT` / `DRY_RUN` / `FAILED` ومعاه سبب الفشل.
+الإرسال عبر واجهة واحدة (`src/lib/whatsapp/provider.ts`)، والعيادة بتختار المزوّد من الإعدادات
+(`Clinic.waProvider`):
+
+- `BaileysProvider` — رقم العيادة نفسه كجهاز مرتبط على واتساب (`src/lib/whatsapp/baileys.ts`).
+  الـmanager بيمسك socket واحد لكل عيادة، والجلسة في جدول `WhatsAppSession` فبترجع بعد إعادة
+  التشغيل، وإعادة الاتصال بـ backoff (١ث→٦٠ث)، والـlogout بيمسح الجلسة نهائياً.
+- `MetaCloudProvider` — Graph API، وقوالب لما تكون برّة نافذة الـ24 ساعة. الـwebhook بيسمّي
+  الرقم مش العيادة، عشان كده `Clinic.waPhoneNumberId` unique.
+- `DryRunProvider` — الافتراضي: بيسجل اللي كان هيتبعت ومش بيبعت حاجة.
+
+`providerFor()` بيحترم اختيار العيادة، ولو الاختيار مش ممكن يشتغل (Meta من غير توكن، أو رقم
+Baileys مش مربوط) بيرجّع `FAILED` بسببه — **مش** بيتحول في الخفاء لـ dry-run.
+
+كل إرسال بيتسجل في `WhatsAppLog` بحالة `SENT` / `DRY_RUN` / `FAILED` ومعاه سبب الفشل.
 
 التذكير: `runReminders` بتشتغل على نافذة 24 ساعة (±2 ساعة تأخير مسموح)، وبتختم `reminderSentAt`
-على الموعد، فتشتغل كام مرة ما تحب من غير تكرار. الرسائل الواردة بتتخزن في `WhatsAppInbound`
-بمفتاح `providerMessageId` (فإعادة المحاولة من Meta مش بتسجل مرتين) وبتتوجّه للمريض صاحب الرقم.
+على الموعد، فتشتغل كام مرة ما تحب من غير تكرار. الرسائل الواردة — من Meta أو من الـsocket —
+بتدخل من باب واحد (`recordInbound`) بمفتاح `providerMessageId`، فإعادة المحاولة من المزوّد
+مش بتسجل مرتين، وبتتوجّه للمريض صاحب الرقم جوه نفس العيادة.
 
-متغيرات البيئة: `WA_META_TOKEN` (توكن نظام دائم)، `WA_META_APP_SECRET` (توقيع الـwebhook)،
-`WA_META_VERIFY_TOKEN` (تحقق الاشتراك)، `WA_META_GRAPH_VERSION` (افتراضي v21.0)، `CRON_SECRET`.
-رقم كل عيادة بيتخزن في `Clinic.waPhoneNumberId` من شاشة الإعدادات، مش في متغير بيئة.
+إعادة الربط بعد إعادة تشغيل السيرفر بتتولّد من وظيفة التذكير ومن `/api/health`، لأن الـsocket
+مش هينفع يتفتح من instrumentation hook بتاع Next (بيتبني للـedge كمان).
+
+متغيرات البيئة: `WA_META_TOKEN`، `WA_META_APP_SECRET`، `WA_META_VERIFY_TOKEN`،
+`WA_META_GRAPH_VERSION` (افتراضي v21.0)، `CRON_SECRET`. ربط رقم العيادة مش محتاج أي متغير.
+التفاصيل في `docs/WHATSAPP.md`.
