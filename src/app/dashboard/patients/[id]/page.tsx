@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge, statusBadge } from '@/components/ui/Badge';
@@ -38,7 +38,7 @@ export default function PatientFilePage() {
     api(`/api/patients/${id}`).then(setData).catch(e => toast(e.message, 'err'));
   }, [id, toast]);
   useEffect(load, [load]);
-  useEffect(() => { api('/api/doctors').then(d => setDoctors(Array.isArray(d) ? d : [])).catch(() => {}); }, []);
+  useEffect(() => { api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {}); }, []);
 
   if (!data) return <div className="text-sm text-slate-500">جاري تحميل الملف...</div>;
   const p = data.patient;

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { required } from '@/lib/validation';
 import { startOfDay, endOfDay } from '@/lib/dates';
 import { NOT_DELETED } from '@/lib/soft-delete';
@@ -23,13 +23,16 @@ export async function GET(req: NextRequest) {
   if (status) where.status = status;
   if (day) where.date = { gte: startOfDay(new Date(day)), lte: endOfDay(new Date(day)) };
 
-  const [timezone, appointments] = await Promise.all([
+  const page = readPage(req);
+  const [timezone, appointments, total] = await Promise.all([
     getClinicTimezone(cid),
     prisma.appointment.findMany({
-      where, include: { patient: true, doctor: true }, orderBy: { date: 'desc' }, take: 200,
+      where, include: { patient: true, doctor: true }, orderBy: { date: 'desc' },
+      skip: page.skip, take: page.take,
     }),
+    prisma.appointment.count({ where }),
   ]);
-  return ok(appointments.map(a => ({
+  return ok(pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt,
     // pre-rendered in the clinic timezone so the UI never guesses
     dateLabel: formatInZone(a.date, timezone, { dateStyle: 'medium', timeStyle: 'short' }),
@@ -39,7 +42,7 @@ export async function GET(req: NextRequest) {
     patientId: a.patientId, patient: a.patient.name,
     doctorId: a.doctorId, doctor: a.doctor.name,
     isWalkIn: a.isWalkIn, checkedInAt: a.checkedInAt,
-  })));
+  })), total, page));
 }
 
 export async function POST(req: NextRequest) {

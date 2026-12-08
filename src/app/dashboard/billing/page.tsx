@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Table } from '@/components/ui/Table';
 import { Badge, statusBadge } from '@/components/ui/Badge';
@@ -75,7 +75,7 @@ export default function BillingPage() {
   useEffect(load, [load]);
   useEffect(() => {
     api('/api/patients?pageSize=200').then((r: any) => setPatients(r.items ?? r)).catch(() => {});
-    api('/api/doctors').then(d => setDoctors(Array.isArray(d) ? d : [])).catch(() => {});
+    api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {});
   }, []);
 
   const openForm = () => {

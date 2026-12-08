@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
 import { Badge, statusBadge } from '@/components/ui/Badge';
@@ -22,8 +22,8 @@ export default function MyAppointmentsPage() {
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/patient/appointments').then(setRows).catch(e => toast(e.message, 'err'));
-    api('/api/patient/queue').then(setQueue).catch(() => {});
+    api('/api/patient/appointments').then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
+    api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
   }, [toast]);
   useEffect(load, [load]);
 

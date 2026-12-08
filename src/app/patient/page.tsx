@@ -2,7 +2,7 @@
 import { fmtTime, doctorName } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { fmtDateTime } from '@/lib/dates';
@@ -14,11 +14,11 @@ export default function PatientHome() {
   const [queue, setQueue] = useState<any>({ active: false });
 
   useEffect(() => {
-    api('/api/patient/appointments').then(setAppts).catch(() => {});
-    api('/api/patient/prescriptions').then(setRx).catch(() => {});
+    api('/api/patient/appointments').then(r => setAppts(listOf(r))).catch(() => {});
+    api('/api/patient/prescriptions').then(r => setRx(listOf(r))).catch(() => {});
     api('/api/chat/unread').then(d => setUnread(d.unread)).catch(() => {});
     // live queue — refreshes every 5s so the position updates in real time
-    const pollQueue = () => api('/api/patient/queue').then(setQueue).catch(() => {});
+    const pollQueue = () => api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
     pollQueue();
     const t = setInterval(pollQueue, 5000);
     return () => clearInterval(t);

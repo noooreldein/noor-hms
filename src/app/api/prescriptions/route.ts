@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { required } from '@/lib/validation';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
@@ -12,15 +12,20 @@ export async function GET(req: NextRequest) {
   const patientId = req.nextUrl.searchParams.get('patientId');
   const where: any = { clinicId: session.clinicId!, ...NOT_DELETED, patient: { deletedAt: null } };
   if (patientId) where.patientId = patientId;
-  const prescriptions = await prisma.prescription.findMany({
-    where, include: { patient: true, doctor: true }, orderBy: { createdAt: 'desc' }, take: 200,
-  });
-  return ok(prescriptions.map(p => ({
+  const page = readPage(req);
+  const [prescriptions, total] = await Promise.all([
+    prisma.prescription.findMany({
+      where, include: { patient: true, doctor: true }, orderBy: { createdAt: 'desc' },
+      skip: page.skip, take: page.take,
+    }),
+    prisma.prescription.count({ where }),
+  ]);
+  return ok(pageEnvelope(prescriptions.map(p => ({
     id: p.id, createdAt: p.createdAt, diagnosis: p.diagnosis,
     medications: p.medications, notes: p.notes,
     patientId: p.patientId, doctorId: p.doctorId,
     patient: p.patient.name, doctor: p.doctor.name,
-  })));
+  })), total, page));
 }
 
 export async function POST(req: NextRequest) {

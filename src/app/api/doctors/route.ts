@@ -1,16 +1,19 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, minorFromBody, ok, clinicOf } from '@/lib/api';
+import { bad, minorFromBody, ok, clinicOf, readPage, pageEnvelope } from '@/lib/api';
 import { required } from '@/lib/validation';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
-  const doctors = await prisma.doctor.findMany({
-    where: { clinicId: session.clinicId! }, orderBy: { createdAt: 'desc' },
-  });
-  return ok(doctors);
+  const page = readPage(req);
+  const where = { clinicId: session.clinicId! };
+  const [rows, total] = await Promise.all([
+    prisma.doctor.findMany({ where, orderBy: { createdAt: 'desc' }, skip: page.skip, take: page.take }),
+    prisma.doctor.count({ where }),
+  ]);
+  return ok(pageEnvelope(rows, total, page));
 }
 
 export async function POST(req: NextRequest) {

@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { buildPatientWrite, patientSearchConditions } from '@/lib/patient-search';
@@ -21,16 +21,21 @@ export async function GET(req: NextRequest) {
   const deleted = req.nextUrl.searchParams.get('deleted') === '1';
   const conditions = patientSearchConditions(q);
 
-  const patients = await prisma.patient.findMany({
-    where: {
-      clinicId: session.clinicId!,
-      ...(deleted ? { deletedAt: { not: null } } : NOT_DELETED),
-      ...(conditions.length ? { OR: conditions } : {}),
-    },
-    orderBy: deleted ? { deletedAt: 'desc' } : { createdAt: 'desc' },
-    take: 200,
-  });
-  return ok(patients);
+  const page = readPage(req);
+  const where = {
+    clinicId: session.clinicId!,
+    ...(deleted ? { deletedAt: { not: null } } : NOT_DELETED),
+    ...(conditions.length ? { OR: conditions } : {}),
+  };
+  const [patients, total] = await Promise.all([
+    prisma.patient.findMany({
+      where,
+      orderBy: deleted ? { deletedAt: 'desc' } : { createdAt: 'desc' },
+      skip: page.skip, take: page.take,
+    }),
+    prisma.patient.count({ where }),
+  ]);
+  return ok(pageEnvelope(patients, total, page));
 }
 
 export async function POST(req: NextRequest) {

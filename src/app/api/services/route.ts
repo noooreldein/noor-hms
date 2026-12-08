@@ -1,19 +1,23 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, minorFromBody, ok } from '@/lib/api';
+import { bad, minorFromBody, ok, readPage, pageEnvelope } from '@/lib/api';
 import { required } from '@/lib/validation';
 
 /** Optional visit types with their own length (and price). */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
-  const services = await prisma.service.findMany({
-    where: { clinicId: session.clinicId! },
-    orderBy: { name: 'asc' },
-    select: { id: true, name: true, minutes: true, priceMinor: true, doctorId: true },
-  });
-  return ok(services);
+  const page = readPage(req);
+  const where = { clinicId: session.clinicId! };
+  const [items, total] = await Promise.all([
+    prisma.service.findMany({
+      where, orderBy: { name: 'asc' }, skip: page.skip, take: page.take,
+      select: { id: true, name: true, minutes: true, priceMinor: true, doctorId: true },
+    }),
+    prisma.service.count({ where }),
+  ]);
+  return ok(pageEnvelope(items, total, page));
 }
 
 export async function POST(req: NextRequest) {

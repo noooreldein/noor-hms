@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
@@ -22,7 +22,7 @@ export default function DoctorsPage() {
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/doctors').then(setRows).catch(e => toast(e.message, 'err'));
+    api('/api/doctors').then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
   }, [toast]);
   useEffect(load, [load]);
 

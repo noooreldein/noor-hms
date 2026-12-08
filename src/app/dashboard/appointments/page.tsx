@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
@@ -36,8 +36,8 @@ export default function AppointmentsPage() {
   useEffect(load, [load]);
 
   useEffect(() => {
-    api('/api/patients').then(setPatients).catch(() => {});
-    api('/api/doctors').then((d: any[]) => {
+    api('/api/patients').then(r => setPatients(listOf(r))).catch(() => {});
+    api('/api/doctors').then((raw: any) => { const d = listOf(raw);
       setDoctors(d);
       if (d.length) setQueueDoctor(prev => prev || d[0].id);
     }).catch(() => {});

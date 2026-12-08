@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Table } from '@/components/ui/Table';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { StatCard } from '@/components/ui/StatCard';
@@ -9,7 +9,7 @@ import { fmtDate } from '@/lib/dates';
 
 export default function MyInvoicesPage() {
   const [rows, setRows] = useState<any[]>([]);
-  useEffect(() => { api('/api/patient/invoices').then(setRows).catch(() => {}); }, []);
+  useEffect(() => { api('/api/patient/invoices').then(r => setRows(listOf(r))).catch(() => {}); }, []);
 
   const due = rows.reduce((s: number, i: any) => s + (i.balanceMinor ?? 0), 0);
 

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
@@ -10,7 +10,7 @@ export default function MyPrescriptionsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [view, setView] = useState<any>(null);
   useEffect(() => {
-    api('/api/patient/prescriptions').then(setRows).catch(e => console.log(e));
+    api('/api/patient/prescriptions').then(r => setRows(listOf(r))).catch(e => console.log(e));
   }, []);
 
   return (

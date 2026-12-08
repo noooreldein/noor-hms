@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
@@ -19,13 +19,13 @@ export default function PrescriptionsPage() {
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/prescriptions').then(setRows).catch(e => toast(e.message, 'err'));
+    api('/api/prescriptions').then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
   }, [toast]);
   useEffect(load, [load]);
 
   useEffect(() => {
-    api('/api/patients').then(setPatients).catch(() => {});
-    api('/api/doctors').then(setDoctors).catch(() => {});
+    api('/api/patients').then(r => setPatients(listOf(r))).catch(() => {});
+    api('/api/doctors').then(r => setDoctors(listOf(r))).catch(() => {});
     api<any>('/api/medicines').then(r => setMeds(Array.isArray(r) ? r : r.items ?? [])).catch(() => {});
   }, []);
 
