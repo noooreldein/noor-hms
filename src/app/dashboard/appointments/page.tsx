@@ -1,4 +1,5 @@
 'use client';
+import { doctorName } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
@@ -216,7 +217,7 @@ export default function AppointmentsPage() {
       {reschedule && (
         <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setSlot(null); }} width={480}>
           <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-            {reschedule.patient} · د. {reschedule.doctor} — الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
+            {reschedule.patient} · {doctorName(reschedule.doctor)} — الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
           </div>
           <SlotPicker doctorId={reschedule.doctorId} value={slot} onChange={setSlot} label="الموعد الجديد" />
           <div className="mt-4 flex justify-end gap-2">

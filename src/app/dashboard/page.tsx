@@ -61,7 +61,7 @@ export default function OverviewPage() {
             </div>
           </div>
           <div className="card">
-            <div className="card-head"><h3 className="font-bold">قادم قريباً</h3></div>
+            <div className="card-head"><h3 className="font-bold">المواعيد القادمة</h3></div>
             <div className="card-body">
               {data.upcoming.length ? data.upcoming.map((a: any) => (
                 <div key={a.id} className="border-b border-slate-100 py-2 text-sm last:border-0">
@@ -81,7 +81,7 @@ export default function OverviewPage() {
           <div className="card-body p-0">
             {data.queue.map((q: any, i: number) => (
               <div key={i} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 last:border-0">
-                <span className="font-semibold">د. {q.doctor}</span>
+                <span className="font-semibold">{doctorName(q.doctor)}</span>
                 <div className="flex items-center gap-4 text-xs">
                   {q.next && <span className="text-slate-500">التالي: <b>{q.next}</b>{q.nextAt ? ` · ${fmtDateTime(q.nextAt)}` : ''}</span>}
                   <span className="badge bg-brand-50 text-brand-700">{q.waiting} في الانتظار</span>

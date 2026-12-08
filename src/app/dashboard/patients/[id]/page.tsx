@@ -1,4 +1,5 @@
 'use client';
+import { doctorName } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -138,7 +139,7 @@ export default function PatientFilePage() {
               return (
                 <div key={v.id} className="flex items-center justify-between border-b border-slate-100 py-2.5 last:border-0">
                   <div>
-                    <div className="text-sm font-semibold">د. {v.doctor.name} <span className="text-[11px] font-normal text-slate-500">{v.doctor.specialty}</span></div>
+                    <div className="text-sm font-semibold">{doctorName(v.doctor.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor.specialty}</span></div>
                     <div className="text-[11px] text-slate-500">{fmtDateTime(v.date)}{v.reason ? ` · ${v.reason}` : ''}</div>
                   </div>
                   <Badge tone={s.tone}>{s.label}</Badge>
@@ -168,7 +169,7 @@ export default function PatientFilePage() {
             {(data.visitNotes ?? []).map((v: any) => (
               <div key={v.id} className="border-b border-slate-100 py-3 last:border-0">
                 <div className="mb-1 flex items-center justify-between">
-                  <div className="text-sm font-semibold">د. {v.doctor?.name} <span className="text-[11px] font-normal text-slate-500">{v.doctor?.specialty}</span></div>
+                  <div className="text-sm font-semibold">{doctorName(v.doctor?.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor?.specialty}</span></div>
                   <div className="text-[11px] text-slate-500">{fmtDateTime(v.createdAt)}</div>
                 </div>
                 <div className="grid gap-1 text-[13px]">
@@ -214,7 +215,7 @@ export default function PatientFilePage() {
             {data.prescriptions.map((rx: any) => (
               <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
                 <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
-                <div className="text-[11px] text-slate-500">د. {rx.doctor.name} · {(rx.medications as any[]).length} دواء
+                <div className="text-[11px] text-slate-500">{doctorName(rx.doctor.name)} · {(rx.medications as any[]).length} دواء
                   <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-brand-600">طباعة</a>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1">

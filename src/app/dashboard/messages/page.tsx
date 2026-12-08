@@ -1,4 +1,5 @@
 'use client';
+import { doctorName } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { ChatWindow, ThreadList } from '@/components/chat/Chat';
@@ -32,7 +33,7 @@ export default function ClinicMessagesPage() {
             threadId={activeThread.id}
             meSide="DOCTOR"
             title={activeThread.patient}
-            subtitle={`د. ${activeThread.doctor} · ${activeThread.clinic}`}
+            subtitle={`${doctorName(activeThread.doctor)} · ${activeThread.clinic}`}
             onBack={() => setActive(null)}
           />
         ) : (

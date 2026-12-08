@@ -1,4 +1,5 @@
 'use client';
+import { doctorName } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
@@ -77,7 +78,7 @@ export default function PrescriptionsPage() {
 
       {view && (
         <Modal title={`روشتة — ${view.patient}`} onClose={() => setView(null)}>
-          <div className="text-xs text-slate-500">{fmtDate(view.createdAt)} · د. {view.doctor}</div>
+          <div className="text-xs text-slate-500">{fmtDate(view.createdAt)} · {doctorName(view.doctor)}</div>
           <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm"><b>التشخيص:</b> {view.diagnosis}</div>
           <table className="mt-3 w-full">
             <thead><tr><th className="th">الدواء</th><th className="th">الجرعة</th><th className="th">المدة</th></tr></thead>
