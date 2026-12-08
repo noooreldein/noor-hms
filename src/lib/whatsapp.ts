@@ -10,6 +10,7 @@
  */
 import { prisma } from './db';
 import { buildQueue, queuePositionOf } from './queue';
+import { isEgyptianMobile } from './phone';
 import { providerFor, type OutboundWhatsApp, type TemplateRef } from './whatsapp/provider';
 
 /**
@@ -34,8 +35,7 @@ export const toE164 = (phone: string): string => {
   return '+' + digits;
 };
 
-export const isValidEgyptianPhone = (phone: string): boolean =>
-  /^(\+?20)?01[0125]\d{8}$/.test(phone.replace(/[^\d+]/g, ''));
+export const isValidEgyptianPhone = (phone: string): boolean => isEgyptianMobile(phone);
 
 export interface SendResult {
   status: 'SENT' | 'DRY_RUN' | 'FAILED';

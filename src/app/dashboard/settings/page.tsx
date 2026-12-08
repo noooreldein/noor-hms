@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
+import { isEgyptianMobile } from '@/lib/phone';
 import { ARABIC_WEEK, WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 
 const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طبيب', ASSISTANT: 'مساعد' };
@@ -261,8 +262,11 @@ export default function SettingsPage() {
                     <label className="field-label">رقم واتساب العيادة</label>
                     <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" value={linkPhone}
                       onChange={e => setLinkPhone(e.target.value)} />
+                    {linkPhone && !isEgyptianMobile(linkPhone) && (
+                      <p className="text-[11px] text-rose-600">رقم موبايل مصري مش صحيح — اكتبه بالشكل 01xxxxxxxxx</p>
+                    )}
                     {isOwner && (
-                      <Button size="sm" className="w-full" disabled={!linkPhone || busy} onClick={startLink}>
+                      <Button size="sm" className="w-full" disabled={!isEgyptianMobile(linkPhone) || busy} onClick={startLink}>
                         ربط الرقم
                       </Button>
                     )}
