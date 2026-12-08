@@ -96,6 +96,26 @@ export function fmtDateTime(value: Date | string | null | undefined, timeZone?: 
   return p ? `\u2066${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}\u2069` : '—';
 }
 
+/**
+ * الأربعاء 9 ديسمبر 2026 — a date a patient cannot misread.
+ *
+ * A reminder leaves the clinic and lands in someone's WhatsApp, where "09/12"
+ * could be the ninth of December or the twelfth of September and there is no
+ * receptionist to ask. So the patient-facing text spells the weekday, the month
+ * and the year out. Digits stay Western and the whole run is isolated so the
+ * order survives a right-to-left line.
+ */
+export function fmtDateLong(value: Date | string | null | undefined, timeZone?: string): string {
+  if (value == null || value === '') return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const text = new Intl.DateTimeFormat('ar-EG-u-ca-gregory-nu-latn', {
+    ...(timeZone ? { timeZone } : {}),
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(date).replace(/،/g, ' ').replace(/\s+/g, ' ').trim();
+  return `\u2066${text}\u2069`;
+}
+
 /** 14:05 */
 export function fmtTime(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';

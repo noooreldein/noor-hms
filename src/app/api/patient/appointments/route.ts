@@ -9,7 +9,7 @@ import { NOT_DELETED } from '@/lib/soft-delete';
 import { patientActor, pickAuditFields, recordAudit, requestMeta } from '@/lib/audit';
 import { checkSlot, getClinicTimezone } from '@/lib/scheduling-service';
 import { DEFAULT_TIMEZONE, formatInZone } from '@/lib/time';
-import { fmtDateTime, doctorName } from '@/lib/format';
+import { fmtDateLong, fmtTime, doctorName } from '@/lib/format';
 import {
   SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
 } from '@/lib/appointment-conflict';
@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
     await sendWhatsApp(doctor.clinicId, me.phone, 'BOOKING',
       `تم تأكيد حجزك مع ${doctorName(doctor.name)} 🩺
 ` +
-      `الموعد: ${fmtDateTime(result.appointment.date, doctor.clinic.timezone ?? undefined)}
+      `الموعد: ${fmtDateLong(result.appointment.date, doctor.clinic.timezone ?? undefined)} الساعة ${fmtTime(result.appointment.date, doctor.clinic.timezone ?? undefined)}
 ` +
       `رقمك المبدئي في الطابور سيظهر في بوابة المريض — وهيوصلك تنبيه قبل دورك.`);
   }

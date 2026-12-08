@@ -227,7 +227,8 @@ export default function SettingsPage() {
                   <div key={m.id} className="border-b border-slate-100 py-1.5 text-[11px] last:border-0">
                     <span className="font-mono" dir="ltr">{m.toPhone}</span>
                     <Badge tone={m.status === 'SENT' ? 'green' : 'slate'}>{m.status === 'SENT' ? 'أُرسلت' : 'مسجلة'}</Badge>
-                    <div className="text-slate-500">{m.body.slice(0, 60)}</div>
+                    {/* the whole message, breaks kept: a cut date is worse than a long line */}
+                    <div className="whitespace-pre-line text-slate-500">{m.body}</div>
                   </div>
                 ))}
               </div>

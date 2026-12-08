@@ -34,13 +34,21 @@ describe('the reminder text', () => {
 
   it('prints the clinic day and time, not UTC', () => {
     const body = reminderBody(candidate);
-    expect(body).toContain('09/12/2026');
+    // a patient reads this with nobody to ask: the day, month and year are
+    // spelled out, and the digits are the clinic's Western ones
+    expect(body).toContain('ديسمبر');
+    expect(body).toContain('2026');
     expect(body).toContain('12:30');
     expect(body).toContain('عيادة الاختبار');
+    expect(body).not.toMatch(/\d\/\d/);
   });
 
   it('sends the same facts as template parameters', () => {
-    expect(reminderParams(candidate)).toEqual(['محمد', 'عيادة الاختبار', 'د. سارة', '09/12/2026', '12:30']);
+    const params = reminderParams(candidate);
+    expect(params.slice(0, 3)).toEqual(['محمد', 'عيادة الاختبار', 'د. سارة']);
+    expect(params[3]).toContain('ديسمبر');
+    expect(params[3]).toContain('2026');
+    expect(params[4]).toBe('12:30');
   });
 });
 
