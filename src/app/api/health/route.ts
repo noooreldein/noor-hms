@@ -10,6 +10,9 @@ import { monitoringConfigured } from '@/lib/monitoring';
  * reported healthy. It says which optional integrations are configured and
  * nothing else — no counts, no names, no keys.
  */
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 export async function GET() {
   const started = Date.now();
   let database = 'down';
