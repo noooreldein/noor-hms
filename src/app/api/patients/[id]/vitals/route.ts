@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { VITAL_DEFINITIONS, buildVitalTrends, isVitalType, validateVital } from '@/lib/vitals';
@@ -16,15 +16,18 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   });
   if (!patient) return bad('المريض غير موجود', 404);
 
-  const limit = Math.min(Number(req.nextUrl.searchParams.get('limit') ?? 300) || 300, 1000);
-  const readings = await prisma.vital.findMany({
-    where: { patientId: params.id, clinicId, deletedAt: null },
-    orderBy: { measuredAt: 'desc' },
-    take: limit,
-  });
+  const page = readPage(req, 100);
+  const where = { patientId: params.id, clinicId, deletedAt: null };
+  const [readings, total] = await Promise.all([
+    prisma.vital.findMany({
+      where, orderBy: { measuredAt: 'desc' }, skip: page.skip, take: page.take,
+    }),
+    prisma.vital.count({ where }),
+  ]);
 
   return ok({
     readings,
+    total, page: page.page, pageSize: page.pageSize, hasMore: page.skip + readings.length < total,
     trends: buildVitalTrends(readings.map(r => ({
       id: r.id,
       type: r.type,

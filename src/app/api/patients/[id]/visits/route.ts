@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { normalizeDiagnoses, visitSummary, type Diagnosis } from '@/lib/visit-note';
@@ -9,26 +9,31 @@ import { normalizeDiagnoses, visitSummary, type Diagnosis } from '@/lib/visit-no
 const patientWhere = (id: string, clinicId: string) => ({ id, clinicId, ...NOT_DELETED });
 
 /** Visit history, newest first. */
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
   const clinicId = session.clinicId!;
   const patient = await prisma.patient.findFirst({ where: patientWhere(params.id, clinicId) });
   if (!patient) return bad('المريض غير موجود', 404);
 
-  const visits = await prisma.visitNote.findMany({
-    where: { patientId: params.id, clinicId, deletedAt: null },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      doctor: { select: { id: true, name: true, specialty: true } },
-      prescription: { select: { id: true, diagnosis: true, medications: true } },
-      appointment: { select: { id: true, date: true } },
-    },
-    take: 200,
-  });
+  const page = readPage(req);
+  const where = { patientId: params.id, clinicId, deletedAt: null };
+  const [visits, total] = await Promise.all([
+    prisma.visitNote.findMany({
+      where, orderBy: { createdAt: 'desc' },
+      include: {
+        doctor: { select: { id: true, name: true, specialty: true } },
+        prescription: { select: { id: true, diagnosis: true, medications: true } },
+        appointment: { select: { id: true, date: true } },
+      },
+      skip: page.skip, take: page.take,
+    }),
+    prisma.visitNote.count({ where }),
+  ]);
 
   return ok({
     visits: visits.map(v => ({ ...v, summary: visitSummary(v) })),
+    total, page: page.page, pageSize: page.pageSize, hasMore: page.skip + visits.length < total,
   });
 }
 

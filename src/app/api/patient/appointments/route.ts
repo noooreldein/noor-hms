@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { sendWhatsApp, waConnected } from '@/lib/whatsapp';
 import { requirePatient } from '@/lib/patient-auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { required } from '@/lib/validation';
 import { decidePatientLink } from '@/lib/patient-link';
 import { NOT_DELETED } from '@/lib/soft-delete';
@@ -15,7 +15,7 @@ import {
 } from '@/lib/appointment-conflict';
 
 /** My appointments across every clinic I ever visited. */
-export async function GET() {
+export async function GET(req: NextRequest) {
   const { session, error } = await requirePatient();
   if (error) return error;
 
@@ -24,24 +24,28 @@ export async function GET() {
   });
   const ids = patients.map(p => p.id);
 
-  const [appointments, timezone] = await Promise.all([
+  const page = readPage(req);
+  const where = { patientId: { in: ids }, ...NOT_DELETED };
+  const [appointments, timezone, total] = await Promise.all([
     prisma.appointment.findMany({
-      where: { patientId: { in: ids }, ...NOT_DELETED },
+      where,
       include: { doctor: { select: { name: true, specialty: true } }, clinic: { select: { name: true } } },
       orderBy: { date: 'desc' },
+      skip: page.skip, take: page.take,
     }),
     // a patient can hold records at more than one clinic; the list is rendered
     // in the timezone of the clinic they are looking at
     patients[0] ? getClinicTimezone(patients[0].clinicId) : Promise.resolve(DEFAULT_TIMEZONE),
+    prisma.appointment.count({ where }),
   ]);
 
-  return ok(appointments.map(a => ({
+  return ok(pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt, status: a.status, reason: a.reason,
     doctorId: a.doctorId,
     dateLabel: formatInZone(a.date, timezone, { dateStyle: 'medium', timeStyle: 'short' }),
     checkedInAt: a.checkedInAt,
     doctor: a.doctor.name, specialty: a.doctor.specialty, clinic: a.clinic.name,
-  })));
+  })), total, page));
 }
 
 /**

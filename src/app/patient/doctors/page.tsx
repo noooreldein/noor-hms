@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { SearchBox } from '@/components/ui/SearchBox';
@@ -28,7 +28,7 @@ export default function BrowseDoctorsPage() {
 
   const load = useCallback(() => {
     api(`/api/public/doctors?${new URLSearchParams({ ...(q && { q }), ...(specialty && { specialty }) })}`)
-      .then(setRows).catch(e => toast(e.message, 'err'));
+      .then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
   }, [q, specialty, toast]);
   useEffect(load, [load]);
 

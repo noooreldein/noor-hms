@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { requirePatient } from '@/lib/patient-auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { ASSISTANT_CHAT_MESSAGE, canPostAsDoctor } from '@/lib/permissions';
 
 /** Resolve the caller's right to this thread and their side. */
@@ -29,11 +29,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const { side, thread } = r as any;
 
   const after = req.nextUrl.searchParams.get('after');
-  const messages = await prisma.chatMessage.findMany({
-    where: { threadId: thread.id, ...(after ? { createdAt: { gt: new Date(after) } } : {}) },
-    orderBy: { createdAt: 'asc' },
-    take: 100,
-  });
+  const page = readPage(req, 100);
+  const where = { threadId: thread.id, ...(after ? { createdAt: { gt: new Date(after) } } : {}) };
+  const [messages, total] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where, orderBy: { createdAt: 'asc' }, skip: page.skip, take: page.take,
+    }),
+    prisma.chatMessage.count({ where }),
+  ]);
 
   // mark the other side's messages as read
   await prisma.chatMessage.updateMany({
@@ -45,7 +48,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     data: { readAt: new Date() },
   });
 
-  return ok(messages);
+  return ok(pageEnvelope(messages, total, page));
 }
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {

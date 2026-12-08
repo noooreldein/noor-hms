@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 
@@ -9,7 +9,7 @@ const MAX_BYTES = 3 * 1024 * 1024; // 3MB
 const KINDS = ['LAB', 'IMAGING', 'REPORT'];
 
 /** List a patient's medical attachments (metadata only). */
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
   const patient = await prisma.patient.findFirst({
@@ -17,12 +17,16 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   });
   if (!patient) return bad('المريض غير موجود', 404);
 
-  const attachments = await prisma.medicalAttachment.findMany({
-    where: { patientId: params.id, ...NOT_DELETED },
-    select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
-    orderBy: { createdAt: 'desc' },
-  });
-  return ok(attachments);
+  const page = readPage(req);
+  const where = { patientId: params.id, ...NOT_DELETED };
+  const [items, total] = await Promise.all([
+    prisma.medicalAttachment.findMany({
+      where, select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
+      orderBy: { createdAt: 'desc' }, skip: page.skip, take: page.take,
+    }),
+    prisma.medicalAttachment.count({ where }),
+  ]);
+  return ok(pageEnvelope(items, total, page));
 }
 
 /** Upload a lab result / imaging report as base64. */
