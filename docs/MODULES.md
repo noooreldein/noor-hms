@@ -2,6 +2,7 @@
 
 | المسار | الطرق | الوظيفة |
 |---|---|---|
+| /api/health | GET | حالة النظام وقاعدة البيانات (200/503) |
 | /api/auth/register | POST | إنشاء عيادة + مالك (transaction) |
 | /api/auth/login | POST | دخول وإصدار JWT cookie |
 | /api/auth/logout | POST | إنهاء الجلسة |

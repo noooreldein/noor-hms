@@ -2,9 +2,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from './db';
 import { parseAmount } from './money-units';
+import { reportError, type ErrorContext } from './monitoring';
 
-export function bad(message: string, status = 400): Response {
+export function bad(message: string, status = 400, error?: unknown): Response {
+  // a 4xx is the caller's mistake and stays quiet; a 5xx is ours and is
+  // reported through the monitoring hook before the client hears about it
+  if (status >= 500) reportError(error ?? new Error(message), { source: 'api', status });
   return NextResponse.json({ error: message }, { status });
+}
+
+/** An unexpected failure inside a route: report it, then answer 500. */
+export function failed(error: unknown, source: string, ctx: Partial<ErrorContext> = {}): Response {
+  reportError(error, { source, status: 500, ...ctx });
+  return NextResponse.json({ error: 'حدث خطأ غير متوقع' }, { status: 500 });
 }
 
 export const ok = (data: unknown) => NextResponse.json(data);

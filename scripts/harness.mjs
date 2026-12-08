@@ -392,6 +392,109 @@ async function main() {
   })).json();
   check('running the job again sends nothing', secondRun.considered === 0, JSON.stringify(secondRun));
 
+  // ---- 14. pagination on the lists the clinic actually uses ----
+  const firstPage = (await call('/api/invoices?page=1&pageSize=2')).json;
+  check('a list pages and reports a total',
+    firstPage.items.length === 2 && firstPage.pageSize === 2 && firstPage.total > 2 && firstPage.hasMore === true,
+    JSON.stringify({ n: firstPage.items?.length, total: firstPage.total, hasMore: firstPage.hasMore }));
+  const secondPage = (await call('/api/invoices?page=2&pageSize=2')).json;
+  check('the second page is a different row',
+    secondPage.items.length === 2 && secondPage.items[0].id !== firstPage.items[0].id);
+  const capped = (await call('/api/invoices?pageSize=100000')).json;
+  check('a huge pageSize is capped, not obeyed', capped.pageSize === 200, `pageSize=${capped.pageSize}`);
+  const invoicePage = (await call('/api/invoices?page=1&pageSize=2')).json;
+  check('the invoice list pages and keeps its summary over the whole filter',
+    invoicePage.items.length <= 2 && typeof invoicePage.total === 'number' && typeof invoicePage.summary?.invoicedMinor === 'number',
+    JSON.stringify({ n: invoicePage.items?.length, total: invoicePage.total }));
+
+  // ---- 15. tenant isolation: a second clinic's session sees none of this one ----
+  const bcryptLib = (await import("bcryptjs")).default;
+  const xOtherEmail = `owner-${unique()}@harness.local`;
+  await prisma.user.create({
+    data: {
+      email: xOtherEmail, name: 'مالك العيادة التانية',
+      passwordHash: await bcryptLib.hash("harness-other-pass", 10),
+      role: 'OWNER', clinicId: otherClinic.id,
+    },
+  });
+  const xCookieFirst = cookie;
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: xOtherEmail, password: 'harness-other-pass' } });
+
+  const xProbes = [
+    ['GET', `/api/patients/${patient.id}`, null, 'read a patient'],
+    ['PATCH', `/api/patients/${patient.id}`, { name: 'اتعدل من عيادة تانية' }, 'edit a patient'],
+    ['DELETE', `/api/patients/${patient.id}`, null, 'delete a patient'],
+    ['GET', `/api/invoices/${invoice.id}`, null, 'read an invoice'],
+    ['POST', `/api/invoices/${invoice.id}/payments`, { amount: '10' }, 'take a payment on an invoice'],
+    ['GET', `/api/invoices/${invoice.id}/pdf`, null, 'download an invoice PDF'],
+    ['GET', `/api/dispenses/${dispensed.id}`, null, 'read a dispense'],
+    ['POST', '/api/dispenses', { patientId: patient.id, lines: [{ medicineId: med.id, qty: 1 }] }, 'dispense to a patient'],
+    ['POST', '/api/prescriptions', { patientId: patient.id, doctorId: doctor.id, diagnosis: 'x' }, 'write a prescription'],
+    ['GET', `/api/patients/${patient.id}/visits`, null, 'read visit notes'],
+    ['GET', `/api/patients/${patient.id}/vitals`, null, 'read vitals'],
+    ['GET', `/api/medicines/${med.id}/movements`, null, 'read stock movements'],
+  ];
+  for (const [method, path, body, what] of xProbes) {
+    const res = await call(path, { method, body, expect: null });
+    check(`another clinic cannot ${what}`, res.status === 404 || res.status === 403 || res.status === 400,
+      `${method} ${path.split('?')[0]} -> ${res.status}`);
+  }
+
+  const xLists = {
+    patients: (await call('/api/patients')).json,
+    appointments: (await call('/api/appointments')).json,
+    invoices: (await call('/api/invoices')).json,
+    prescriptions: (await call('/api/prescriptions')).json,
+    medicines: (await call('/api/medicines')).json,
+    doctors: (await call('/api/doctors')).json,
+    dispenses: (await call('/api/dispenses')).json,
+  };
+  // this clinic owns exactly one patient of its own (created above as the
+  // foreign patient) and nothing else that belongs to the first clinic
+  const xLeaking = Object.entries(xLists)
+    .filter(([name, body]) => {
+      const total = body?.total ?? body?.items?.length ?? -1;
+      return name === 'patients' ? total !== 1 : total !== 0;
+    })
+    .map(([name]) => name);
+  check('every list shows only what this clinic owns', xLeaking.length === 0, xLeaking.join(', '));
+  check('the other clinic sees only its own patient',
+    xLists.patients.items.length === 1 && xLists.patients.items[0].id === foreignPatient.id,
+    xLists.patients.items.map(p => p.id).join(','));
+
+  const xReports = await call('/api/reports?from=2020-01-01&to=2030-01-01', { expect: null });
+  check('reports do not carry the other clinic money',
+    xReports.status === 200 && (xReports.json?.collectedMinor ?? 0) === 0,
+    `collectedMinor=${xReports.json?.collectedMinor}`);
+
+  cookie = xCookieFirst;
+  const xPatient = (await call(`/api/patients/${patient.id}`)).json;
+  const xName = xPatient.patient?.name ?? xPatient.name;
+  check('the first clinic data is untouched after the attempts',
+    xName === patient.name, `name=${xName}`);
+
+  // ---- 16. hardening: health, headers, no-store ----
+  const health = await call('/api/health');
+  check('health answers 200 with the database up',
+    health.status === 200 && health.json.database === 'up' && health.json.status === 'ok',
+    JSON.stringify(health.json).slice(0, 120));
+
+  const pageRes = await fetch(`${BASE}/`);
+  const h = pageRes.headers;
+  check('the app refuses to be framed', h.get('x-frame-options') === 'DENY', String(h.get('x-frame-options')));
+  check('the app sends a content security policy', /default-src 'self'/.test(h.get('content-security-policy') || ''));
+  check('the app sets no-sniff and a referrer policy',
+    h.get('x-content-type-options') === 'nosniff' && h.get('referrer-policy') === 'strict-origin-when-cross-origin');
+  check('resources are same-origin only',
+    h.get('cross-origin-resource-policy') === 'same-origin' && h.get('x-permitted-cross-domain-policies') === 'none',
+    `${h.get('cross-origin-resource-policy')} / ${h.get('x-permitted-cross-domain-policies')}`);
+  check('the server name is not advertised', !h.get('x-powered-by'));
+
+  const apiHeaders = (await fetch(`${BASE}/api/health`)).headers;
+  check('API answers are marked no-store',
+    /no-store/.test(apiHeaders.get('cache-control') || ''), String(apiHeaders.get('cache-control')));
+
   // ---- summary ----
   const failed = results.filter(r => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
