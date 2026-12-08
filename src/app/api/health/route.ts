@@ -20,11 +20,26 @@ export async function GET() {
     database = 'down';
   }
 
+  // A probe is the cheapest moment to bring a linked WhatsApp number back after
+  // a restart. It is fire-and-forget: a probe must answer about the database,
+  // not wait on WhatsApp.
+  if (database === 'up') {
+    void (async () => {
+      try {
+        const { resumeWhatsApp } = await import('@/lib/whatsapp/baileys-socket');
+        await resumeWhatsApp();
+      } catch {
+        // the settings screen shows the link state and can retry
+      }
+    })();
+  }
+
   const body = {
     status: database === 'up' ? 'ok' : 'degraded',
     database,
     checks: {
-      whatsappProvider: process.env.WA_META_TOKEN ? 'meta' : 'dry-run',
+      // both senders are always available in code; the clinic picks one
+      whatsappSenders: ['baileys', ...(process.env.WA_META_TOKEN ? ['meta'] : [])],
       remindersJob: Boolean(process.env.CRON_SECRET),
       errorMonitoring: monitoringConfigured(),
     },

@@ -12,14 +12,12 @@ const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طب
 
 export default function SettingsPage() {
   const [data, setData] = useState<any>(null);
-  const [wa, setWa] = useState<any>({ connected: false, phone: '' });
-  const [pairPhone, setPairPhone] = useState('');
-  const [pairCode, setPairCode] = useState('');
-  const [pairingSent, setPairingSent] = useState(false);
-  const [demoCode, setDemoCode] = useState('');
+  const [waStatus, setWaStatus] = useState<any>(null);
+  const [tab, setTab] = useState<'BAILEYS' | 'META'>('BAILEYS');
+  const [linkPhone, setLinkPhone] = useState('');
+  const [metaId, setMetaId] = useState('');
   const [testMsg, setTestMsg] = useState('');
   const [outbox, setOutbox] = useState<any[]>([]);
-  const [status, setStatus] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [clinicForm, setClinicForm] = useState<any>(null);
   const [memberForm, setMemberForm] = useState<any>(null);
@@ -28,45 +26,70 @@ export default function SettingsPage() {
   const [hoursForm, setHoursForm] = useState<{ timezone: string; ranges: HourRange[] } | null>(null);
   const { toast } = useToast();
 
-  const load = useCallback(() => {
-    api('/api/settings').then((d: any) => { setData(d); setWa(d.clinic.whatsapp); }).catch(e => toast(e.message, 'err'));
-    api('/api/admin/whatsapp/status').then((d: any) => { setOutbox(d.outbox); setStatus(d); }).catch(() => {});
+  const loadWa = useCallback(async () => {
+    const d = await api<any>('/api/admin/whatsapp/status');
+    setWaStatus(d);
+    setOutbox(d.outbox ?? []);
+    setMetaId(current => current || d.phoneNumberId || '');
+    if (d.provider === 'META') setTab('META');
+  }, []);
 
+  const load = useCallback(() => {
+    api('/api/settings').then(setData).catch(e => toast(e.message, 'err'));
+    loadWa().catch(() => {});
     api('/api/clinic-hours').then(setClinicHours).catch(() => {});
-  }, [toast]);
+  }, [toast, loadWa]);
   useEffect(load, [load]);
-  const requestCode = async () => {
+
+  // while a number is pairing, the code (or the connection) arrives a moment
+  // later from WhatsApp, so the screen follows it instead of guessing
+  useEffect(() => {
+    if (waStatus?.status !== 'PAIRING') return;
+    const timer = setInterval(() => { loadWa().catch(() => {}); }, 2500);
+    return () => clearInterval(timer);
+  }, [waStatus?.status, loadWa]);
+
+  const startLink = async () => {
     setBusy(true);
     try {
-      const res = await api<{ demoCode?: string }>('/api/admin/whatsapp/request-code', { method: 'POST', body: { phone: pairPhone } });
-      setPairingSent(true);
-      setDemoCode(res.demoCode || '');
-      toast('تم إرسال كود الاقتران ✓');
+      await api('/api/admin/whatsapp/link', { method: 'POST', body: { phone: linkPhone } });
+      await loadWa();
     } catch (e: any) { toast(e.message, 'err'); }
     finally { setBusy(false); }
   };
-  const verifyCode = async () => {
+  const unlink = async () => {
     setBusy(true);
-    try {
-      await api('/api/admin/whatsapp/verify', { method: 'POST', body: { code: pairCode } });
-      const d = await api<any>('/api/settings');
-      setWa(d.clinic.whatsapp); setPairingSent(false); setDemoCode('');
-      toast('تم ربط الواتساب بنجاح ✓');
-    } catch (e: any) { toast(e.message, 'err'); }
-    finally { setBusy(false); }
-  };
-  const disconnect = async () => {
     try {
       await api('/api/admin/whatsapp/disconnect', { method: 'POST' });
-      setWa({ connected: false, phone: '' }); toast('تم فصل الرقم');
+      await loadWa();
+      toast('تم فصل الرقم');
     } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
   };
   const testSend = async () => {
     setBusy(true);
     try {
-      await api('/api/admin/whatsapp/test', { method: 'POST' });
-      setTestMsg('تم إرسال رسالة تجريبية لرقم العيادة ✓');
-      const d = await api<any>('/api/admin/whatsapp/status'); setOutbox(d.outbox); setStatus(d);
+      await api('/api/admin/whatsapp/test', { method: 'POST', body: {} });
+      setTestMsg('تم إرسال رسالة تجريبية ✓');
+      await loadWa();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+  const saveMeta = async () => {
+    setBusy(true);
+    try {
+      await api('/api/admin/whatsapp/provider', { method: 'PATCH', body: { provider: 'META', phoneNumberId: metaId } });
+      await loadWa();
+      toast('تم حفظ إعدادات Meta ✓');
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+  const useDryRun = async () => {
+    setBusy(true);
+    try {
+      await api('/api/admin/whatsapp/provider', { method: 'PATCH', body: { provider: 'NONE' } });
+      await loadWa();
+      toast('الرسائل هتتسجل من غير إرسال');
     } catch (e: any) { toast(e.message, 'err'); }
     finally { setBusy(false); }
   };
@@ -101,13 +124,6 @@ export default function SettingsPage() {
   if (!data) return <div className="text-sm text-slate-500">جاري التحميل...</div>;
   const c = data.clinic;
   const isOwner = data.me.role === 'OWNER';
-
-  const usageRow = (label: string, used: number, limit: number | null) => (
-    <div className="flex items-center justify-between border-b border-slate-100 py-2.5 text-sm last:border-0">
-      <span>{label}</span>
-      <span className="font-mono text-xs">{used} / {limit ?? '∞'}</span>
-    </div>
-  );
 
   return (
     <>
@@ -162,55 +178,137 @@ export default function SettingsPage() {
         </div>
 
         {/* WhatsApp */}
-        <div className="card">
-          <div className="card-head"><h3 className="font-bold">واتساب التنبيهات</h3>
-            <Badge tone={wa.connected ? 'green' : 'slate'}>{wa.connected ? `متصل: ${wa.phone}` : 'غير متصل'}</Badge></div>
-          <div className="card-body space-y-2">
-            <p className="text-[11px] text-slate-500">اربط رقم واتساب العيادة ليتم إرسال تأكيدات الحجز وتنبيهات الطابور وروابط التقييم تلقائياً للمرضى.</p>
-            {!wa.connected ? (
-              <>
-                {!pairingSent ? (
-                  <>
-                    <label className="field-label">رقم واتساب العيادة</label>
-                    <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" value={pairPhone}
-                      onChange={e => setPairPhone(e.target.value)} />
-                    {isOwner && <Button size="sm" className="w-full" disabled={!pairPhone || busy}
-                      onClick={requestCode}>إرسال كود الاقتران</Button>}
-                  </>
-                ) : (
-                  <>
-                    <label className="field-label">كود الاقتران (اتبعث على الواتساب)</label>
-                    <input className="inp text-center text-lg font-bold tracking-widest" dir="ltr" maxLength={6}
-                      value={pairCode} onChange={e => setPairCode(e.target.value)} />
-                    {demoCode && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">وضع تجريبي (لا يوجد مزود واتساب مضبوط) — الكود: <b dir="ltr">{demoCode}</b></p>}
-                    <div className="flex gap-2">
-                      <Button size="sm" className="flex-1" disabled={pairCode.length !== 6 || busy} onClick={verifyCode}>تأكيد الاتصال</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setPairingSent(false); setDemoCode(''); }}>رقم آخر</Button>
-                    </div>
-                  </>
+        <div className="card lg:col-span-2">
+          <div className="card-head">
+            <h3 className="font-bold">واتساب التنبيهات</h3>
+            <Badge tone={waStatus?.connected ? 'green' : waStatus?.status === 'PAIRING' ? 'amber' : 'gray'}>
+              {waStatus?.connected
+                ? `متصل: ${waStatus.phone ?? ''}`
+                : waStatus?.status === 'PAIRING' ? 'جاري الربط' : 'غير متصل'}
+            </Badge>
+          </div>
+          <div className="card-body space-y-3">
+            <p className="text-[11px] text-slate-500">
+              اربط رقم واتساب العيادة ليتم إرسال تأكيدات الحجز وتنبيهات الطابور وروابط التقييم وتذكير الموعد تلقائياً للمرضى.
+            </p>
+
+            {isOwner && (
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant={tab === 'BAILEYS' ? 'primary' : 'outline'} onClick={() => setTab('BAILEYS')}>
+                  رقم العيادة (ربط مباشر)
+                </Button>
+                <Button size="sm" variant={tab === 'META' ? 'primary' : 'outline'} onClick={() => setTab('META')}>
+                  Meta Cloud API
+                </Button>
+                {waStatus?.provider !== 'NONE' && (
+                  <Button size="sm" variant="outline" disabled={busy} onClick={useDryRun}>
+                    تسجيل بدون إرسال
+                  </Button>
                 )}
-              </>
-            ) : (
-              <div className="space-y-2">
-                <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={testSend}>إرسال رسالة تجريبية</Button>
-                {testMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700">{testMsg}</p>}
-                {isOwner && <Button size="sm" variant="danger" className="w-full" onClick={disconnect}>فصل الرقم</Button>}
               </div>
             )}
 
-            <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-              <div>
-                رقم الواتساب لدى Meta: <b dir="ltr">{status?.phoneNumberId ?? 'غير مضبوط'}</b>
+            {tab === 'BAILEYS' && (
+              <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+                {waStatus?.connected && waStatus?.provider === 'BAILEYS' ? (
+                  <>
+                    <div className="text-sm">
+                      الرقم المتصل: <b dir="ltr">{waStatus.phone}</b>
+                    </div>
+                    <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={testSend}>
+                      إرسال رسالة تجريبية
+                    </Button>
+                    {testMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700">{testMsg}</p>}
+                    {isOwner && (
+                      <Button size="sm" variant="danger" className="w-full" disabled={busy} onClick={unlink}>
+                        فصل الربط
+                      </Button>
+                    )}
+                  </>
+                ) : waStatus?.status === 'PAIRING' ? (
+                  <>
+                    {waStatus.pairingCode ? (
+                      <>
+                        <label className="field-label">كود الاقتران من واتساب</label>
+                        <div className="rounded-xl bg-slate-900 px-4 py-3 text-center text-2xl font-extrabold tracking-[0.35em] text-white" dir="ltr">
+                          {waStatus.pairingCode}
+                        </div>
+                        <p className="text-[11px] leading-5 text-slate-600">
+                          على الموبايل اللي فيه رقم العيادة: واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف، واكتب الكود ده.
+                        </p>
+                      </>
+                    ) : waStatus.qr ? (
+                      <>
+                        <label className="field-label">امسح الكود من واتساب</label>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={waStatus.qr} alt="كود ربط واتساب" className="mx-auto h-[260px] w-[260px]" />
+                        <p className="text-[11px] text-slate-600">واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.</p>
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-slate-500">جاري طلب الكود من واتساب...</p>
+                    )}
+                    {waStatus.error && (
+                      <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">{waStatus.error}</p>
+                    )}
+                    {isOwner && (
+                      <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={unlink}>
+                        إلغاء
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <label className="field-label">رقم واتساب العيادة</label>
+                    <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" value={linkPhone}
+                      onChange={e => setLinkPhone(e.target.value)} />
+                    {isOwner && (
+                      <Button size="sm" className="w-full" disabled={!linkPhone || busy} onClick={startLink}>
+                        ربط الرقم
+                      </Button>
+                    )}
+                    {waStatus?.status === 'RECONNECTING' && (
+                      <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">جاري إعادة الاتصال بواتساب...</p>
+                    )}
+                    {(waStatus?.status === 'LOGGED_OUT' || waStatus?.status === 'FAILED') && waStatus.error && (
+                      <p className="rounded-lg bg-rose-50 px-3 py-2 text-[11px] text-rose-700">{waStatus.error}</p>
+                    )}
+                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500">
+                      الربط بيدخل رقم العيادة كجهاز مرتبط على واتساب نفسه. المكتبة اللي بتعمل ده غير رسمية، وواتساب ممكن يحظر
+                      الرقم لو الرسايل كتير أو حد عمل report — استخدم رقم العيادة وخلي العدد معقول في اليوم.
+                    </p>
+                  </>
+                )}
               </div>
-              {status?.demoMode && (
-                <div className="rounded-lg bg-amber-50 px-3 py-2 text-amber-700">
-                  وضع تجريبي: مفيش مزود واتساب مضبوط على السيرفر، فالرسايل بتتسجل في السجل ومش بتوصل للمرضى.
-                </div>
-              )}
+            )}
+
+            {tab === 'META' && (
+              <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+                <label className="field-label">رقم الواتساب لدى Meta (Phone number ID)</label>
+                <input className="inp" dir="ltr" placeholder="PNID-..." value={metaId}
+                  onChange={e => setMetaId(e.target.value)} />
+                {isOwner && (
+                  <Button size="sm" className="w-full" disabled={!metaId || busy} onClick={saveMeta}>
+                    حفظ إعدادات Meta
+                  </Button>
+                )}
+                <p className="text-[11px] leading-5 text-slate-500">
+                  محتاج <span dir="ltr">WA_META_TOKEN</span> على السيرفر، وتمبلتس معتمدة للمرسل اللي برّه نافذة الـ24 ساعة.
+                  {waStatus && !waStatus.metaConfigured && ' التوكن مش مضبوط على السيرفر، فأي إرسال هيفشل ورسالته هتوضّح السبب.'}
+                </p>
+              </div>
+            )}
+
+            {waStatus?.demoMode && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+                وضع تجريبي: مفيش مزود واتساب مختار، فالرسايل بتتسجل في صندوق الصادر ومش بتوصل للمرضى.
+              </p>
+            )}
+
+            <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
               <div className="pt-1 font-bold text-slate-600">رسائل واردة من المرضى</div>
-              {!status?.inbound?.length ? (
+              {!waStatus?.inbound?.length ? (
                 <div>لا رسائل واردة بعد</div>
-              ) : status.inbound.map((m: any) => (
+              ) : waStatus.inbound.map((m: any) => (
                 <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-700">{m.patient ?? m.fromPhone}</span>
@@ -226,9 +324,12 @@ export default function SettingsPage() {
                 {outbox.slice(0, 5).map((m: any) => (
                   <div key={m.id} className="border-b border-slate-100 py-1.5 text-[11px] last:border-0">
                     <span className="font-mono" dir="ltr">{m.toPhone}</span>
-                    <Badge tone={m.status === 'SENT' ? 'green' : 'slate'}>{m.status === 'SENT' ? 'أُرسلت' : 'مسجلة'}</Badge>
+                    <Badge tone={m.status === 'SENT' ? 'green' : m.status === 'FAILED' ? 'red' : 'gray'}>
+                      {m.status === 'SENT' ? 'أُرسلت' : m.status === 'FAILED' ? 'فشلت' : 'مسجلة'}
+                    </Badge>
                     {/* the whole message, breaks kept: a cut date is worse than a long line */}
                     <div className="whitespace-pre-line text-slate-500">{m.body}</div>
+                    {m.error && <div className="text-rose-600">{m.error}</div>}
                   </div>
                 ))}
               </div>

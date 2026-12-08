@@ -2,19 +2,27 @@
 /**
  * WhatsApp notifications.
  *
- * Sending goes through a provider (src/lib/whatsapp/provider.ts): the Meta Cloud
- * API when the deployment has a token and the clinic has its own number id, and
- * otherwise a dry run that records exactly what would have been sent. Every send
- * lands in the outbox either way, with the provider's id or its error, so "did
- * the patient get it?" is answerable from the database.
+ * Sending goes through a provider (src/lib/whatsapp/provider.ts): the clinic's
+ * own number linked with Baileys, the Meta Cloud API, or — when the clinic has
+ * chosen neither — a dry run that records exactly what would have been sent.
+ * Every send lands in the outbox either way, with the provider's id or its
+ * error, so "did the patient get it?" is answerable from the database.
  */
-import { createHash, randomInt } from 'crypto';
 import { prisma } from './db';
 import { buildQueue, queuePositionOf } from './queue';
 import { providerFor, type OutboundWhatsApp, type TemplateRef } from './whatsapp/provider';
 
-/** True when this deployment has no real sender configured. */
-export const WA_DEMO_MODE = () => !process.env.WA_META_TOKEN;
+/**
+ * True when this clinic's messages are only being recorded.
+ *
+ * It follows the clinic's own choice, not the deployment: a clinic that linked
+ * its own number is not in demo mode just because there is no Meta token.
+ */
+export const WA_DEMO_MODE = (clinic?: { waProvider?: string | null } | null): boolean => {
+  if (clinic?.waProvider === 'BAILEYS') return false;
+  if (clinic?.waProvider === 'META') return !process.env.WA_META_TOKEN;
+  return true;
+};
 
 export const toE164 = (phone: string): string => {
   const digits = phone.replace(/[^\d+]/g, '');
@@ -28,12 +36,6 @@ export const toE164 = (phone: string): string => {
 
 export const isValidEgyptianPhone = (phone: string): boolean =>
   /^(\+?20)?01[0125]\d{8}$/.test(phone.replace(/[^\d+]/g, ''));
-
-export const generatePairingCode = (): string =>
-  String(randomInt(100000, 999999));
-
-export const hashPairingCode = (code: string): string =>
-  createHash('sha256').update(code).digest('hex');
 
 export interface SendResult {
   status: 'SENT' | 'DRY_RUN' | 'FAILED';
@@ -56,7 +58,7 @@ export async function sendWhatsApp(
 
   const clinic = await prisma.clinic.findUnique({
     where: { id: clinicId },
-    select: { waPhoneNumberId: true, waPhone: true },
+    select: { id: true, waProvider: true, waPhoneNumberId: true, waPhone: true },
   });
   const provider = providerFor(clinic ?? {});
 

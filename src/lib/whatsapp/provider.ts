@@ -8,6 +8,9 @@
  */
 import { createHash } from 'crypto';
 
+/** The environment as this file reads it: strings, or nothing. */
+export type Env = Record<string, string | undefined>;
+
 export interface TemplateRef {
   /** Approved template name, e.g. `appointment_reminder_24h`. */
   name: string;
@@ -70,7 +73,7 @@ export interface MetaConfig {
   appSecret?: string;
 }
 
-export function metaConfig(env: NodeJS.ProcessEnv = process.env): MetaConfig | null {
+export function metaConfig(env: Env = process.env): MetaConfig | null {
   const token = env.WA_META_TOKEN?.trim();
   if (!token) return null;
   return {
@@ -136,14 +139,79 @@ export class MetaCloudProvider implements WhatsAppProvider {
 /**
  * The provider this clinic sends with.
  *
- * A clinic needs its own phone number id: the inbound webhook names the number,
- * not the clinic, so a shared id could not tell two clinics apart.
+ * The clinic's own choice decides, and a choice that cannot work is reported as
+ * a failure rather than quietly turning into a dry run: a clinic that picked
+ * Meta should never believe a message went out when the deployment has no
+ * token, and a clinic that linked its own number should see why a send failed.
+ */
+export type ProviderChoice = 'NONE' | 'META' | 'BAILEYS';
+
+/** Says plainly that the chosen sender cannot work, instead of pretending. */
+export class MisconfiguredProvider implements WhatsAppProvider {
+  readonly name: string;
+  constructor(name: string, private readonly reason: string) {
+    this.name = name;
+  }
+  async send(): Promise<SendOutcome> {
+    return { status: 'FAILED', provider: this.name, error: this.reason };
+  }
+}
+
+/** Where a Baileys message goes: the clinic's own linked socket. */
+export interface BaileysSender {
+  send(clinicId: string, to: string, text: string): Promise<{ ok: boolean; id?: string; error?: string }>;
+}
+
+export class BaileysProvider implements WhatsAppProvider {
+  readonly name = 'baileys';
+  constructor(private readonly clinicId: string, private readonly sender: BaileysSender) {}
+
+  async send(message: OutboundWhatsApp): Promise<SendOutcome> {
+    // no template: this is a normal chat message from the clinic's own number
+    const result = await this.sender.send(this.clinicId, message.to, message.body);
+    if (!result.ok) return { status: 'FAILED', provider: this.name, error: result.error ?? 'فشل الإرسال' };
+    return { status: 'SENT', provider: this.name, providerMessageId: result.id };
+  }
+}
+
+/** Loaded lazily: the socket library is only in memory when a clinic uses it. */
+const baileysSender: BaileysSender = {
+  async send(clinicId, to, text) {
+    const { whatsappManager } = await import('./baileys-socket');
+    return whatsappManager().send(clinicId, to, text);
+  },
+};
+
+export interface ProviderClinic {
+  id?: string;
+  waProvider?: ProviderChoice | string | null;
+  waPhoneNumberId?: string | null;
+}
+
+/**
+ * A clinic needs its own number either way: the inbound message names the
+ * number, not the clinic, so a shared number could not tell two clinics apart.
  */
 export function providerFor(
-  clinic: { waPhoneNumberId?: string | null },
-  env: NodeJS.ProcessEnv = process.env,
+  clinic: ProviderClinic,
+  env: Env = process.env,
+  sender: BaileysSender = baileysSender,
 ): WhatsAppProvider {
-  const config = metaConfig(env);
-  if (config && clinic.waPhoneNumberId) return new MetaCloudProvider(clinic.waPhoneNumberId, config);
+  if (clinic.waProvider === 'BAILEYS') {
+    if (!clinic.id) return new MisconfiguredProvider('baileys', 'العيادة غير محددة');
+    return new BaileysProvider(clinic.id, sender);
+  }
+
+  if (clinic.waProvider === 'META') {
+    const config = metaConfig(env);
+    if (!config) {
+      return new MisconfiguredProvider('meta-cloud', 'إعدادات Meta مش مضبوطة على السيرفر (WA_META_TOKEN ناقص)');
+    }
+    if (!clinic.waPhoneNumberId) {
+      return new MisconfiguredProvider('meta-cloud', 'رقم الواتساب لدى Meta مش متسجل للعيادة');
+    }
+    return new MetaCloudProvider(clinic.waPhoneNumberId, config);
+  }
+
   return new DryRunProvider();
 }

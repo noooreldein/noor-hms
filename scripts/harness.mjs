@@ -55,6 +55,16 @@ async function call(path, { method = 'GET', body, expect = 200, binary = false }
 const unique = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 async function main() {
+  // the server has to be started with these same values; verify.sh does that
+  const missing = ['CRON_SECRET', 'WA_META_APP_SECRET', 'WA_META_VERIFY_TOKEN'].filter(k => !process.env[k]);
+  if (missing.length) {
+    console.error(
+      `The harness needs ${missing.join(', ')} — and the server must be running with the same values.\n` +
+      'Use scripts/verify.sh, which sets them, or export them before starting both.',
+    );
+    process.exit(2);
+  }
+
   console.log(`harness -> ${BASE}\n`);
 
   // ---- 0. the app answers and refuses without a session ----
@@ -368,6 +378,32 @@ async function main() {
   await signed(rawInbound); // the provider retries the same delivery
   const duplicateCount = await prisma.whatsAppInbound.count({ where: { providerMessageId: messageId } });
   check('a retried webhook delivery is not stored twice', duplicateCount === 1, `${duplicateCount} rows`);
+
+  // ---- 13b. the settings screen's view of the link, and honest failures ----
+  const waStatus = (await call('/api/admin/whatsapp/status')).json;
+  check('the settings screen knows which sender the clinic uses',
+    waStatus.provider === 'NONE' && waStatus.demoMode === true,
+    JSON.stringify({ provider: waStatus.provider, demoMode: waStatus.demoMode }));
+
+  const badPhone = await call('/api/admin/whatsapp/link', {
+    method: 'POST', body: { phone: '123' }, expect: null,
+  });
+  check('linking a number that is not an Egyptian mobile is refused', badPhone.status === 400, `status ${badPhone.status}`);
+
+  const metaChoice = await call('/api/admin/whatsapp/provider', {
+    method: 'PATCH', body: { provider: 'META', phoneNumberId: `PNID2-${unique()}` },
+  });
+  check('a clinic can choose Meta with its own number id', metaChoice.json?.provider === 'META');
+
+  const failedSend = await call('/api/admin/whatsapp/test', { method: 'POST', body: {}, expect: null });
+  check('a send that cannot work fails loudly instead of pretending',
+    failedSend.status === 200 && failedSend.json?.status === 'FAILED' && !!failedSend.json?.error,
+    JSON.stringify(failedSend.json));
+
+  await call('/api/admin/whatsapp/provider', { method: 'PATCH', body: { provider: 'NONE' } });
+  const backToDry = (await call('/api/admin/whatsapp/status')).json;
+  check('switching back to recording leaves the clinic working',
+    backToDry.provider === 'NONE' && backToDry.demoMode === true);
 
   const cronNoAuth = await fetch(`${BASE}/api/cron/reminders`);
   check('the reminder job refuses to run without its secret', cronNoAuth.status === 401, `status ${cronNoAuth.status}`);

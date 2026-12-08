@@ -10,7 +10,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { toE164 } from '@/lib/whatsapp';
-import { phoneKey, validSignature } from '@/lib/whatsapp/inbound';
+import { validSignature } from '@/lib/whatsapp/inbound';
+import { recordInbound } from '@/lib/whatsapp/inbound-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,26 +76,11 @@ export async function POST(req: NextRequest) {
 
       for (const message of (value?.messages ?? []) as MetaMessage[]) {
         if (!message.id || !message.from) continue;
-        const from = toE164(message.from);
-        const key = phoneKey(from);
-
-        // the patient is whoever in this clinic owns that number
-        const patients = await prisma.patient.findMany({
-          where: { clinicId: clinic.id, deletedAt: null },
-          select: { id: true, phone: true },
-        });
-        const match = patients.find(p => phoneKey(p.phone) === key);
-
-        await prisma.whatsAppInbound.upsert({
-          where: { providerMessageId: message.id },
-          create: {
-            providerMessageId: message.id,
-            clinicId: clinic.id,
-            fromPhone: from,
-            patientId: match?.id ?? null,
-            body: bodyOf(message),
-          },
-          update: {}, // a retry must not overwrite the first delivery
+        await recordInbound({
+          clinicId: clinic.id,
+          providerMessageId: message.id,
+          fromPhone: toE164(message.from),
+          body: bodyOf(message),
         });
         stored += 1;
       }

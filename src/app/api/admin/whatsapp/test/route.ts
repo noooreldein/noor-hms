@@ -1,14 +1,36 @@
+/**
+ * Send one real message, so a clinic can see the link work instead of trusting a
+ * green badge. It goes through the same pipeline as every other message, which
+ * means it also lands in the outbox with the provider's id or its error.
+ */
+import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
-import { sendWhatsApp } from '@/lib/whatsapp';
+import { sendWhatsApp, toE164 } from '@/lib/whatsapp';
 
-export async function POST() {
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
+
   const clinic = await prisma.clinic.findUnique({ where: { id: session.clinicId! } });
-  if (!clinic?.waConnectedAt || !clinic.waPhone) return bad('لا يوجد رقم متصل', 400);
-  const res = await sendWhatsApp(clinic.id, clinic.waPhone, 'TEST',
-    '✅ رسالة تجريبية من Noor HMS — ربط الواتساب يعمل بنجاح.');
+  if (!clinic) return bad('العيادة غير موجودة', 404);
+  if (clinic.waProvider === 'NONE') {
+    return bad('مفيش مزود واتساب مختار — اربط رقم العيادة الأول', 400);
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const to = body?.to ? toE164(String(body.to)) : clinic.waPhone;
+  if (!to) return bad('مفيش رقم للإرسال — اكتب رقم أو اربط رقم العيادة', 400);
+
+  const res = await sendWhatsApp(
+    clinic.id,
+    to,
+    'TEST',
+    '✅ رسالة تجريبية من Noor HMS — ربط الواتساب يعمل بنجاح.',
+  );
   return ok(res);
 }

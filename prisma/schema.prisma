@@ -45,10 +45,13 @@ model Clinic {
   /// because an inbound webhook names this id and nothing else: it is what ties
   /// a message to the clinic that owns the number.
   waPhoneNumberId      String?         @unique
-  waDisplayName        String?
-  waCodeHash           String?
-  waCodeExp            DateTime?
+  /// Which sender this clinic chose. NONE keeps the dry run.
+  waProvider           WhatsAppProviderKind @default(NONE)
+  /// Set while the clinic's own number is linked (Meta or Baileys), cleared the
+  /// moment the connection drops, so the badge never claims a dead link.
   waConnectedAt        DateTime?
+  /// Why the last connection attempt failed, in the clinic's words.
+  waLastError          String?
   createdAt            DateTime        @default(now())
   /// IANA zone the clinic works in. Every stored instant is UTC; this only
   /// turns wall-clock working hours into instants and back.
@@ -455,6 +458,40 @@ model WhatsAppLog {
 
   @@index([clinicId, createdAt])
   @@index([providerMessageId])
+}
+
+/// Which sender a clinic uses. Baileys links the clinic's own number the way a
+/// phone would (WhatsApp Web); META sends through the official Cloud API.
+enum WhatsAppProviderKind {
+  NONE
+  META
+  BAILEYS
+}
+
+/// The Baileys session for a clinic: the linked device's keys, so a restart does
+/// not ask the clinic to scan or pair again. One row per clinic.
+model WhatsAppSession {
+  clinicId  String   @id
+  /// AuthenticationCreds, JSON encoded with BufferJSON so Buffers survive.
+  creds     String
+  /// Signal keys: { type: { id: value } }, JSON encoded the same way.
+  keys      String
+  updatedAt DateTime @updatedAt
+}
+
+/// The state of the link attempt: what the settings screen shows while a clinic
+/// pairs its number, and what it shows when the connection drops.
+model WhatsAppLink {
+  clinicId    String   @id
+  phone       String?
+  /// IDLE | PAIRING | CONNECTED | RECONNECTING | LOGGED_OUT | FAILED
+  status      String   @default("IDLE")
+  /// The 8 characters WhatsApp asks the clinic to type, while pairing.
+  pairingCode String?
+  /// The QR payload, when the clinic links by scanning instead of typing a code.
+  qr          String?
+  error       String?
+  updatedAt   DateTime @updatedAt
 }
 
 /// A message a patient sent to a clinic's WhatsApp number.

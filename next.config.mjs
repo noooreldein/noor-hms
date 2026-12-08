@@ -44,7 +44,12 @@ const nextConfig = {
   poweredByHeader: false,
   // runs src/instrumentation.ts at server start, where the required
   // environment (AUTH_SECRET) is validated before the first request
-  experimental: { instrumentationHook: true },
+  experimental: {
+    instrumentationHook: true,
+    // Baileys opens a WebSocket and carries its own protocol stack; bundling it
+    // through webpack breaks it, so it is required at runtime instead
+    serverComponentsExternalPackages: ['@whiskeysockets/baileys'],
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

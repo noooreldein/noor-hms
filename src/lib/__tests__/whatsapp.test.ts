@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatePairingCode, hashPairingCode, isValidEgyptianPhone, toE164 } from '../whatsapp';
+import { isValidEgyptianPhone, toE164 } from '../whatsapp';
 
 describe('whatsapp helpers', () => {
   it('normalizes Egyptian numbers to E.164', () => {
@@ -10,11 +10,5 @@ describe('whatsapp helpers', () => {
   it('validates Egyptian mobiles', () => {
     expect(isValidEgyptianPhone('01012345678')).toBe(true);
     expect(isValidEgyptianPhone('01234567')).toBe(false);
-  });
-  it('generates 6-digit pairing codes and hashes them', () => {
-    const code = generatePairingCode();
-    expect(code).toMatch(/^\d{6}$/);
-    expect(hashPairingCode(code)).toHaveLength(64);
-    expect(hashPairingCode(code)).not.toBe(code);
   });
 });

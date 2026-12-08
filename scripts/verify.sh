@@ -15,6 +15,14 @@ set -euo pipefail
 : "${AUTH_SECRET:?set AUTH_SECRET (32+ characters)}"
 PORT="${PORT:-3100}"
 
+# The app and the harness must agree on these three, and none of them has a
+# default in the code: without them the reminder job refuses to run and the
+# webhook cannot be checked. Generated per run so a stray value in a shell
+# cannot make a check pass for the wrong reason.
+export WA_META_VERIFY_TOKEN="${WA_META_VERIFY_TOKEN:-verify-$(date +%s)-$RANDOM}"
+export WA_META_APP_SECRET="${WA_META_APP_SECRET:-secret-$(date +%s)-$RANDOM}"
+export CRON_SECRET="${CRON_SECRET:-cron-$(date +%s)-$RANDOM}"
+
 echo "== 1/5  migrate deploy (the migrations, from zero)"
 npx prisma migrate deploy
 
