@@ -2,6 +2,7 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
+import { DateField } from '@/components/ui/DateField';
 
 export default function PatientRegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', gender: '', birthDate: '' });
@@ -41,8 +42,8 @@ export default function PatientRegisterPage() {
               <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
             </select></div>
           <div><label className="field-label">تاريخ الميلاد</label>
-            <input className="inp" type="date" value={form.birthDate} onChange={e => set('birthDate', e.target.value)} /></div>
-          <div className="col-span-2"><label className="field-label">كلمة المرور * (٨ أحرف ورقم)</label>
+            <DateField value={form.birthDate} onChange={iso => set('birthDate', iso)} /></div>
+          <div className="col-span-2"><label className="field-label">كلمة المرور * (8 أحرف ورقم)</label>
             <input className="inp" type="password" required value={form.password} onChange={e => set('password', e.target.value)} /></div>
           {err && <div className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{err}</div>}
           <button className="btn-primary col-span-2 mt-2 w-full !bg-emerald-600 hover:!bg-emerald-700" disabled={busy}>

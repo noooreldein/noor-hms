@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Table } from '@/components/ui/Table';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { StatCard } from '@/components/ui/StatCard';
@@ -9,9 +9,9 @@ import { fmtDate } from '@/lib/dates';
 
 export default function MyInvoicesPage() {
   const [rows, setRows] = useState<any[]>([]);
-  useEffect(() => { api('/api/patient/invoices').then(setRows).catch(() => {}); }, []);
+  useEffect(() => { api('/api/patient/invoices').then(r => setRows(listOf(r))).catch(() => {}); }, []);
 
-  const due = rows.filter(i => i.status === 'UNPAID').reduce((s, i) => s + i.total, 0);
+  const due = rows.reduce((s: number, i: any) => s + (i.balanceMinor ?? 0), 0);
 
   return (
     <>
@@ -28,7 +28,7 @@ export default function MyInvoicesPage() {
               <td key="n" className="td font-mono text-xs">{i.number}</td>,
               <td key="c" className="td font-semibold">{i.clinic}</td>,
               <td key="d" className="td text-xs text-slate-500">{fmtDate(i.issuedAt)}</td>,
-              <td key="t" className="td font-mono font-bold">{fmtEGP(i.total)}</td>,
+              <td key="t" className="td font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
             ];
           }} />

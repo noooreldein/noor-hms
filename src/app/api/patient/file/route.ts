@@ -8,13 +8,15 @@ export async function GET() {
   if (error) return error;
 
   const records = await prisma.patient.findMany({
-    where: { patientUserId: session.userId },
+    where: { patientUserId: session.userId, deletedAt: null },
     include: {
       appointments: {
+        where: { deletedAt: null },
         orderBy: { date: 'desc' },
         include: { doctor: { select: { name: true } }, clinic: { select: { name: true } } },
       },
       prescriptions: {
+        where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
         include: { doctor: { select: { name: true } }, clinic: { select: { name: true } } },
       },
@@ -37,7 +39,7 @@ export async function GET() {
   prescriptions.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
   const attachments = await prisma.medicalAttachment.findMany({
-    where: { patient: { patientUserId: session.userId } },
+    where: { patient: { patientUserId: session.userId }, deletedAt: null },
     select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   });

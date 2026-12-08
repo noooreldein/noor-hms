@@ -1,3 +1,15 @@
+/**
+ * Calendar helpers used across the dashboard.
+ *
+ * The formatting functions delegate to `format.ts`, which is the one place that
+ * decides how a date looks: dd/mm/yyyy, Western digits, the same format the
+ * printed invoices and prescriptions use. Nothing here calls
+ * `toLocaleDateString`, because that follows the browser's locale and shows a
+ * different date to two receptionists looking at the same row.
+ */
+export { fmtDateTime, fmtTime, fmtInt, todayIsoInZone } from './format';
+import { fmtDate as formatDate } from './format';
+
 export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -14,15 +26,8 @@ export function endOfDay(d = new Date()): Date {
   return x;
 }
 
-export function fmtDateTime(d: Date | string): string {
-  const x = new Date(d);
-  return x.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) +
-    ' · ' + x.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-}
-
-export function fmtDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' });
-}
+/** 07/12/2026 — re-exported under the name the screens already use. */
+export const fmtDate = formatDate;
 
 export function monthKey(d: Date | string): string {
   const x = new Date(d);

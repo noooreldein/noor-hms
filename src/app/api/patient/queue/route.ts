@@ -1,62 +1,78 @@
 import { prisma } from '@/lib/db';
 import { requirePatient } from '@/lib/patient-auth';
 import { ok } from '@/lib/api';
-import { startOfDay, endOfDay } from '@/lib/dates';
+import { startOfDay } from '@/lib/dates';
+import { buildQueue, patientsAhead } from '@/lib/queue';
+import { getClinicTimezone } from '@/lib/scheduling-service';
+import { dateKeyInZone, formatInZone, zonedWallClockToUtc } from '@/lib/time';
+import { NOT_DELETED } from '@/lib/soft-delete';
 
 const AVG_CONSULT_MIN = 20; // used only for a friendly wait estimate
 
 /**
- * Live queue position: "كام مريض قدامي لحد ما دوري يجي؟"
- * The position updates automatically as earlier patients are
- * marked COMPLETED/CANCELLED/NO_SHOW by the clinic.
+ * Live queue for the patient's next visit — by attendance, not by booking.
+ *
+ * The position only exists once the patient is checked in at the clinic:
+ * people who booked and never arrived hold no place in the queue.
  */
 export async function GET() {
   const { session, error } = await requirePatient();
   if (error) return error;
 
-  // my next scheduled appointment from today onwards
   const mine = await prisma.appointment.findFirst({
     where: {
       status: 'SCHEDULED',
       date: { gte: startOfDay() },
-      patient: { patientUserId: session.userId },
+      deletedAt: null,
+      patient: { patientUserId: session.userId, deletedAt: null },
     },
     orderBy: { date: 'asc' },
     include: {
       doctor: { select: { name: true, specialty: true } },
-      clinic: { select: { name: true } },
+      clinic: { select: { name: true, id: true } },
     },
   });
 
   if (!mine) return ok({ active: false });
 
-  const day = await prisma.appointment.findMany({
+  const timeZone = await getClinicTimezone(mine.clinicId);
+  const dayStart = zonedWallClockToUtc(dateKeyInZone(mine.date, timeZone), 0, timeZone);
+  const sameDay = await prisma.appointment.findMany({
     where: {
-      doctorId: mine.doctorId,
-      date: { gte: startOfDay(mine.date), lte: endOfDay(mine.date) },
+      doctorId: mine.doctorId, ...NOT_DELETED, status: 'SCHEDULED',
+      date: { gte: new Date(dayStart.getTime() - 12 * 3600 * 1000), lt: new Date(dayStart.getTime() + 36 * 3600 * 1000) },
     },
+    include: { patient: { select: { id: true, name: true } } },
     orderBy: { date: 'asc' },
   });
 
-  const scheduled = day.filter(a => a.status === 'SCHEDULED');
-  const ahead = scheduled.filter(a => a.date < mine.date).length;
-  const serving = scheduled[0] ?? null;
+  const queue = buildQueue(sameDay.map(a => ({
+    id: a.id, patientId: a.patientId, patientName: a.patient.name, doctorId: a.doctorId,
+    date: a.date, status: a.status, checkedInAt: a.checkedInAt, isWalkIn: a.isWalkIn,
+  })));
+
+  const ahead = patientsAhead(queue, mine.id);
+  const checkedIn = !!mine.checkedInAt;
 
   return ok({
     active: true,
     appointment: {
       id: mine.id,
       date: mine.date,
+      dateLabel: formatInZone(mine.date, timeZone, { dateStyle: 'medium', timeStyle: 'short' }),
       doctor: mine.doctor.name,
       specialty: mine.doctor.specialty,
       clinic: mine.clinic.name,
     },
-    position: ahead + 1,
+    timezone: timeZone,
+    checkedIn,
+    checkedInAt: mine.checkedInAt,
+    // no position until the clinic marks the patient as arrived
+    position: checkedIn ? (ahead === null ? null : ahead + 1) : null,
     ahead,
-    waitingNow: scheduled.length,
-    totalToday: day.length,
-    servingAt: serving?.date ?? null,
-    myTurn: ahead === 0,
-    estimatedWaitMin: ahead * AVG_CONSULT_MIN,
+    waitingNow: queue.length,
+    myTurn: checkedIn && ahead === 0,
+    estimatedWaitMin: ahead === null ? null : ahead * AVG_CONSULT_MIN,
+    serving: queue[0]?.patientName ?? null,
   });
 }

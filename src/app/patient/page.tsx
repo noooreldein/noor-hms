@@ -1,7 +1,8 @@
 'use client';
+import { fmtTime, doctorName } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { fmtDateTime } from '@/lib/dates';
@@ -13,11 +14,11 @@ export default function PatientHome() {
   const [queue, setQueue] = useState<any>({ active: false });
 
   useEffect(() => {
-    api('/api/patient/appointments').then(setAppts).catch(() => {});
-    api('/api/patient/prescriptions').then(setRx).catch(() => {});
+    api('/api/patient/appointments').then(r => setAppts(listOf(r))).catch(() => {});
+    api('/api/patient/prescriptions').then(r => setRx(listOf(r))).catch(() => {});
     api('/api/chat/unread').then(d => setUnread(d.unread)).catch(() => {});
     // live queue — refreshes every 5s so the position updates in real time
-    const pollQueue = () => api('/api/patient/queue').then(setQueue).catch(() => {});
+    const pollQueue = () => api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
     pollQueue();
     const t = setInterval(pollQueue, 5000);
     return () => clearInterval(t);
@@ -35,7 +36,7 @@ export default function PatientHome() {
           <div className="flex flex-wrap items-center gap-6">
             <div className="text-center">
               <div className="text-[11px] font-bold text-emerald-700">دورك مع</div>
-              <div className="text-lg font-extrabold">د. {queue.appointment.doctor}</div>
+              <div className="text-lg font-extrabold">{doctorName(queue.appointment.doctor)}</div>
               <div className="text-[11px] text-slate-500">{queue.appointment.clinic} · {queue.appointment.specialty}</div>
             </div>
             <div className="h-12 w-px bg-emerald-200" />
@@ -51,19 +52,19 @@ export default function PatientHome() {
                 <>
                   <div className="text-sm font-bold">قدامك <span className="text-emerald-600">{queue.ahead}</span> مريض</div>
                   <div className="mt-1 text-xs text-slate-500">
-                    موعدك الساعة {new Date(queue.appointment.date).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                    موعدك الساعة {fmtTime(queue.appointment.date)}
                     {queue.estimatedWaitMin > 0 && ` · انتظار تقديري ~${queue.estimatedWaitMin} دقيقة`}
                   </div>
                   {queue.servingAt && (
                     <div className="mt-1 text-xs text-slate-500">
-                      المطلوب الآن: الساعة {new Date(queue.servingAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                      المطلوب الآن: الساعة {fmtTime(queue.servingAt)}
                       {' · '}{queue.waitingNow} في الطابور اليوم
                     </div>
                   )}
                 </>
               )}
             </div>
-            <span className="badge bg-emerald-100 text-emerald-700">يتحدث كل ٥ ثواني ●</span>
+            <span className="badge bg-emerald-100 text-emerald-700">يتحدث كل 5 ثواني ●</span>
           </div>
         </div>
       ) : (
@@ -86,7 +87,7 @@ export default function PatientHome() {
               return (
                 <div key={a.id} className="border-b border-slate-100 py-2.5 last:border-0">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold">د. {a.doctor}</span>
+                    <span className="font-semibold">{doctorName(a.doctor)}</span>
                     <Badge tone={s.tone}>{s.label}</Badge>
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">{a.clinic} · <span className="font-mono">{fmtDateTime(a.date)}</span></div>
@@ -104,7 +105,7 @@ export default function PatientHome() {
             {rx.slice(0, 4).map(p => (
               <div key={p.id} className="border-b border-slate-100 py-2.5 last:border-0">
                 <div className="font-semibold">{p.diagnosis}</div>
-                <div className="mt-0.5 text-xs text-slate-500">د. {p.doctor} · {(p.medications as any[]).length} دواء</div>
+                <div className="mt-0.5 text-xs text-slate-500">{doctorName(p.doctor)} · {(p.medications as any[]).length} دواء</div>
               </div>
             ))}
             {!rx.length && <div className="py-6 text-center text-sm text-slate-500">لا روشتات بعد</div>}

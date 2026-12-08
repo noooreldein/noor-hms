@@ -1,4 +1,5 @@
 'use client';
+import { fmtInt } from '@/lib/format';
 /** Professional, dependency-free charts — CSS bars + uniform-scale SVG. RTL-safe. */
 
 export function BarChart({ data, height = 220, color = 'bg-brand-600' }: {
@@ -14,7 +15,7 @@ export function BarChart({ data, height = 220, color = 'bg-brand-600' }: {
         const h = Math.max((d.value / max) * 100, d.value > 0 ? 4 : 0);
         return (
           <div key={i} className="flex min-w-11 grow flex-col items-center justify-end gap-1.5" style={{ height: '100%' }}>
-            <span className="text-[11px] font-bold text-slate-700 tabular-nums">{d.value > 0 ? d.value.toLocaleString('ar-EG') : ''}</span>
+            <span className="text-[11px] font-bold text-slate-700 tabular-nums">{d.value > 0 ? fmtInt(d.value) : ''}</span>
             <div className={`w-full max-w-14 rounded-t-lg ${color} transition-all duration-500`}
               style={{ height: `${h}%`, minHeight: d.value > 0 ? 6 : 0, opacity: 0.85 }} />
             <span className="line-clamp-1 max-w-16 text-[10px] text-slate-500">{d.label}</span>
@@ -27,7 +28,7 @@ export function BarChart({ data, height = 220, color = 'bg-brand-600' }: {
 
 export function LineChart({ data, height = 220 }: { data: { label: string; value: number }[]; height?: number }) {
   if (data.length < 2) return <div className="py-8 text-center text-sm text-slate-400">بيانات أكثر مطلوبة للرسم</div>;
-  const W = 600, H = 240, PL = 8, PB = 28, PT = 16;
+  const W = 600, H = 240, PL = 26, PB = 28, PT = 16;
   const innerW = W - PL * 2, innerH = H - PB - PT;
   const max = Math.max(...data.map(d => d.value), 1);
   const x = (i: number) => PL + (i / (data.length - 1)) * innerW;
@@ -54,10 +55,11 @@ export function LineChart({ data, height = 220 }: { data: { label: string; value
           <circle cx={x(i)} cy={y(d.value)} r="4" fill="#fff" stroke="#4f46e5" strokeWidth="2.5" />
           {d.value > 0 && (
             <text x={x(i)} y={y(d.value) - 10} fontSize="12" fontWeight="700" textAnchor="middle" fill="#0f172a">
-              {d.value.toLocaleString('ar-EG')}
+              {fmtInt(d.value)}
             </text>
           )}
-          <text x={x(i)} y={H - 8} fontSize="12" textAnchor="middle" fill="#94a3b8">{d.label}</text>
+          <text x={x(i)} y={H - 8} fontSize="12" fill="#94a3b8" direction="ltr"
+            textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}>{d.label}</text>
         </g>
       ))}
     </svg>
@@ -89,7 +91,7 @@ export function DonutChart({ data, size = 170 }: { data: { label: string; value:
       <div className="relative" style={{ width: size, height: size }}>
         <svg viewBox="0 0 100 100" width={size} height={size}>{arcs}</svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-extrabold tabular-nums">{total.toLocaleString('ar-EG')}</span>
+          <span className="text-2xl font-extrabold tabular-nums">{fmtInt(total)}</span>
           <span className="text-[10px] text-slate-500">الإجمالي</span>
         </div>
       </div>
@@ -98,7 +100,7 @@ export function DonutChart({ data, size = 170 }: { data: { label: string; value:
           <div key={i} className="flex items-center gap-2 text-xs">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: PALETTE[i % PALETTE.length] }} />
             <span className="text-slate-600">{d.label}</span>
-            <span className="font-bold tabular-nums">{d.value.toLocaleString('ar-EG')}</span>
+            <span className="font-bold tabular-nums">{fmtInt(d.value)}</span>
             <span className="text-slate-400">({Math.round(d.value / total * 100)}%)</span>
           </div>
         ))}

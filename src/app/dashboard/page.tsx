@@ -7,6 +7,7 @@ import { Badge, statusBadge } from '@/components/ui/Badge';
 import { BarChart } from '@/components/charts/Charts';
 import { fmtEGP } from '@/lib/money';
 import { fmtDateTime } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
 
 export default function OverviewPage() {
   const [data, setData] = useState<any>(null);
@@ -21,7 +22,7 @@ export default function OverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="إجمالي المرضى" value={k.patients} />
         <StatCard label="مواعيد اليوم" value={k.todayAppointments} tone="text-brand-600" />
-        <StatCard label="إيراد الشهر" value={fmtEGP(k.revenueMonth)} tone="text-emerald-600" />
+        <StatCard label="محصل الشهر" value={fmtEGP(k.revenueMonthMinor)} tone="text-emerald-600" />
         <StatCard label="فواتير غير مدفوعة" value={k.unpaid} tone={k.unpaid ? 'text-red-600' : 'text-slate-900'} />
       </div>
 
@@ -65,7 +66,7 @@ export default function OverviewPage() {
               {data.upcoming.length ? data.upcoming.map((a: any) => (
                 <div key={a.id} className="border-b border-slate-100 py-2 text-sm last:border-0">
                   <div className="font-semibold">{a.patient} — <span className="font-mono text-xs text-slate-500">{fmtDateTime(a.date)}</span></div>
-                  <div className="text-xs text-slate-500">د. {a.doctor}</div>
+                  <div className="text-xs text-slate-500">{doctorName(a.doctor)}</div>
                 </div>
               )) : <div className="py-2 text-center text-sm text-slate-500">لا مواعيد قادمة</div>}
             </div>

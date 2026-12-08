@@ -12,3 +12,15 @@ export async function api<T = any>(
   if (!res.ok) throw new Error(data?.error ?? 'حدث خطأ في الاتصال');
   return data as T;
 }
+
+/**
+ * Rows out of a list endpoint.
+ *
+ * Every list answers with the same page envelope, but a screen usually wants
+ * just the rows on the current page. This keeps the call sites honest about
+ * which page they are showing instead of silently rendering whatever came back.
+ */
+export function listOf<T = any>(res: any): T[] {
+  if (Array.isArray(res)) return res as T[];
+  return (res?.items ?? []) as T[];
+}

@@ -1,6 +1,8 @@
-// Noor HMS — multi-tenant clinic SaaS data model.
-// Every tenant record carries clinicId so data isolation is enforced
-// at the query layer, and plan limits gate the SaaS tiers.
+// Noor HMS — multi-tenant clinic data model.
+// Every tenant record carries clinicId so data isolation is enforced at the
+// query layer. Each clinic runs its own copy of this database (see
+// docs/DEPLOYMENT.md), so there are no plans, trials or subscription state:
+// nothing in the schema gates a clinic's own data.
 
 generator client {
   provider = "prisma-client-js"
@@ -12,14 +14,18 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String
-  role         Role     @default(OWNER)
-  clinicId     String?
-  clinic       Clinic?  @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now())
+  id             String    @id @default(cuid())
+  email          String    @unique
+  passwordHash   String
+  name           String
+  role           Role      @default(OWNER)
+  clinicId       String?
+  clinic         Clinic?   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  /// Bumped to revoke every outstanding session token for this account.
+  sessionVersion Int       @default(0)
+  /// Set when the owner removes a team member; the row is kept for the audit trail.
+  deletedAt      DateTime?
 }
 
 enum Role {
@@ -29,49 +35,46 @@ enum Role {
 }
 
 model Clinic {
-  id                   String        @id @default(cuid())
+  id                   String          @id @default(cuid())
   name                 String
   specialty            String?
   phone                String?
   address              String?
-  plan                 Plan          @default(FREE)
-  stripeCustomerId     String?
-  stripeSubscriptionId String?
-  subscriptionStatus   SubStatus     @default(TRIALING)
-  trialEndsAt          DateTime?
   waPhone              String?
+  /// The Meta phone number id this clinic sends from and is reached on. Unique,
+  /// because an inbound webhook names this id and nothing else: it is what ties
+  /// a message to the clinic that owns the number.
+  waPhoneNumberId      String?         @unique
+  waDisplayName        String?
   waCodeHash           String?
   waCodeExp            DateTime?
   waConnectedAt        DateTime?
-  createdAt            DateTime      @default(now())
+  createdAt            DateTime        @default(now())
+  /// IANA zone the clinic works in. Every stored instant is UTC; this only
+  /// turns wall-clock working hours into instants and back.
+  timezone             String          @default("Africa/Cairo")
   users                User[]
   patients             Patient[]
   doctors              Doctor[]
   appointments         Appointment[]
   prescriptions        Prescription[]
   medicines            Medicine[]
+  stockMovements       StockMovement[]
+  dispenses            Dispense[]
   invoices             Invoice[]
-}
-
-enum Plan {
-  FREE
-  PRO
-  CLINIC
-}
-
-enum SubStatus {
-  TRIALING
-  ACTIVE
-  PAST_DUE
-  CANCELED
+  payments             Payment[]
+  hours                ClinicHours[]
+  services             Service[]
+  visitNotes           VisitNote[]
+  vitals               Vital[]
 }
 
 model Patient {
-  id            String         @id @default(cuid())
+  id            String              @id @default(cuid())
   clinicId      String
-  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic        Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientUserId String?
-  patientUser   PatientUser?   @relation(fields: [patientUserId], references: [id])
+  patientUser   PatientUser?        @relation(fields: [patientUserId], references: [id])
   name          String
   phone         String
   email         String?
@@ -79,48 +82,101 @@ model Patient {
   birthDate     DateTime?
   address       String?
   notes         String?
-  createdAt     DateTime       @default(now())
+  /// الرقم القومي — 14 digits, stored normalized (no spaces, hyphens or
+  /// Arabic-Indic digits). Unique per clinic among live patients.
+  nationalId    String?
+  /// Folded name for tolerant search (see src/lib/patient-search.ts).
+  nameNorm      String              @default("")
+  /// Digits-only phone for tolerant search.
+  phoneNorm     String              @default("")
+  createdAt     DateTime            @default(now())
+  /// Soft delete: hidden from every read, restorable by the clinic.
+  deletedAt     DateTime?
+  deletedBy     String?
   appointments  Appointment[]
   prescriptions Prescription[]
   invoices      Invoice[]
   attachments   MedicalAttachment[]
+  visitNotes    VisitNote[]
+  vitals        Vital[]
+  payments      Payment[]
+  dispenses     Dispense[]
 
   @@index([clinicId, name])
+  @@index([clinicId, deletedAt])
+  /// Trigram indexes for tolerant name/phone search (pg_trgm). They are created
+  /// by the stage-3 migration only when the extension is available, which is why
+  /// they carry explicit map names.
+  @@index([nameNorm(ops: raw("gin_trgm_ops"))], type: Gin, map: "Patient_nameNorm_trgm_idx")
+  @@index([phoneNorm(ops: raw("gin_trgm_ops"))], type: Gin, map: "Patient_phoneNorm_trgm_idx")
+  @@index([clinicId, nameNorm])
+  @@index([clinicId, phoneNorm])
+  @@index([clinicId, nationalId])
 }
 
 model Doctor {
-  id            String         @id @default(cuid())
+  id            String          @id @default(cuid())
   clinicId      String
-  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   name          String
   specialty     String
   phone         String?
-  fee           Int            @default(0)
-  createdAt     DateTime       @default(now())
+  /// Consultation fee in piastres (src/lib/money-units.ts).
+  feeMinor      Int             @default(0)
+  /// Default appointment length in minutes; a service can override it.
+  slotMinutes   Int             @default(20)
+  createdAt     DateTime        @default(now())
   appointments  Appointment[]
   prescriptions Prescription[]
   threads       ChatThread[]
   reviews       Review[]
+  workingHours  WorkingHours[]
+  timeOff       DoctorTimeOff[]
+  services      Service[]
+  visitNotes    VisitNote[]
+  invoices      Invoice[]
+  payments      Payment[]
+  dispenses     Dispense[]
 
   @@index([clinicId])
 }
 
 model Appointment {
-  id        String            @id @default(cuid())
-  clinicId  String
-  clinic    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId String
-  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId  String
-  doctor    Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  date      DateTime
-  status    AppointmentStatus @default(SCHEDULED)
-  reason      String?
-  notes       String?
-  reviewToken String?         @unique
-  createdAt   DateTime          @default(now())
+  id             String            @id @default(cuid())
+  clinicId       String
+  clinic         Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String
+  doctor         Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// Stored as timestamptz: the value is an instant, never a wall clock.
+  date           DateTime          @db.Timestamptz(3)
+  /// Start + length, stored as an instant. The overlap constraint is built on
+  /// (date, endsAt), so this is always written.
+  endsAt         DateTime          @db.Timestamptz(3)
+  status         AppointmentStatus @default(SCHEDULED)
+  reason         String?
+  notes          String?
+  reviewToken    String?           @unique
+  createdAt      DateTime          @default(now())
+  deletedAt      DateTime?
+  serviceId      String?
+  service        Service?          @relation(fields: [serviceId], references: [id])
+  /// A walk-in has no booked slot: it is not subject to the overlap constraint.
+  isWalkIn       Boolean           @default(false)
+  /// Set when the patient actually shows up; the live queue is ordered by it.
+  checkedInAt    DateTime?         @db.Timestamptz(3)
+  /// When the 24-hour reminder went out (or was recorded in dry-run), so a
+  /// re-run of the job never reminds the same visit twice.
+  reminderSentAt DateTime?
+  reminderError  String?
+  visitNote      VisitNote?
+  dispenses      Dispense[]
 
   @@index([clinicId, date])
+  @@index([patientId, deletedAt])
+  @@index([doctorId, date])
+  @@index([doctorId, checkedInAt])
 }
 
 enum AppointmentStatus {
@@ -131,81 +187,203 @@ enum AppointmentStatus {
 }
 
 model Prescription {
-  id         String   @id @default(cuid())
-  clinicId   String
-  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId  String
-  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  doctorId   String
-  doctor     Doctor  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  diagnosis  String
+  id          String     @id @default(cuid())
+  clinicId    String
+  clinic      Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  diagnosis   String
   medications Json
-  notes      String?
-  createdAt  DateTime @default(now())
+  notes       String?
+  createdAt   DateTime   @default(now())
+  deletedAt   DateTime?
+  visitNote   VisitNote?
+  Dispense    Dispense[]
 
   @@index([clinicId, createdAt])
+  @@index([patientId, deletedAt])
 }
 
 model Medicine {
-  id       String   @id @default(cuid())
-  clinicId String
-  clinic   Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  name     String
-  category String
-  price    Float    @default(0)
-  stock    Int      @default(0)
-  minStock Int      @default(5)
-  createdAt DateTime @default(now())
+  id            String          @id @default(cuid())
+  clinicId      String
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name          String
+  category      String
+  /// Unit price in piastres.
+  priceMinor    Int             @default(0)
+  stock         Int             @default(0)
+  minStock      Int             @default(5)
+  /// Nearest expiry of the stock on the shelf; null when the clinic does not
+  /// track it. The pharmacy warns this many days ahead (EXPIRY_WARN_DAYS).
+  expiryDate    DateTime?
+  createdAt     DateTime        @default(now())
+  movements     StockMovement[]
+  dispenseLines DispenseLine[]
 
   @@index([clinicId])
 }
 
 model Invoice {
-  id        String        @id @default(cuid())
-  clinicId  String
-  clinic    Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  patientId String
-  patient   Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  number    String
-  items     Json
-  total     Float
-  status    InvoiceStatus @default(UNPAID)
-  issuedAt  DateTime      @default(now())
-  dueAt     DateTime?
+  id            String        @id @default(cuid())
+  clinicId      String
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  /// The doctor whose visit this invoice bills; null for a clinic-level sale.
+  doctorId      String?
+  doctor        Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  number        String
+  /// Money is whole piastres everywhere; these four are the printed parts of
+  /// one total computed by invoiceTotals() and never re-derived per screen.
+  subtotalMinor Int           @default(0)
+  discountMinor Int           @default(0)
+  /// Discount as basis points (1000 = 10%), used when no fixed amount is set.
+  discountBp    Int           @default(0)
+  taxMinor      Int           @default(0)
+  /// Tax rate in basis points (1400 = 14%).
+  taxBp         Int           @default(0)
+  totalMinor    Int           @default(0)
+  /// Cached sum of the payments that are not voided. Payments are the source
+  /// of truth for reports; this column only saves a join on the list screen.
+  paidMinor     Int           @default(0)
+  status        InvoiceStatus @default(UNPAID)
+  issuedAt      DateTime      @default(now())
+  dueAt         DateTime?
+  deletedAt     DateTime?
+  lines         InvoiceLine[]
+  payments      Payment[]
 
   @@unique([clinicId, number])
   @@index([clinicId, issuedAt])
+  @@index([clinicId, status])
+  @@index([patientId, deletedAt])
+  @@index([doctorId, issuedAt])
+}
+
+/// Monotonic per-clinic invoice sequence. Never decremented, so deleting an
+/// invoice cannot hand its number to the next one.
+model InvoiceCounter {
+  clinicId   String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+/// One printed row of an invoice. Rows, not a JSON blob, so a line can be
+/// queried (per service, per doctor) and audited like any other record.
+model InvoiceLine {
+  id             String  @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description    String
+  qty            Int     @default(1)
+  unitMinor      Int
+  lineTotalMinor Int
+  /// Print order, 0-based.
+  position       Int     @default(0)
+
+  @@index([invoiceId])
 }
 
 enum InvoiceStatus {
   PAID
+  PARTIAL
   UNPAID
+}
+
+/// How the money arrived. A real gateway is deliberately not integrated: the
+/// desk records what it took, and src/lib/payments/provider.ts is the seam a
+/// gateway would plug into later.
+enum PaymentMethod {
+  CASH
+  CARD
+  WALLET
+  TRANSFER
+  OTHER
+}
+
+/// One collection against an invoice. Partial payments are normal: a patient
+/// may pay part at the desk and the rest later, and every row is its own
+/// printable receipt.
+model Payment {
+  id            String        @id @default(cuid())
+  clinicId      String
+  clinic        Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId     String
+  invoice       Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String?
+  doctor        Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  /// RCP-YYYY-NNNN, from a per-clinic counter that only moves forward.
+  receiptNumber String
+  method        PaymentMethod @default(CASH)
+  amountMinor   Int
+  /// Cash handed over by the patient, and the change given back. Both null for
+  /// a non-cash payment or when the desk did not record them.
+  tenderedMinor Int?
+  changeMinor   Int?
+  /// Card terminal slip number, transfer reference, wallet transaction id.
+  reference     String?
+  note          String?
+  /// Which provider implementation recorded it, e.g. "manual-cash".
+  provider      String        @default("manual-cash")
+  receivedById  String?
+  receivedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  voidedAt      DateTime?     @db.Timestamptz(3)
+  voidedById    String?
+  voidReason    String?
+  createdAt     DateTime      @default(now())
+
+  @@unique([clinicId, receiptNumber])
+  @@index([clinicId, receivedAt])
+  @@index([invoiceId])
+  @@index([doctorId, receivedAt])
+  @@index([patientId, receivedAt])
+}
+
+/// Monotonic per-clinic receipt sequence, next to the invoice counter.
+model ReceiptCounter {
+  clinicId   String   @id
+  lastNumber Int      @default(0)
+  updatedAt  DateTime @updatedAt
 }
 
 // ===== Patient platform (Vezeeta-style) — v1.1.0 =====
 
 model PatientUser {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  name         String
-  phone        String
-  gender       String?
-  birthDate    DateTime?
-  createdAt    DateTime      @default(now())
-  patients     Patient[]
-  threads      ChatThread[]
-  reviews      Review[]
+  id              String       @id @default(cuid())
+  email           String       @unique
+  passwordHash    String
+  name            String
+  phone           String
+  gender          String?
+  birthDate       DateTime?
+  createdAt       DateTime     @default(now())
+  /// Proof the account owns the email address. Required before an account may
+  /// be attached to an existing clinic patient record.
+  emailVerifiedAt DateTime?
+  verifyTokenHash String?
+  verifyTokenExp  DateTime?
+  /// Bumped to revoke every outstanding session token for this account.
+  sessionVersion  Int          @default(0)
+  patients        Patient[]
+  threads         ChatThread[]
+  reviews         Review[]
+
+  @@index([verifyTokenHash])
 }
 
 model ChatThread {
-  id            String      @id @default(cuid())
+  id            String        @id @default(cuid())
   clinicId      String
   doctorId      String
   patientUserId String
-  patientUser   PatientUser @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
-  doctor        Doctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  lastMessageAt DateTime    @default(now())
+  patientUser   PatientUser   @relation(fields: [patientUserId], references: [id], onDelete: Cascade)
+  doctor        Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime      @default(now())
   messages      ChatMessage[]
 
   @@unique([clinicId, doctorId, patientUserId])
@@ -214,13 +392,13 @@ model ChatThread {
 }
 
 model ChatMessage {
-  id         String      @id @default(cuid())
+  id         String     @id @default(cuid())
   threadId   String
-  thread     ChatThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  senderType String      // 'DOCTOR' | 'PATIENT'
+  thread     ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderType String // 'DOCTOR' | 'PATIENT'
   body       String
   readAt     DateTime?
-  createdAt  DateTime    @default(now())
+  createdAt  DateTime   @default(now())
 
   @@index([threadId, createdAt])
 }
@@ -243,28 +421,315 @@ model Review {
 // ===== Medical file (EHR) + WhatsApp — v2.0.0 =====
 
 model MedicalAttachment {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   patientId String
-  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  kind      String   // 'LAB' | 'IMAGING' | 'REPORT'
+  patient   Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  kind      String // 'LAB' | 'IMAGING' | 'REPORT'
   name      String
   mimeType  String
-  data      String   // base64
+  data      String // base64
   notes     String?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
 
   @@index([patientId, kind])
+  @@index([patientId, deletedAt])
 }
 
 model WhatsAppLog {
+  id                String   @id @default(cuid())
+  clinicId          String
+  toPhone           String
+  fromPhone         String?
+  kind              String // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING | REMINDER
+  ref               String? // dedupe key for automated alerts
+  body              String
+  /// SENT | DRY_RUN | FAILED — DRY_RUN means the provider was never called.
+  status            String
+  provider          String?
+  providerMessageId String?
+  templateName      String?
+  templateLang      String?
+  error             String?
+  createdAt         DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([providerMessageId])
+}
+
+/// A message a patient sent to a clinic's WhatsApp number.
+model WhatsAppInbound {
+  id                String    @id @default(cuid())
+  clinicId          String
+  fromPhone         String
+  /// Matched patient inside that clinic, when the number belongs to one.
+  patientId         String?
+  body              String
+  /// The provider's message id: the webhook retries, so this is the dedupe key.
+  providerMessageId String    @unique
+  receivedAt        DateTime  @default(now())
+  handledAt         DateTime?
+  handledById       String?
+
+  @@index([clinicId, receivedAt])
+  @@index([fromPhone])
+  @@index([patientId])
+}
+
+// ===== Audit trail + hardening — stage 0/1 =====
+
+/// Append-only record of who touched patient data, when, and what changed.
+/// No foreign keys on purpose: deleting a patient must not delete its history.
+model AuditLog {
   id        String   @id @default(cuid())
   clinicId  String
-  toPhone   String
-  kind      String   // BOOKING | QUEUE | REVIEW_LINK | TEST | PAIRING
-  ref       String?  // dedupe key for automated alerts
-  body      String
-  status    String   // SENT | LOGGED
+  actorType String // 'USER' | 'PATIENT' | 'SYSTEM'
+  actorId   String?
+  actorName String?
+  action    String // 'CREATE' | 'UPDATE' | 'DELETE' | 'RESTORE' | 'EXPORT' | 'LINK'
+  entity    String // 'Patient' | 'Prescription' | 'Invoice' | 'Appointment' | 'MedicalAttachment'
+  entityId  String
+  patientId String?
+  before    Json?
+  after     Json?
+  ip        String?
+  userAgent String?
   createdAt DateTime @default(now())
 
   @@index([clinicId, createdAt])
+  @@index([entity, entityId])
+  @@index([patientId, createdAt])
+}
+
+// ===== Scheduling — stage 2 =====
+
+/// Clinic-wide default working ranges. A doctor with no rows for a weekday
+/// inherits these; a doctor with rows for that weekday overrides them.
+model ClinicHours {
+  id          String @id @default(cuid())
+  clinicId    String
+  clinic      Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  /// 0 = Sunday … 6 = Saturday
+  weekday     Int
+  /// Minutes from midnight, clinic local wall clock (not an instant).
+  startMinute Int
+  endMinute   Int
+
+  @@index([clinicId, weekday])
+}
+
+/// A doctor's own working ranges. Several rows per weekday = several ranges
+/// with a break between them.
+model WorkingHours {
+  id          String @id @default(cuid())
+  clinicId    String
+  doctorId    String
+  doctor      Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  @@index([doctorId, weekday])
+}
+
+/// A day (or part of a day) the doctor is not available.
+model DoctorTimeOff {
+  id          String   @id @default(cuid())
+  clinicId    String
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// The calendar date in the clinic timezone (date only, no time).
+  date        DateTime @db.Date
+  /// Both null = whole day off; otherwise a blocked range.
+  startMinute Int?
+  endMinute   Int?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([doctorId, date])
+}
+
+/// Optional visit type with its own length (and price), per clinic.
+model Service {
+  id           String        @id @default(cuid())
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctorId     String?
+  doctor       Doctor?       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  name         String
+  minutes      Int           @default(20)
+  /// Price in piastres.
+  priceMinor   Int           @default(0)
+  createdAt    DateTime      @default(now())
+  appointments Appointment[]
+
+  @@index([clinicId])
+  @@index([doctorId])
+}
+
+// ===== Medical file: visit notes, vitals, search — stage 3 =====
+
+/// One visit's clinical note, attached to the appointment and the patient.
+/// The four sections are the ones the doctor writes on paper: الشكوى، الفحص،
+/// التشخيص، الخطة. Diagnoses are a list (a code is optional, free text is
+/// always allowed), and the plan carries the prescription and any follow-up.
+model VisitNote {
+  id            String       @id @default(cuid())
+  clinicId      String
+  clinic        Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId      String
+  doctor        Doctor       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// One note per appointment; a walk-in note may have none.
+  appointmentId String?      @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  /// الشكوى
+  complaint      String
+  /// الفحص
+  examination    String?
+  /// التشخيص: [{ code?: string, text: string }]
+  diagnoses      Json          @default("[]")
+  /// الخطة
+  plan           String?
+  /// Follow-up date that belongs to the plan.
+  followUpAt     DateTime?     @db.Timestamptz(3)
+  /// The prescription this plan produced, when the doctor wrote one.
+  prescriptionId String?       @unique
+  prescription   Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+
+  /// Set when this note was started by pulling a previous visit forward.
+  copiedFromId String?
+  copiedFrom   VisitNote?  @relation("VisitCopy", fields: [copiedFromId], references: [id], onDelete: SetNull)
+  copies       VisitNote[] @relation("VisitCopy")
+
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([clinicId, createdAt])
+  @@index([patientId, createdAt])
+  @@index([doctorId, createdAt])
+}
+
+enum VitalType {
+  BLOOD_PRESSURE
+  TEMPERATURE
+  PULSE
+  RESPIRATORY_RATE
+  SPO2
+  WEIGHT
+  HEIGHT
+  GLUCOSE
+}
+
+/// One measurement. `value`/`value2` are systolic/diastolic for blood
+/// pressure and value/null for everything else. Readings outside the normal
+/// band are stored with `inRange = false` rather than refused.
+model Vital {
+  id           String    @id @default(cuid())
+  clinicId     String
+  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type         VitalType
+  value        Float
+  value2       Float?
+  unit         String
+  measuredAt   DateTime  @db.Timestamptz(3)
+  /// False when the reading falls outside the normal band for its type.
+  inRange      Boolean   @default(true)
+  /// Which limits flagged it, e.g. ['PULSE:high'].
+  flags        String[]  @default([])
+  recordedById String?
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  @@index([patientId, type, measuredAt])
+  @@index([clinicId, measuredAt])
+}
+
+/// Why a medicine's stock changed. Every change writes one row, so the shelf
+/// count can always be explained by its history.
+enum StockReason {
+  /// Stock received from the supplier.
+  PURCHASE
+  /// Handed to a patient against a dispense.
+  DISPENSE
+  /// Stock came back (a voided dispense, or a patient returning packs).
+  RETURN
+  /// A manual correction after a physical count.
+  ADJUSTMENT
+  /// Written off because the batch expired.
+  EXPIRED
+  /// Written off because the batch was damaged.
+  DAMAGE
+}
+
+/// One line of stock history. `balanceAfter` is the shelf count right after
+/// this change, so the history reads as a running statement.
+model StockMovement {
+  id             String      @id @default(cuid())
+  clinicId       String
+  clinic         Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  medicineId     String
+  medicine       Medicine    @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  /// Signed change: positive in, negative out. Never zero.
+  delta          Int
+  balanceAfter   Int
+  reason         StockReason
+  note           String?
+  dispenseId     String?
+  dispense       Dispense?   @relation(fields: [dispenseId], references: [id], onDelete: SetNull)
+  prescriptionId String?
+  userId         String?
+  createdAt      DateTime    @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([medicineId, createdAt])
+}
+
+/// Handing medicines to a patient, optionally against a prescription.
+model Dispense {
+  id             String          @id @default(cuid())
+  clinicId       String
+  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId       String?
+  doctor         Doctor?         @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  prescriptionId String?
+  prescription   Prescription?   @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  /// Sum of the lines at the prices on the shelf when it was dispensed.
+  totalMinor     Int             @default(0)
+  note           String?
+  dispensedById  String?
+  createdAt      DateTime        @default(now())
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  lines          DispenseLine[]
+  movements      StockMovement[]
+  Appointment    Appointment?    @relation(fields: [appointmentId], references: [id])
+  appointmentId  String?
+
+  @@index([clinicId, createdAt])
+  @@index([patientId])
+}
+
+model DispenseLine {
+  id             String   @id @default(cuid())
+  dispenseId     String
+  dispense       Dispense @relation(fields: [dispenseId], references: [id], onDelete: Cascade)
+  medicineId     String
+  medicine       Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  /// Name snapshot: the medicine may be renamed later, the paper must not change.
+  name           String
+  qty            Int
+  unitPriceMinor Int
+  totalMinor     Int
+
+  @@index([dispenseId])
 }

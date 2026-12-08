@@ -78,13 +78,13 @@ export default function LandingPage() {
       {/* How it works */}
       <section className="bg-white py-16">
         <div className="mx-auto max-w-6xl px-6">
-          <h2 className="text-center text-2xl font-extrabold">رحلة المريض في ٤ خطوات</h2>
+          <h2 className="text-center text-2xl font-extrabold">رحلة المريض في 4 خطوات</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-4">
             {[
-              ['١', 'ابحث واختار', 'اختار الدكتور المناسب بالتخصص والتقييمات وسعر الكشف.'],
-              ['٢', 'احجز أونلاين', 'اختار المعاد المناسب — التأكيد بيوصلك واتساب فوراً.'],
-              ['٣', 'تابع دورك', 'شاشة الطابور الحي بتوريك رقمك وكم واحد قدامك.'],
-              ['٤', 'استلم ملفك', 'الروشتة والتحاليل في حسابك — وتقييمك بيساعد غيرك.'],
+              ['1', 'ابحث واختار', 'اختار الدكتور المناسب بالتخصص والتقييمات وسعر الكشف.'],
+              ['2', 'احجز أونلاين', 'اختار المعاد المناسب — التأكيد بيوصلك واتساب فوراً.'],
+              ['3', 'تابع دورك', 'شاشة الطابور الحي بتوريك رقمك وكم واحد قدامك.'],
+              ['4', 'استلم ملفك', 'الروشتة والتحاليل في حسابك — وتقييمك بيساعد غيرك.'],
             ].map(([n, t, d]) => (
               <div key={n} className="relative text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-lg font-extrabold text-white shadow-md">{n}</div>

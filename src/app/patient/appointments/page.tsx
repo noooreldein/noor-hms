@@ -1,23 +1,29 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDateTime } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
 
 export default function MyAppointmentsPage() {
   const [rows, setRows] = useState<any[]>([]);
+  const [queue, setQueue] = useState<any>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [reschedule, setReschedule] = useState<any>(null);
+  const [newSlot, setNewSlot] = useState<string | null>(null);
   const [rateDoc, setRateDoc] = useState<any>(null);
   const [stars, setStars] = useState(5);
   const [comment, setComment] = useState('');
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/patient/appointments').then(setRows).catch(e => toast(e.message, 'err'));
+    api('/api/patient/appointments').then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
+    api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
   }, [toast]);
   useEffect(load, [load]);
 
@@ -26,7 +32,16 @@ export default function MyAppointmentsPage() {
     catch (e: any) { toast(e.message, 'err'); setCancelId(null); }
   };
 
+  const confirmReschedule = async () => {
+    if (!newSlot) { toast('اختر موعداً متاحاً', 'err'); return; }
+    try {
+      await api(`/api/patient/appointments/${reschedule.id}`, { method: 'PATCH', body: { date: newSlot } });
+      toast('تم تأجيل الموعد ✓'); setReschedule(null); setNewSlot(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
   const submitReview = async () => {
+    if (!rateDoc?.doctorId) { toast('تعذر تحديد الطبيب — أعد تحميل الصفحة', 'err'); return; }
     try {
       await api('/api/patient/reviews', { method: 'POST', body: { doctorId: rateDoc.doctorId, stars, comment } });
       toast('شكراً لتقييمك ⭐'); setRateDoc(null);
@@ -36,19 +51,52 @@ export default function MyAppointmentsPage() {
   return (
     <>
       <h1 className="mb-6 text-xl font-extrabold">مواعيدي</h1>
+
+      {/* live queue — a position only appears after the clinic marks the arrival */}
+      {queue?.active && (
+        <div className="card mb-5 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-slate-500">زيارتك القادمة</div>
+              <div className="text-sm font-bold">
+                {doctorName(queue.appointment.doctor)} · {queue.appointment.dateLabel}
+              </div>
+              <div className="text-xs text-slate-500">{queue.appointment.clinic}</div>
+            </div>
+            {queue.checkedIn ? (
+              <div className="text-center">
+                <div className="text-2xl font-extrabold text-emerald-700 tabular-nums">
+                  {queue.myTurn ? 'دورك الآن' : `${queue.position}`}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {queue.myTurn ? 'تفضل بالدخول 🩺' : `متقدمك ${queue.ahead} · انتظار ~${queue.estimatedWaitMin} د`}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+                لم يتم تسجيل حضورك بعد — سجّل في الاستقبال ليظهر دورك
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="card card-body p-0">
         <Table cols={['الموعد', 'الطبيب', 'العيادة', 'الحالة', '']} rows={rows}
           render={a => {
             const s = statusBadge(a.status);
             return [
-              <td key="d" className="td font-mono text-xs">{fmtDateTime(a.date)}</td>,
-              <td key="dr" className="td font-semibold">د. {a.doctor}
+              <td key="d" className="td font-mono text-xs">{a.dateLabel ?? fmtDateTime(a.date)}</td>,
+              <td key="dr" className="td font-semibold">{doctorName(a.doctor)}
                 <div className="text-[11px] font-normal text-slate-500">{a.specialty}</div></td>,
               <td key="c" className="td text-slate-500">{a.clinic}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
               <td key="a" className="td whitespace-nowrap">
-                {a.status === 'SCHEDULED' && <Button size="sm" variant="danger" onClick={() => setCancelId(a.id)}>إلغاء</Button>}
-                {a.status === 'COMPLETED' && (
+                {a.status === 'SCHEDULED' && <>
+                  <Button size="sm" variant="outline" onClick={() => { setNewSlot(null); setReschedule(a); }}>تأجيل</Button>
+                  {' '}<Button size="sm" variant="danger" onClick={() => setCancelId(a.id)}>إلغاء</Button>
+                </>}
+                {a.status === 'COMPLETED' && a.doctorId && (
                   <Button size="sm" variant="outline" onClick={() => { setStars(5); setComment(''); setRateDoc({ doctorId: a.doctorId, doctor: a.doctor }); }}>
                     قيّم الدكتور ⭐
                   </Button>
@@ -57,17 +105,32 @@ export default function MyAppointmentsPage() {
             ];
           }} />
       </div>
+
       {cancelId && (
         <Modal title="إلغاء الموعد" onClose={() => setCancelId(null)} width={400}>
-          <p className="text-sm text-slate-600">سيتم إلغاء موعدك. متأكد؟</p>
+          <p className="text-sm text-slate-600">سيتم إلغاء موعدك ويتحرر الموعد لغيره. متأكد؟</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setCancelId(null)}>رجوع</Button>
             <Button variant="danger" onClick={cancel}>تأكيد الإلغاء</Button>
           </div>
         </Modal>
       )}
+
+      {reschedule && (
+        <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setNewSlot(null); }} width={480}>
+          <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            {doctorName(reschedule.doctor)} · {reschedule.clinic} — الموعد الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
+          </div>
+          <SlotPicker doctorId={reschedule.doctorId} value={newSlot} onChange={setNewSlot} label="الموعد الجديد" />
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => { setReschedule(null); setNewSlot(null); }}>رجوع</Button>
+            <Button disabled={!newSlot} onClick={confirmReschedule}>تأكيد التأجيل</Button>
+          </div>
+        </Modal>
+      )}
+
       {rateDoc && (
-        <Modal title={`تقييم د. ${rateDoc.doctor}`} onClose={() => setRateDoc(null)} width={420}>
+        <Modal title={`تقييم ${doctorName(rateDoc.doctor)}`} onClose={() => setRateDoc(null)} width={420}>
           <div className="mb-3 text-center">
             {[1, 2, 3, 4, 5].map(i => (
               <button key={i} onClick={() => setStars(i)} className={`text-3xl ${i <= stars ? 'text-amber-400' : 'text-slate-300'}`}>★</button>

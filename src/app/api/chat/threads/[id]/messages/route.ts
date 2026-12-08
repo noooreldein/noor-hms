@@ -2,7 +2,8 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { requirePatient } from '@/lib/patient-auth';
-import { bad, ok } from '@/lib/api';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
+import { ASSISTANT_CHAT_MESSAGE, canPostAsDoctor } from '@/lib/permissions';
 
 /** Resolve the caller's right to this thread and their side. */
 async function resolve(threadId: string) {
@@ -15,7 +16,7 @@ async function resolve(threadId: string) {
 
   if (clinic) {
     if (thread.clinicId !== clinic.clinicId) return { error: bad('غير مصرح', 403) };
-    return { side: 'DOCTOR' as const, thread };
+    return { side: 'DOCTOR' as const, role: clinic.role, thread };
   }
   if (thread.patientUserId !== patient!.userId) return { error: bad('غير مصرح', 403) };
   return { side: 'PATIENT' as const, thread };
@@ -28,11 +29,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const { side, thread } = r as any;
 
   const after = req.nextUrl.searchParams.get('after');
-  const messages = await prisma.chatMessage.findMany({
-    where: { threadId: thread.id, ...(after ? { createdAt: { gt: new Date(after) } } : {}) },
-    orderBy: { createdAt: 'asc' },
-    take: 100,
-  });
+  const page = readPage(req, 100);
+  const where = { threadId: thread.id, ...(after ? { createdAt: { gt: new Date(after) } } : {}) };
+  const [messages, total] = await Promise.all([
+    prisma.chatMessage.findMany({
+      where, orderBy: { createdAt: 'asc' }, skip: page.skip, take: page.take,
+    }),
+    prisma.chatMessage.count({ where }),
+  ]);
 
   // mark the other side's messages as read
   await prisma.chatMessage.updateMany({
@@ -44,13 +48,17 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     data: { readAt: new Date() },
   });
 
-  return ok(messages);
+  return ok(pageEnvelope(messages, total, page));
 }
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const r = await resolve(params.id);
   if (r.error) return r.error;
-  const { side, thread } = r as any;
+  const { side, role, thread } = r as any;
+
+  // A patient conversation is the doctor's voice: assistants may read it but
+  // must not answer in it as the doctor.
+  if (side === 'DOCTOR' && !canPostAsDoctor(role)) return bad(ASSISTANT_CHAT_MESSAGE, 403);
 
   const { body } = await req.json().catch(() => ({ body: null }));
   if (!body || typeof body !== 'string' || !body.trim()) return bad('اكتب رسالة');

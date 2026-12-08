@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
 
   const res = await sendWhatsApp(
     session.clinicId!, toE164(phone), 'PAIRING',
-    `كود اقتران واتساب لنظام Noor HMS: ${code}\n(صالح لمدة ١٠ دقائق — لا تشاركه مع أحد)`,
+    `كود اقتران واتساب لنظام Noor HMS: ${code}\n(صالح لمدة 10 دقائق — لا تشاركه مع أحد)`,
   );
 
   // demo mode: surface the code in the UI so the flow is completable without a gateway

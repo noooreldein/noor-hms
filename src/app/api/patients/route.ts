@@ -1,21 +1,41 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok, clinicOf } from '@/lib/api';
-import { required } from '@/lib/validation';
+import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
+import { NOT_DELETED } from '@/lib/soft-delete';
+import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
+import { buildPatientWrite, patientSearchConditions } from '@/lib/patient-search';
 
+/**
+ * Patient list and search.
+ *
+ * The search box compares against the folded columns (nameNorm, phoneNorm) and
+ * the normalized national ID, so أ/ا، ة/ه، ى/ي, tashkeel, extra spaces,
+ * Arabic-Indic digits and phone separators all find the same patient. The
+ * indexes behind those columns are created in the stage-3 migration.
+ */
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
-  const q = req.nextUrl.searchParams.get('q')?.trim();
-  const patients = await prisma.patient.findMany({
-    where: {
-      clinicId: session.clinicId!,
-      ...(q ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }] } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-  return ok(patients);
+  const q = req.nextUrl.searchParams.get('q')?.trim() ?? '';
+  const deleted = req.nextUrl.searchParams.get('deleted') === '1';
+  const conditions = patientSearchConditions(q);
+
+  const page = readPage(req);
+  const where = {
+    clinicId: session.clinicId!,
+    ...(deleted ? { deletedAt: { not: null } } : NOT_DELETED),
+    ...(conditions.length ? { OR: conditions } : {}),
+  };
+  const [patients, total] = await Promise.all([
+    prisma.patient.findMany({
+      where,
+      orderBy: deleted ? { deletedAt: 'desc' } : { createdAt: 'desc' },
+      skip: page.skip, take: page.take,
+    }),
+    prisma.patient.count({ where }),
+  ]);
+  return ok(pageEnvelope(patients, total, page));
 }
 
 export async function POST(req: NextRequest) {
@@ -23,18 +43,40 @@ export async function POST(req: NextRequest) {
   if (error) return error;
   const cid = session.clinicId!;
   const body = await req.json().catch(() => null);
-  if (!body || !required(body.name)) return bad('اسم المريض مطلوب');
+  if (!body) return bad('بيانات المريض مطلوبة');
 
-  const clinic = await clinicOf(cid);
+  const write = buildPatientWrite(body);
+  if (!write.ok) return bad(write.error);
+
+  const nationalId = write.data.nationalId as string | null | undefined;
+  if (nationalId) {
+    const clash = await prisma.patient.findFirst({
+      where: { clinicId: cid, nationalId, ...NOT_DELETED },
+      select: { id: true, name: true },
+    });
+    if (clash) return bad(`الرقم القومي مسجل بالفعل للمريض: ${clash.name}`);
+  }
 
   const patient = await prisma.patient.create({
-    data: {
-      clinicId: cid,
-      name: body.name, phone: body.phone ?? '',
-      email: body.email || null, gender: body.gender || null,
-      birthDate: body.birthDate ? new Date(body.birthDate) : null,
-      address: body.address || null, notes: body.notes || null,
-    },
+    data: { ...(write.data as Record<string, unknown>), clinicId: cid } as never,
   });
-  return ok(patient);
+
+  await recordAudit({
+    clinicId: cid,
+    actor: userActor(session),
+    action: 'CREATE',
+    entity: 'Patient',
+    entityId: patient.id,
+    patientId: patient.id,
+    after: {
+      ...pickAuditFields('Patient', patient as unknown as Record<string, unknown>),
+      // the number itself is patient data; the flag is what an auditor needs
+      ...(write.checksumOk === undefined ? {} : { nationalIdChecksumOk: write.checksumOk }),
+    },
+    ...requestMeta(req),
+  });
+
+  // the patient row plus what the caller should know about it; existing
+  // consumers read the row fields straight off the response
+  return ok({ ...patient, warnings: write.warnings });
 }

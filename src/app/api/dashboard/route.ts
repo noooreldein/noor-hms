@@ -3,31 +3,41 @@ import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { startOfDay, endOfDay } from '@/lib/dates';
 
+/** First instant of the current month, in server time (the clinic's own clock
+ *  for a single-deployment install; the reports screen does the zoned version). */
+function startOfMonth(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
 /** Overview endpoint — everything scoped to the caller's clinic. */
 export async function GET() {
   const { session, error } = await requireSession();
   if (error) return error;
   const cid = session.clinicId!;
 
-  const [patients, todayAppts, invoices, meds, upcoming] = await Promise.all([
-    prisma.patient.count({ where: { clinicId: cid } }),
+  const [patients, todayAppts, invoices, meds, upcoming, monthPayments] = await Promise.all([
+    prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
     prisma.appointment.findMany({
-      where: { clinicId: cid, date: { gte: startOfDay(), lte: endOfDay() } },
+      where: { clinicId: cid, deletedAt: null, date: { gte: startOfDay(), lte: endOfDay() } },
       include: { patient: true, doctor: true }, orderBy: { date: 'asc' },
     }),
-    prisma.invoice.findMany({ where: { clinicId: cid } }),
+    prisma.invoice.findMany({ where: { clinicId: cid, deletedAt: null } }),
     prisma.medicine.findMany({ where: { clinicId: cid } }),
     prisma.appointment.findMany({
-      where: { clinicId: cid, status: 'SCHEDULED', date: { gte: new Date() } },
+      where: { clinicId: cid, status: 'SCHEDULED', deletedAt: null, date: { gte: new Date() } },
       include: { patient: true, doctor: true }, orderBy: { date: 'asc' }, take: 5,
+    }),
+    // revenue is what was collected, not what was invoiced
+    prisma.payment.findMany({
+      where: { clinicId: cid, voidedAt: null, receivedAt: { gte: startOfMonth() } },
+      select: { amountMinor: true },
     }),
   ]);
 
-  const now = new Date();
-  const revenueMonth = invoices
-    .filter(i => i.issuedAt.getMonth() === now.getMonth() && i.issuedAt.getFullYear() === now.getFullYear())
-    .reduce((s, i) => s + i.total, 0);
-  const unpaid = invoices.filter(i => i.status === 'UNPAID').length;
+  const revenueMonthMinor = monthPayments.reduce((s, p) => s + p.amountMinor, 0);
+  const unpaid = invoices.filter(i => i.totalMinor > i.paidMinor).length;
+  const outstandingMinor = invoices.reduce((s, i) => s + Math.max(0, i.totalMinor - i.paidMinor), 0);
   const lowStock = meds.filter(m => m.stock <= m.minStock);
 
   // live queue per doctor — waiting counts from today's scheduled appointments
@@ -47,7 +57,10 @@ export async function GET() {
     queue: [...waitingByDoctor.values()].map(q => ({
       doctor: q.name, waiting: q.waiting, next: q.next, nextAt: q.nextAt,
     })),
-    kpis: { patients, todayAppointments: todayAppts.length, revenueMonth, unpaid },
+    kpis: {
+      patients, todayAppointments: todayAppts.length,
+      revenueMonthMinor, unpaid, outstandingMinor,
+    },
     today: todayAppts.map(a => ({
       id: a.id, date: a.date, status: a.status,
       patient: a.patient.name, doctor: a.doctor.name,

@@ -1,34 +1,83 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
-import { bad, ok } from '@/lib/api';
+import { bad, minorFromBody, ok, pageEnvelope, readPage } from '@/lib/api';
 import { required } from '@/lib/validation';
+import { EXPIRY_WARN_DAYS, applyStock, expiryState } from '@/lib/pharmacy';
 
+/** The shelf: what is on it, how much, and what is about to expire. */
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
-  const q = req.nextUrl.searchParams.get('q')?.trim();
-  const medicines = await prisma.medicine.findMany({
-    where: {
-      clinicId: session.clinicId!,
-      ...(q ? { OR: [{ name: { contains: q } }, { category: { contains: q } }] } : {}),
-    },
-    orderBy: { name: 'asc' },
-  });
-  return ok(medicines);
+  const cid = session.clinicId!;
+  const url = new URL(req.url);
+  const q = url.searchParams.get('q')?.trim();
+  const filter = url.searchParams.get('filter');
+  const p = readPage(req, 200);
+
+  const now = new Date();
+  const warnEnd = new Date(now.getTime() + EXPIRY_WARN_DAYS * 86_400_000);
+  const where = {
+    clinicId: cid,
+    ...(q ? { OR: [{ name: { contains: q } }, { category: { contains: q } }] } : {}),
+    ...(filter === 'expired' ? { expiryDate: { lt: now } } : {}),
+    ...(filter === 'expiring' ? { expiryDate: { gte: now, lte: warnEnd } } : {}),
+  };
+
+  const [total, medicines] = await Promise.all([
+    prisma.medicine.count({ where }),
+    prisma.medicine.findMany({ where, orderBy: { name: 'asc' }, skip: p.skip, take: p.take }),
+  ]);
+
+  // "low" is a comparison between two columns, which Prisma cannot express in
+  // the where clause; it is a small table, so the shelf is filtered here.
+  const rows = filter === 'low' ? medicines.filter(m => m.stock <= m.minStock) : medicines;
+
+  return ok(pageEnvelope(rows.map(m => ({
+    ...m,
+    expiryState: expiryState(m.expiryDate, now),
+    low: m.stock <= m.minStock,
+  })), filter === 'low' ? rows.length : total, p));
 }
 
+/** Add a medicine to the shelf, with an opening count if there is one. */
 export async function POST(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
+  const cid = session.clinicId!;
   const body = await req.json().catch(() => null);
   if (!body || !required(body.name)) return bad('اسم الدواء مطلوب');
-  const medicine = await prisma.medicine.create({
-    data: {
-      clinicId: session.clinicId!, name: body.name, category: body.category || 'عام',
-      price: Number(body.price) || 0, stock: Number(body.stock) || 0,
-      minStock: Number(body.minStock) || 5,
-    },
+  const price = minorFromBody(body, 'priceMinor', 'price');
+  if (!price.ok) return bad(price.error);
+
+  const opening = Number(body.stock) || 0;
+  if (!Number.isInteger(opening) || opening < 0) return bad('الكمية الافتتاحية لازم تكون رقم صحيح غير سالب');
+
+  const medicine = await prisma.$transaction(async tx => {
+    const created = await tx.medicine.create({
+      data: {
+        clinicId: cid,
+        name: String(body.name).trim(),
+        category: body.category || 'عام',
+        priceMinor: price.minor,
+        stock: 0,
+        minStock: Number(body.minStock) || 5,
+        expiryDate: body.expiryDate ? new Date(body.expiryDate) : null,
+      },
+    });
+    if (opening > 0) {
+      await applyStock(tx, {
+        clinicId: cid,
+        medicineId: created.id,
+        delta: opening,
+        reason: 'ADJUSTMENT',
+        note: 'رصيد افتتاحي عند إضافة الدواء',
+        userId: session.userId,
+      });
+    }
+    return created;
   });
-  return ok(medicine);
+
+  const fresh = await prisma.medicine.findUnique({ where: { id: medicine.id } });
+  return ok(fresh);
 }

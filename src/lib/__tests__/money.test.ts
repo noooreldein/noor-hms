@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { fmtEGP, invoiceNumber, total } from '../money';
+import { fmtEGP, invoiceNumber, readAmount } from '../money';
 
 describe('money', () => {
-  it('formats EGP', () => {
-    expect(fmtEGP(1500)).toContain('1,500');
-    expect(fmtEGP(1500)).toContain('ج.م');
+  it('formats piastres as pounds with two decimals and Western digits', () => {
+    expect(fmtEGP(150000)).toBe('1,500.00 ج.م');
+    expect(fmtEGP(5)).toBe('0.05 ج.م');
+    expect(fmtEGP(123456789)).toBe('1,234,567.89 ج.م');
+    // never Arabic-Indic digits, even though the UI is Arabic
+    expect(fmtEGP(150000)).not.toMatch(/[٠-٩]/);
   });
-  it('computes line totals', () => {
-    expect(total([{ qty: 2, price: 30 }, { qty: 1, price: 40 }])).toBe(100);
+
+  it('reads an amount a person typed, including Arabic-Indic digits', () => {
+    expect(readAmount('1200')).toEqual({ ok: true, minor: 120000 });
+    expect(readAmount('١٢٠٠٫٥')).toEqual({ ok: true, minor: 120050 });
+    expect(readAmount('abc').ok).toBe(false);
   });
+
   it('generates sequential invoice numbers', () => {
-    expect(invoiceNumber(7)).toMatch(/^INV-\d{6}-0007$/);
+    expect(invoiceNumber(2026, 7)).toMatch(/^INV-\d{4}-0007$/);
   });
 });

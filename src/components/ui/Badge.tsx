@@ -19,5 +19,6 @@ export const statusBadge = (s: string): { tone: keyof typeof tones; label: strin
   CANCELLED: { tone: 'red', label: 'ملغي' },
   NO_SHOW: { tone: 'amber', label: 'لم يحضر' },
   PAID: { tone: 'green', label: 'مدفوعة' },
+  PARTIAL: { tone: 'amber', label: 'مدفوعة جزئياً' },
   UNPAID: { tone: 'red', label: 'غير مدفوعة' },
 }[s] ?? { tone: 'gray', label: s });

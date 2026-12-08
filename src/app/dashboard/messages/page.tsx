@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { ChatWindow, ThreadList } from '@/components/chat/Chat';
 
 export default function ClinicMessagesPage() {
@@ -8,7 +8,7 @@ export default function ClinicMessagesPage() {
   const [active, setActive] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    api('/api/chat/threads').then(setThreads).catch(() => {});
+    api('/api/chat/threads').then(r => setThreads(listOf(r))).catch(() => {});
   }, []);
   useEffect(() => {
     load();

@@ -1,22 +1,28 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
+import { WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 import { useToast } from '@/components/ui/Toast';
 import { fmtEGP } from '@/lib/money';
+import { DateField } from '@/components/ui/DateField';
 
-const empty = { name: '', specialty: '', phone: '', fee: 0 };
+const empty = { name: '', specialty: '', phone: '', fee: 0, slotMinutes: 20 };
 
 export default function DoctorsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
+  const [hoursFor, setHoursFor] = useState<any>(null);
+  const [ranges, setRanges] = useState<HourRange[]>([]);
+  const [timeOff, setTimeOff] = useState<any[]>([]);
+  const [offForm, setOffForm] = useState<any>({ date: '', from: '', to: '', reason: '' });
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/doctors').then(setRows).catch(e => toast(e.message, 'err'));
+    api('/api/doctors').then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
   }, [toast]);
   useEffect(load, [load]);
 
@@ -28,15 +34,57 @@ export default function DoctorsPage() {
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
+  const openHours = async (doctor: any) => {
+    setHoursFor(doctor);
+    setOffForm({ date: '', from: '', to: '', reason: '' });
+    try {
+      const [h, t] = await Promise.all([
+        api<any>(`/api/doctors/${doctor.id}/hours`),
+        api<any[]>(`/api/doctors/${doctor.id}/time-off`),
+      ]);
+      setRanges(h.hours.map((x: any) => ({ weekday: x.weekday, startMinute: x.startMinute, endMinute: x.endMinute })));
+      setTimeOff(t);
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const saveHours = async () => {
+    try {
+      await api(`/api/doctors/${hoursFor.id}/hours`, { method: 'PUT', body: { ranges } });
+      toast('تم حفظ مواعيد العمل ✓');
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const addTimeOff = async () => {
+    try {
+      const wholeDay = !offForm.from || !offForm.to;
+      const body = wholeDay
+        ? { date: offForm.date, reason: offForm.reason }
+        : { date: offForm.date, startMinute: toMin(offForm.from), endMinute: toMin(offForm.to), reason: offForm.reason };
+      await api(`/api/doctors/${hoursFor.id}/time-off`, { method: 'POST', body });
+      setOffForm({ date: '', from: '', to: '', reason: '' });
+      const t = await api<any[]>(`/api/doctors/${hoursFor.id}/time-off`);
+      setTimeOff(t);
+      toast('تم تسجيل الإجازة ✓');
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const removeTimeOff = async (id: string) => {
+    try {
+      await api(`/api/doctors/${hoursFor.id}/time-off/${id}`, { method: 'DELETE' });
+      setTimeOff(prev => prev.filter(x => x.id !== id));
+      toast('تم حذف الإجازة');
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
   return (
     <>
       <div className="mb-4 flex items-center gap-3">
         <div>
           <h1 className="text-xl font-extrabold">الأطباء</h1>
-          <div className="text-xs text-slate-500">حد الباقة يظهر تلقائياً — طوّر خطتك لإضافة المزيد</div>
+          <div className="text-xs text-slate-500">أطباء العيادة — بدون حد أقصى</div>
         </div>
         <div className="grow" />
-        <Button onClick={() => setForm(empty)}>+ طبيب جديد</Button>
+        <Button onClick={() => setForm({ ...empty })}>+ طبيب جديد</Button>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(d => (
@@ -48,15 +96,20 @@ export default function DoctorsPage() {
               <Badge tone="primary">{d.specialty}</Badge>
             </div>
             <div className="mt-3 font-bold">{d.name}</div>
-            <div className="mt-1 text-xs text-slate-500">كشف: {fmtEGP(d.fee)} {d.phone ? `· ${d.phone}` : ''}</div>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => setForm({ ...d })}>تعديل</Button>
+            <div className="mt-1 text-xs text-slate-500">
+              كشف: {fmtEGP(d.feeMinor)} {d.phone ? `· ${d.phone}` : ''}
+            </div>
+            <div className="mt-1 text-[11px] text-slate-400">مدة الكشف: {d.slotMinutes ?? 20} دقيقة</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setForm({ ...empty, ...d })}>تعديل</Button>
+              <Button size="sm" variant="outline" onClick={() => openHours(d)}>مواعيد العمل</Button>
               <Button size="sm" variant="danger" onClick={() => setDelId(d.id)}>حذف</Button>
             </div>
           </div>
         ))}
         {!rows.length && <div className="card p-10 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-3">لا أطباء بعد — أضف طبيبك الأول</div>}
       </div>
+
       {form && (
         <Modal title={form.id ? 'تعديل طبيب' : 'طبيب جديد'} onClose={() => setForm(null)}>
           <div className="grid grid-cols-2 gap-3">
@@ -65,9 +118,13 @@ export default function DoctorsPage() {
             <div><label className="field-label">التخصص *</label>
               <input className="inp" value={form.specialty} onChange={e => setForm({ ...form, specialty: e.target.value })} /></div>
             <div><label className="field-label">الهاتف</label>
-              <input className="inp" dir="ltr" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+              <input className="inp" dir="ltr" value={form.phone ?? ''} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
             <div><label className="field-label">سعر الكشف</label>
-              <input className="inp" type="number" value={form.fee} onChange={e => setForm({ ...form, fee: Number(e.target.value) })} /></div>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0.00" value={form.fee}
+                onChange={e => setForm({ ...form, fee: e.target.value })} /></div>
+            <div><label className="field-label">مدة الكشف (دقيقة)</label>
+              <input className="inp" type="number" min={5} max={480} value={form.slotMinutes ?? 20}
+                onChange={e => setForm({ ...form, slotMinutes: Number(e.target.value) })} /></div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
@@ -75,6 +132,50 @@ export default function DoctorsPage() {
           </div>
         </Modal>
       )}
+
+      {hoursFor && (
+        <Modal title={`مواعيد عمل ${hoursFor.name}`} onClose={() => setHoursFor(null)} width={620}>
+          <p className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+            اترك الأيام فارغة لاستخدام مواعيد العيادة الافتراضية. يمكن إضافة أكثر من فترة في اليوم (صباحي ومسائي)، والفواصل بين الفترات تُحسب كراحة.
+          </p>
+          <WorkingHoursEditor ranges={ranges} onChange={setRanges} />
+          <div className="mt-3 flex justify-end">
+            <Button size="sm" onClick={saveHours}>حفظ المواعيد</Button>
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <div className="mb-2 text-sm font-bold">أيام الإجازة والإغلاق</div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><label className="field-label">التاريخ</label>
+                <DateField value={offForm.date} onChange={iso => setOffForm({ ...offForm, date: iso })} /></div>
+              <div><label className="field-label">السبب (اختياري)</label>
+                <input className="inp" value={offForm.reason} onChange={e => setOffForm({ ...offForm, reason: e.target.value })} /></div>
+              <div><label className="field-label">من (اتركه فارغاً ليوم كامل)</label>
+                <input className="inp" type="time" value={offForm.from} onChange={e => setOffForm({ ...offForm, from: e.target.value })} /></div>
+              <div><label className="field-label">إلى</label>
+                <input className="inp" type="time" value={offForm.to} onChange={e => setOffForm({ ...offForm, to: e.target.value })} /></div>
+            </div>
+            <div className="mt-2 flex justify-end">
+              <Button size="sm" variant="outline" disabled={!offForm.date} onClick={addTimeOff}>إضافة إجازة</Button>
+            </div>
+            <div className="mt-2">
+              {!timeOff.length && <div className="text-[11px] text-slate-400">لا إجازات مسجلة</div>}
+              {timeOff.map((t: any) => (
+                <div key={t.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
+                  <span className="font-mono">{String(t.date).slice(0, 10)}
+                    <span className="ms-2 text-slate-500">
+                      {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} — ${fromMin(t.endMinute)}`}
+                    </span>
+                    {t.reason && <span className="ms-2 text-slate-400">{t.reason}</span>}
+                  </span>
+                  <button className="text-slate-400 hover:text-red-600" onClick={() => removeTimeOff(t.id)}>✕</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {delId && (
         <Modal title="حذف الطبيب" onClose={() => setDelId(null)} width={400}>
           <p className="text-sm text-slate-600">سيتم حذف الطبيب ومواعيده. هل أنت متأكد؟</p>
@@ -89,4 +190,15 @@ export default function DoctorsPage() {
       )}
     </>
   );
+}
+
+/** "09:30" → 570 */
+function toMin(label: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(label.trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** 570 → "09:30" */
+function fromMin(minute: number): string {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }

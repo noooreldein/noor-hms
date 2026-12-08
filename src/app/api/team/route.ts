@@ -17,6 +17,20 @@ export async function POST(req: NextRequest) {
   if (body.role !== 'DOCTOR' && body.role !== 'ASSISTANT') return bad('الدور غير صالح');
 
   const exists = await prisma.user.findUnique({ where: { email: body.email } });
+  if (exists?.deletedAt && exists.clinicId === session.clinicId) {
+    // re-adding a member who was removed earlier: revive the row, new password,
+    // and bump the session version so old tokens stay dead
+    const revived = await prisma.user.update({
+      where: { id: exists.id },
+      data: {
+        name: body.name, role: body.role,
+        passwordHash: await hashPassword(body.password),
+        deletedAt: null, sessionVersion: { increment: 1 },
+      },
+      select: { id: true, name: true, email: true, role: true },
+    });
+    return ok(revived);
+  }
   if (exists) return bad('هذا البريد مستخدم بالفعل');
 
   const user = await prisma.user.create({

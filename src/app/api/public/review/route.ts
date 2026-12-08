@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   }
 
   const appointment = await prisma.appointment.findUnique({
-    where: { reviewToken: body.token },
+    where: { reviewToken: body.token, deletedAt: null },
     include: { doctor: true, patient: true },
   });
   if (!appointment) return bad('رابط التقييم غير صالح أو مستخدم من قبل', 404);

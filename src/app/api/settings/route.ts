@@ -8,7 +8,12 @@ export async function GET() {
   if (error) return error;
   const clinic = await prisma.clinic.findUnique({
     where: { id: session.clinicId! },
-    include: { users: { select: { id: true, name: true, email: true, role: true, createdAt: true } } },
+    include: {
+      users: {
+        where: { deletedAt: null },
+        select: { id: true, name: true, email: true, role: true, createdAt: true },
+      },
+    },
   });
   if (!clinic) return bad('العيادة غير موجودة', 404);
   return ok({

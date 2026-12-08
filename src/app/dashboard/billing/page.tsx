@@ -1,131 +1,256 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Table } from '@/components/ui/Table';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { StatCard } from '@/components/ui/StatCard';
+import { SearchBox } from '@/components/ui/SearchBox';
+import { DateField } from '@/components/ui/DateField';
 import { useToast } from '@/components/ui/Toast';
-import { fmtEGP, total } from '@/lib/money';
+import { fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
+import { doctorName } from '@/lib/format';
+
+const METHOD_LABEL: Record<string, string> = {
+  CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
+};
+const METHODS = Object.keys(METHOD_LABEL);
+
+interface DraftLine { description: string; qty: string; price: string }
+
+/** Everything on this screen is piastres; the fields hold what was typed. */
+const emptyDraft = () => ({
+  patientId: '', doctorId: '', dueAt: '',
+  taxPercent: '', discount: '', discountPercent: '',
+  lines: [{ description: 'كشف طبي', qty: '1', price: '' }] as DraftLine[],
+});
+
+const qtyOf = (line: DraftLine) => {
+  const n = Number(String(line.qty).replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+/** Parse the typed price once, so the live total is the total that will be saved. */
+function draftTotals(draft: { lines: DraftLine[]; taxPercent: string; discount: string; discountPercent: string }) {
+  const parsed = draft.lines.map(l => readAmount(l.price));
+  const lines = draft.lines.map((l, i) => ({
+    unitMinor: parsed[i].ok ? parsed[i].minor : 0,
+    qty: qtyOf(l),
+  }));
+  const taxBp = Math.round((Number(draft.taxPercent.replace(/[^\d.]/g, '')) || 0) * 100);
+  const discountBp = Math.round((Number(draft.discountPercent.replace(/[^\d.]/g, '')) || 0) * 100);
+  const fixed = draft.discount ? readAmount(draft.discount) : { ok: true as const, minor: 0 };
+  const rules = {
+    taxBp,
+    ...(fixed.ok && fixed.minor > 0 ? { discountMinor: fixed.minor } : {}),
+    ...(!(fixed.ok && fixed.minor > 0) && discountBp > 0 ? { discountBp } : {}),
+  };
+  return { totals: invoiceTotals(lines, rules), parsed, rules };
+}
 
 export default function BillingPage() {
   const [rows, setRows] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>({ invoicedMinor: 0, paidMinor: 0, outstandingMinor: 0 });
+  const [total, setTotal] = useState(0);
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
   const [patients, setPatients] = useState<any[]>([]);
-  const [form, setForm] = useState<any>(null);
-  const [view, setView] = useState<any>(null);
+  const [doctors, setDoctors] = useState<any[]>([]);
+  const [draft, setDraft] = useState<any>(null);
+  const [payFor, setPayFor] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api('/api/invoices').then(setRows).catch(e => toast(e.message, 'err'));
-  }, [toast]);
-  useEffect(load, [load]);
-  useEffect(() => { api('/api/patients').then(setPatients).catch(() => {}); }, []);
+    const params = new URLSearchParams({ pageSize: '100' });
+    if (q) params.set('q', q);
+    if (status) params.set('status', status);
+    api<any>(`/api/invoices?${params}`)
+      .then(res => { setRows(res.items ?? []); setTotal(res.total ?? 0); setSummary(res.summary ?? {}); })
+      .catch(e => toast(e.message, 'err'));
+  }, [q, status, toast]);
 
-  const paidTotal = rows.filter(i => i.status === 'PAID').reduce((s, i) => s + i.total, 0);
-  const dueTotal = rows.filter(i => i.status === 'UNPAID').reduce((s, i) => s + i.total, 0);
+  useEffect(load, [load]);
+  useEffect(() => {
+    api('/api/patients?pageSize=200').then((r: any) => setPatients(r.items ?? r)).catch(() => {});
+    api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {});
+  }, []);
 
   const openForm = () => {
     if (!patients.length) return toast('أضف مريضاً أولاً', 'err');
-    setForm({ patientId: patients[0].id, status: 'PAID', items: [{ desc: 'كشف طبي', qty: 1, price: 0 }] });
+    setDraft({ ...emptyDraft(), patientId: patients[0].id });
   };
 
+  const live = useMemo(() => (draft ? draftTotals(draft) : null), [draft]);
+
   const save = async () => {
+    if (!draft || !live) return;
+    if (!live.totals.totalMinor) return toast('أضف بنداً بسعر صحيح', 'err');
+    const badLine = live.parsed.findIndex(p => !p.ok);
+    if (badLine >= 0) return toast(`البند ${badLine + 1}: ${(live.parsed[badLine] as any).error}`, 'err');
     try {
-      const sum = total(form.items);
-      if (!sum) return toast('أضف أسعاراً صحيحة', 'err');
-      await api('/api/invoices', { method: 'POST', body: form });
-      toast('تم إصدار الفاتورة ✓'); setForm(null); load();
+      await api('/api/invoices', {
+        method: 'POST',
+        body: {
+          patientId: draft.patientId,
+          doctorId: draft.doctorId || null,
+          dueAt: draft.dueAt || null,
+          taxBp: live.rules.taxBp ?? 0,
+          discountBp: (live.rules as any).discountBp ?? 0,
+          discountMinor: (live.rules as any).discountMinor ?? 0,
+          lines: draft.lines.map((l: DraftLine, i: number) => ({
+            description: l.description,
+            qty: qtyOf(l),
+            unitMinor: live.parsed[i].ok ? (live.parsed[i] as any).minor : 0,
+          })),
+        },
+      });
+      toast('تم إصدار الفاتورة ✓');
+      setDraft(null);
+      load();
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
-  const print = (inv: any) => {
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>${inv.number}</title>
-      <style>body{font-family:Tahoma,sans-serif;padding:36px;max-width:680px;margin:0 auto}
-      h1{color:#4f46e5}table{width:100%;border-collapse:collapse;margin-top:16px}
-      th,td{padding:8px 12px;text-align:right;border-bottom:1px solid #ddd;font-size:13px}th{background:#f1f5f9}
-      .tot{display:flex;justify-content:space-between;margin-top:16px;font-size:17px;font-weight:700}</style></head><body>
-      <h1>فاتورة ${inv.number}</h1><p style="color:#777;font-size:13px">المريض: <b>${inv.patient}</b> — ${fmtDate(inv.issuedAt)}</p>
-      <table><thead><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>
-      ${inv.items.map((i: any) => `<tr><td>${i.desc}</td><td>${i.qty}</td><td>${i.price}</td><td>${(i.qty * i.price).toLocaleString()}</td></tr>`).join('')}
-      </tbody></table><div class="tot"><span>الإجمالي</span><span>${inv.total.toLocaleString()} ج.م</span></div>
-      <script>print()<\/script></body></html>`);
-    w.document.close();
-  };
-
-  const setLine = (i: number, patch: any) =>
-    setForm((f: any) => ({ ...f, items: f.items.map((x: any, xi: number) => xi === i ? { ...x, ...patch } : x) }));
+  const setLine = (i: number, patch: Partial<DraftLine>) =>
+    setDraft((d: any) => ({ ...d, lines: d.lines.map((x: DraftLine, xi: number) => xi === i ? { ...x, ...patch } : x) }));
 
   return (
     <>
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
-        <StatCard label="محصل" value={fmtEGP(paidTotal)} tone="text-emerald-600" />
-        <StatCard label="مستحق" value={fmtEGP(dueTotal)} tone={dueTotal ? 'text-red-600' : 'text-slate-900'} />
-        <StatCard label="عدد الفواتير" value={rows.length} />
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="إجمالي الفواتير" value={fmtEGP(summary.invoicedMinor ?? 0)} />
+        <StatCard label="محصل" value={fmtEGP(summary.paidMinor ?? 0)} tone="text-emerald-600" />
+        <StatCard label="مستحق" value={fmtEGP(summary.outstandingMinor ?? 0)}
+          tone={(summary.outstandingMinor ?? 0) ? 'text-red-600' : 'text-slate-900'} />
+        <StatCard label="عدد الفواتير" value={total} />
       </div>
-      <div className="mb-4 flex items-center gap-3">
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-extrabold">الفواتير</h1>
         <div className="grow" />
+        <SearchBox value={q} onChange={setQ} placeholder="بحث باسم المريض..." />
+        <select className="inp max-w-40" value={status} onChange={e => setStatus(e.target.value)}>
+          <option value="">كل الحالات</option>
+          <option value="UNPAID">غير مدفوعة</option>
+          <option value="PARTIAL">مدفوعة جزئياً</option>
+          <option value="PAID">مدفوعة</option>
+        </select>
         <Button onClick={openForm}>+ فاتورة جديدة</Button>
       </div>
+
       <div className="card card-body p-0">
-        <Table cols={['الرقم', 'المريض', 'التاريخ', 'الإجمالي', 'الحالة', '']} rows={rows}
+        <Table cols={['الرقم', 'المريض', 'الطبيب', 'التاريخ', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
           render={inv => {
             const s = statusBadge(inv.status);
             return [
-              <td key="n" className="td font-mono text-xs">{inv.number}</td>,
+              <td key="n" className="td whitespace-nowrap font-mono text-xs">{inv.number}</td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
-              <td key="d" className="td text-xs text-slate-500">{fmtDate(inv.issuedAt)}</td>,
-              <td key="t" className="td font-mono font-bold">{fmtEGP(inv.total)}</td>,
-              <td key="s" className="td">
-                <button onClick={async () => {
-                  try { await api(`/api/invoices/${inv.id}`, { method: 'PATCH', body: { status: inv.status === 'PAID' ? 'UNPAID' : 'PAID' } }); load(); }
-                  catch (e: any) { toast(e.message, 'err'); }
-                }}><Badge tone={s.tone}>{s.label}</Badge></button>
-              </td>,
+              <td key="dr" className="td text-xs text-slate-500">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
+              <td key="d" className="td whitespace-nowrap font-mono text-xs text-slate-500">{fmtDate(inv.issuedAt)}</td>,
+              <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(inv.totalMinor)}</td>,
+              <td key="pd" className="td whitespace-nowrap font-mono text-xs text-emerald-700">{fmtEGP(inv.paidMinor)}</td>,
+              <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
+              <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
               <td key="a" className="td whitespace-nowrap">
-                <Button size="sm" variant="outline" onClick={() => print(inv)}>طباعة</Button>
-                {' '}<Button size="sm" variant="danger" onClick={() => setDelId(inv.id)}>حذف</Button>
+                {inv.balanceMinor > 0 && (
+                  <Button size="sm" onClick={() => setPayFor(inv)}>تحصيل</Button>
+                )}{' '}
+                <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
+                <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
+                  className="btn-outline btn-sm inline-block">طباعة</a>{' '}
+                <Button size="sm" variant="danger" onClick={() => setDelId(inv.id)}>حذف</Button>
               </td>,
             ];
           }} />
       </div>
 
-      {form && (
-        <Modal title="فاتورة جديدة" onClose={() => setForm(null)} width={620}>
-          <label className="field-label">المريض</label>
-          <select className="inp" value={form.patientId} onChange={e => setForm({ ...form, patientId: e.target.value })}>
-            {patients.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          <label className="field-label mt-2">البنود</label>
-          {form.items.map((it: any, i: number) => (
-            <div key={i} className="mb-2 grid grid-cols-6 gap-2">
-              <input className="inp col-span-3" placeholder="البند" value={it.desc} onChange={e => setLine(i, { desc: e.target.value })} />
-              <input className="inp" type="number" min="1" placeholder="كمية" value={it.qty} onChange={e => setLine(i, { qty: Number(e.target.value) })} />
-              <input className="inp col-span-1" type="number" placeholder="سعر" value={it.price} onChange={e => setLine(i, { price: Number(e.target.value) })} />
-              <button className="btn-danger btn-sm" onClick={() => setForm({ ...form, items: form.items.filter((_: any, xi: number) => xi !== i) })}>✕</button>
+      {draft && live && (
+        <Modal title="فاتورة جديدة" onClose={() => setDraft(null)} width={720}>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="field-label">المريض</label>
+              <select className="inp" value={draft.patientId} onChange={e => setDraft({ ...draft, patientId: e.target.value })}>
+                {patients.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="field-label">الطبيب (اختياري — لتقارير الأطباء)</label>
+              <select className="inp" value={draft.doctorId} onChange={e => setDraft({ ...draft, doctorId: e.target.value })}>
+                <option value="">بدون طبيب</option>
+                {doctors.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <label className="field-label mt-3">البنود</label>
+          {draft.lines.map((it: DraftLine, i: number) => (
+            <div key={i} className="mb-2 grid grid-cols-12 gap-2">
+              <input className="inp col-span-5" placeholder="البند" value={it.description}
+                onChange={e => setLine(i, { description: e.target.value })} />
+              <input className="inp col-span-2" dir="ltr" inputMode="decimal" placeholder="الكمية" value={it.qty}
+                onChange={e => setLine(i, { qty: e.target.value })} />
+              <input className="inp col-span-3" dir="ltr" inputMode="decimal" placeholder="السعر (ج.م)" value={it.price}
+                onChange={e => setLine(i, { price: e.target.value })} />
+              <div className="col-span-1 flex items-center justify-end font-mono text-xs text-slate-500">
+                {fmtEGP((live.parsed[i].ok ? (live.parsed[i] as any).minor : 0) * qtyOf(it))}
+              </div>
+              <button className="btn-danger btn-sm col-span-1"
+                onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_: DraftLine, xi: number) => xi !== i) })}>✕</button>
             </div>
           ))}
-          <Button size="sm" variant="outline" onClick={() => setForm({ ...form, items: [...form.items, { desc: '', qty: 1, price: 0 }] })}>+ بند</Button>
-          <div className="mt-3 flex items-center justify-between rounded-lg bg-brand-50 px-4 py-3 font-bold">
-            <span>الإجمالي</span><span className="font-mono">{fmtEGP(total(form.items))}</span>
+          <Button size="sm" variant="outline"
+            onClick={() => setDraft({ ...draft, lines: [...draft.lines, { description: '', qty: '1', price: '' }] })}>+ بند</Button>
+
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label className="field-label">ضريبة %</label>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0" value={draft.taxPercent}
+                onChange={e => setDraft({ ...draft, taxPercent: e.target.value })} />
+            </div>
+            <div>
+              <label className="field-label">خصم (ج.م)</label>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0" value={draft.discount}
+                onChange={e => setDraft({ ...draft, discount: e.target.value, discountPercent: '' })} />
+            </div>
+            <div>
+              <label className="field-label">أو خصم %</label>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0" value={draft.discountPercent}
+                onChange={e => setDraft({ ...draft, discountPercent: e.target.value, discount: '' })} />
+            </div>
+            <div>
+              <label className="field-label">تاريخ الاستحقاق</label>
+              <DateField value={draft.dueAt} onChange={iso => setDraft({ ...draft, dueAt: iso })} />
+            </div>
           </div>
+
+          <div className="mt-3 space-y-1 rounded-lg bg-brand-50 px-4 py-3 text-sm">
+            <div className="flex justify-between"><span>الإجمالي قبل الخصم</span>
+              <span className="font-mono">{fmtEGP(live.totals.subtotalMinor)}</span></div>
+            {live.totals.discountMinor > 0 && (
+              <div className="flex justify-between text-red-700"><span>الخصم</span>
+                <span className="font-mono">- {fmtEGP(live.totals.discountMinor)}</span></div>
+            )}
+            {live.totals.taxMinor > 0 && (
+              <div className="flex justify-between"><span>الضريبة ({draft.taxPercent}%)</span>
+                <span className="font-mono">{fmtEGP(live.totals.taxMinor)}</span></div>
+            )}
+            <div className="flex justify-between border-t border-brand-200 pt-1 text-base font-extrabold">
+              <span>الإجمالي</span><span className="font-mono">{fmtEGP(live.totals.totalMinor)}</span></div>
+          </div>
+
           <div className="mt-4 flex justify-end gap-2">
-            <select className="inp max-w-36" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>
-              <option value="PAID">مدفوعة</option><option value="UNPAID">غير مدفوعة</option>
-            </select>
-            <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
+            <Button variant="outline" onClick={() => setDraft(null)}>إلغاء</Button>
             <Button onClick={save}>إصدار</Button>
           </div>
         </Modal>
       )}
+
+      {payFor && <PaymentsModal invoice={payFor} onClose={() => { setPayFor(null); load(); }} />}
+
       {delId && (
         <Modal title="حذف الفاتورة" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">هل أنت متأكد؟</p>
+          <p className="text-sm text-slate-600">الفاتورة هتتشال من القائمة ورقمها مش هيتعاد استخدامه. الفواتير اللي عليها دفعات ما بتتحذفش.</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
             <Button variant="danger" onClick={async () => {
@@ -136,5 +261,137 @@ export default function BillingPage() {
         </Modal>
       )}
     </>
+  );
+}
+
+/**
+ * One invoice's payments: what was collected, and the form to collect the rest.
+ * The amount defaults to the balance, and a cash payment can record what the
+ * patient handed over so the change is on the receipt.
+ */
+function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void }) {
+  const [rows, setRows] = useState<any[]>([]);
+  const [form, setForm] = useState({ amount: '', method: 'CASH', tendered: '', note: '' });
+  const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<any>(null);
+  const { toast } = useToast();
+
+  const load = useCallback(() => {
+    api<any>(`/api/invoices/${invoice.id}/payments`).then(r => setRows(r.items ?? [])).catch(() => {});
+  }, [invoice.id]);
+  useEffect(() => {
+    load();
+    setForm(f => ({ ...f, amount: invoice.balanceMinor ? (invoice.balanceMinor / 100).toFixed(2) : '' }));
+  }, [load, invoice.balanceMinor]);
+
+  const amountMinor = readAmount(form.amount);
+  const tenderedMinor = form.tendered ? readAmount(form.tendered) : { ok: true as const, minor: 0 };
+  const change = amountMinor.ok && tenderedMinor.ok && tenderedMinor.minor > amountMinor.minor
+    ? tenderedMinor.minor - amountMinor.minor : 0;
+
+  const submit = async () => {
+    if (!amountMinor.ok) return toast(amountMinor.error, 'err');
+    setBusy(true);
+    try {
+      const res = await api<any>(`/api/invoices/${invoice.id}/payments`, {
+        method: 'POST',
+        body: {
+          amountMinor: amountMinor.minor,
+          method: form.method,
+          tenderedMinor: form.method === 'CASH' && tenderedMinor.ok ? tenderedMinor.minor : null,
+          note: form.note || null,
+        },
+      });
+      setLast(res.payment);
+      toast(`تم تسجيل ${fmtEGP(amountMinor.minor)} ✓`);
+      setForm(f => ({ ...f, amount: '', tendered: '', note: '' }));
+      load();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Modal title={`دفعات فاتورة ${invoice.number}`} onClose={onClose} width={640}>
+      <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 px-4 py-3 text-sm">
+        <div><div className="text-[11px] text-slate-500">الإجمالي</div>
+          <div className="font-mono font-bold">{fmtEGP(invoice.totalMinor)}</div></div>
+        <div><div className="text-[11px] text-slate-500">المدفوع</div>
+          <div className="font-mono font-bold text-emerald-700">{fmtEGP(invoice.paidMinor)}</div></div>
+        <div><div className="text-[11px] text-slate-500">المتبقي</div>
+          <div className="font-mono font-bold text-red-700">{fmtEGP(invoice.balanceMinor)}</div></div>
+      </div>
+
+      <div className="mt-3">
+        {rows.length ? (
+          <table className="w-full">
+            <thead><tr>
+              <th className="th">الإيصال</th><th className="th">التاريخ</th><th className="th">الطريقة</th>
+              <th className="th">المبلغ</th><th className="th">الباقي</th><th className="th"></th>
+            </tr></thead>
+            <tbody>
+              {rows.map(p => (
+                <tr key={p.id} className={p.voidedAt ? 'opacity-50' : ''}>
+                  <td className="td font-mono text-xs">{p.receiptNumber}</td>
+                  <td className="td font-mono text-xs">{fmtDate(p.receivedAt)}</td>
+                  <td className="td text-xs">{METHOD_LABEL[p.method] ?? p.method}</td>
+                  <td className="td font-mono text-xs">{fmtEGP(p.amountMinor)}</td>
+                  <td className="td font-mono text-xs">{p.changeMinor ? fmtEGP(p.changeMinor) : '—'}</td>
+                  <td className="td whitespace-nowrap">
+                    <a href={`/api/payments/${p.id}/receipt`} target="_blank" rel="noreferrer"
+                      className="text-[11px] font-bold text-brand-600">إيصال</a>
+                    {!p.voidedAt && (
+                      <button className="ms-2 text-[11px] text-red-500" onClick={async () => {
+                        try { await api(`/api/payments/${p.id}`, { method: 'DELETE', body: { reason: 'إلغاء من شاشة الدفعات' } }); load(); toast('تم إلغاء الدفعة'); }
+                        catch (e: any) { toast(e.message, 'err'); }
+                      }}>إلغاء</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <div className="py-4 text-center text-xs text-slate-500">لا دفعات بعد على هذه الفاتورة</div>}
+      </div>
+
+      {invoice.balanceMinor > 0 && (
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div>
+              <label className="field-label">المبلغ (ج.م)</label>
+              <input className="inp" dir="ltr" inputMode="decimal" value={form.amount}
+                onChange={e => setForm({ ...form, amount: e.target.value })} />
+            </div>
+            <div>
+              <label className="field-label">طريقة الدفع</label>
+              <select className="inp" value={form.method} onChange={e => setForm({ ...form, method: e.target.value })}>
+                {METHODS.map(m => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
+              </select>
+            </div>
+            {form.method === 'CASH' && (
+              <div>
+                <label className="field-label">المستلم من المريض</label>
+                <input className="inp" dir="ltr" inputMode="decimal" placeholder="اختياري" value={form.tendered}
+                  onChange={e => setForm({ ...form, tendered: e.target.value })} />
+              </div>
+            )}
+            <div>
+              <label className="field-label">ملاحظة</label>
+              <input className="inp" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
+            </div>
+          </div>
+          {change > 0 && (
+            <div className="mt-2 text-xs font-bold text-emerald-700">الباقي للمريض: {fmtEGP(change)}</div>
+          )}
+          <div className="mt-3 flex items-center justify-between">
+            <div className="text-xs text-slate-500">
+              {last && <>آخر إيصال: <b className="font-mono">{last.receiptNumber}</b>{' '}
+                <a href={`/api/payments/${last.id}/receipt`} target="_blank" rel="noreferrer"
+                  className="font-bold text-brand-600">طباعة</a></>}
+            </div>
+            <Button onClick={submit} disabled={busy}>{busy ? 'جاري التسجيل...' : 'تسجيل الدفعة'}</Button>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }
