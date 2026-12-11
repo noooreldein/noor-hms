@@ -42,7 +42,7 @@ export default function VerifyEmailPage() {
             <Link href="/patient" className="btn-outline mt-5 inline-block w-full">رجوع للبوابة</Link>
           </>
         )}
-        <p className="mt-6 text-[10px] text-slate-400">Noor HMS — نظام إدارة العيادات</p>
+        <p className="mt-6 text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</p>
       </div>
     </main>
   );

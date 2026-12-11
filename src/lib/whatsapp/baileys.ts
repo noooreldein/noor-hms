@@ -178,7 +178,7 @@ export class WhatsAppManager {
     const conn = this.conns.get(clinicId);
     if (conn?.sock) {
       try {
-        await conn.sock.logout('فصل الربط من Noor HMS');
+        await conn.sock.logout('فصل الربط من مدار HMS');
       } catch (e) {
         // the socket may already be gone; the session is what matters
         this.log(`logout failed for ${clinicId}: ${(e as Error)?.message ?? e}`);

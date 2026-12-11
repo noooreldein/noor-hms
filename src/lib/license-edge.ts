@@ -1,0 +1,96 @@
+/**
+ * License helpers that work in the edge runtime.
+ *
+ * A sold copy of Madar HMS always runs behind the Madar gate: the gate verifies
+ * the ECDSA-signed license against the central service and forwards the signed
+ * payload to this app as the `x-madar-license` header on every request. The app
+ * never talks to the license service and never trusts anything the browser
+ * sends, so plan limits cannot be edited from the client.
+ *
+ * When the header is missing (local development, tests, `next dev`) nothing is
+ * enforced — the gate is what makes a copy licensed in the first place.
+ */
+export type PlanLimits = { seats: number | null; branches: number | null; projects: number | null };
+
+export type LicensePlan = {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  price?: number;
+  currency?: string;
+  limits: PlanLimits;
+  features: string[];
+};
+
+export type MadarLicense = {
+  product: string;
+  license_id: string;
+  code: string;
+  plan: LicensePlan;
+  customer: { name: string; company: string | null };
+  starts_on: string;
+  expires_on: string;
+  days_remaining: number;
+  install_id: string;
+};
+
+export const FEATURE_NAMES: Record<string, string> = {
+  records: 'السجلات الطبية',
+  appointments: 'المواعيد',
+  invoices: 'الفواتير',
+  patient_portal: 'بوابة المريض',
+  queue: 'قائمة الانتظار',
+  pharmacy: 'الصيدلية',
+  prescriptions: 'الروشتات',
+  whatsapp: 'رسائل الواتساب',
+  audit: 'سجل التدقيق',
+};
+
+/** Route prefixes that belong to a paid feature (first match wins). */
+export const FEATURE_ROUTES: [string, string][] = [
+  ['/api/queue', 'queue'],
+  ['/dashboard/queue', 'queue'],
+  ['/api/dispenses', 'pharmacy'],
+  ['/api/medicines', 'pharmacy'],
+  ['/api/stock', 'pharmacy'],
+  ['/dashboard/pharmacy', 'pharmacy'],
+  ['/api/prescriptions', 'prescriptions'],
+  ['/dashboard/prescriptions', 'prescriptions'],
+  ['/api/whatsapp', 'whatsapp'],
+  ['/dashboard/whatsapp', 'whatsapp'],
+  ['/api/admin/audit', 'audit'],
+  ['/dashboard/audit', 'audit'],
+];
+
+export function decodeLicense(raw: string | null | undefined): MadarLicense | null {
+  if (!raw) return null;
+  try {
+    const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bin = atob(padded);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as MadarLicense;
+    return parsed?.product === 'madar-hms' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function featureForPath(pathname: string): string | null {
+  for (const [prefix, feature] of FEATURE_ROUTES) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return feature;
+  }
+  return null;
+}
+
+/** The feature this path needs but the current package does not include, if any. */
+export function blockedFeature(lic: MadarLicense | null, pathname: string): string | null {
+  if (!lic) return null;
+  const feature = featureForPath(pathname);
+  if (!feature) return null;
+  return lic.plan.features.includes(feature) ? null : feature;
+}
+
+export function planLabel(lic: MadarLicense | null): string {
+  return lic?.plan?.name_ar || 'الحالية';
+}

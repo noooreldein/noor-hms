@@ -26,7 +26,7 @@ export default function PatientLoginPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-xl font-extrabold text-white">N</div>
           <div>
             <div className="text-base font-bold">بوابة المريض</div>
-            <div className="text-[11px] text-slate-500">Noor HMS</div>
+            <div className="text-[11px] text-slate-500">مدار HMS</div>
           </div>
         </div>
         <p className="mb-6 text-sm text-slate-500">سجل دخول لمتابعة مواعيدك وروشتاتك</p>

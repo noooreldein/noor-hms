@@ -16,7 +16,7 @@ export function authSecret(): Uint8Array {
   if (!secret || secret.length < MIN_AUTH_SECRET_LENGTH) {
     throw new Error(
       `AUTH_SECRET is missing or shorter than ${MIN_AUTH_SECRET_LENGTH} characters. ` +
-        'Generate one with `openssl rand -base64 48` and set it in .env before starting Noor HMS.',
+        'Generate one with `openssl rand -base64 48` and set it in .env before starting Madar HMS.',
     );
   }
   return new TextEncoder().encode(secret);

@@ -56,7 +56,7 @@ export default function PublicReviewPage() {
             </form>
           </>
         )}
-        <p className="mt-6 text-[10px] text-slate-400">Noor HMS — نظام إدارة العيادات</p>
+        <p className="mt-6 text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</p>
       </div>
     </main>
   );

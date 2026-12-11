@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { hashPassword } from '@/lib/password';
 import { isEmail, passwordIssue, required } from '@/lib/validation';
+import { planName, seatLimit } from '@/lib/license';
 
 /** Owner invites a team member by creating their account inside the clinic. */
 export async function POST(req: NextRequest) {
@@ -32,6 +33,19 @@ export async function POST(req: NextRequest) {
     return ok(revived);
   }
   if (exists) return bad('هذا البريد مستخدم بالفعل');
+
+  // Package limit: how many people this clinic may have on its plan.
+  const seats = seatLimit();
+  if (seats !== null) {
+    const used = await prisma.user.count({ where: { clinicId: session.clinicId!, deletedAt: null } });
+    if (used >= seats) {
+      const label = planName();
+      return bad(
+        `الباقة ${label ? `(${label}) ` : ''}بتسمح بـ ${seats} مستخدم${seats === 1 ? '' : 'ين'} بس. ارفع الباقة أو احذف عضو قبل الإضافة.`,
+        402,
+      );
+    }
+  }
 
   const user = await prisma.user.create({
     data: {

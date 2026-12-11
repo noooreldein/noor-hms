@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     clinic.id,
     to,
     'TEST',
-    '✅ رسالة تجريبية من Noor HMS — ربط الواتساب يعمل بنجاح.',
+    '✅ رسالة تجريبية من مدار HMS — ربط الواتساب يعمل بنجاح.',
   );
   return ok(res);
 }

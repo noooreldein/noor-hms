@@ -43,7 +43,7 @@ export async function buildPrescriptionPdf(input: PrescriptionInput): Promise<Ui
   const doc = await PDFDocument.create();
   const font = await embedDocumentFont(doc);
   doc.setTitle(`روشتة - ${patient.name}`);
-  doc.setCreator('Noor HMS');
+  doc.setCreator('مدار HMS');
 
   const ctx = await startSheet(doc, font, clinic, 'روشتة طبية');
   const bodyWidth = ctx.rightX - ctx.leftX;
@@ -132,6 +132,6 @@ export async function buildPrescriptionPdf(input: PrescriptionInput): Promise<Ui
     drawLine(ctx.page, font, doctorLine, { x: ctx.rightX, y: ctx.y - 16, size: 10, color: INK });
   }
 
-  finishSheet(ctx, `Noor HMS · ${clinic.name}`);
+  finishSheet(ctx, `مدار HMS · ${clinic.name}`);
   return doc.save();
 }

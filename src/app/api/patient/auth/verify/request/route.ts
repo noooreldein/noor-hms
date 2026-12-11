@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     await getEmailSender().send({
       to: user.email,
-      subject: 'رابط تأكيد البريد — Noor HMS',
+      subject: 'رابط تأكيد البريد — مدار HMS',
       text:
         `أهلاً ${user.name}،\n\n` +
         `ده رابط تأكيد بريدك (صالح 24 ساعة):\n${link}\n\n` +

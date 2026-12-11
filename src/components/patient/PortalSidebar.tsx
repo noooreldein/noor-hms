@@ -35,7 +35,7 @@ export function PortalSidebar({ name }: { name: string }) {
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 font-extrabold text-white">N</div>
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-white">{name}</div>
-          <div className="text-[10px]">بوابة المريض — Noor HMS</div>
+          <div className="text-[10px]">بوابة المريض — مدار HMS</div>
         </div>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">

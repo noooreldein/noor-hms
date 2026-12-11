@@ -52,7 +52,7 @@ export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> 
   const doc = await PDFDocument.create();
   const font = await embedDocumentFont(doc);
   doc.setTitle(`فاتورة ${invoice.number}`);
-  doc.setCreator('Noor HMS');
+  doc.setCreator('مدار HMS');
 
   const ctx = await startSheet(doc, font, clinic, 'فاتورة');
   const bodyWidth = ctx.rightX - ctx.leftX;
@@ -145,6 +145,6 @@ export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> 
     totalRow('المتبقي', `${moneyMinor(remaining)} ج.م`, 12, false);
   }
 
-  finishSheet(ctx, `Noor HMS · ${clinic.name}`);
+  finishSheet(ctx, `مدار HMS · ${clinic.name}`);
   return doc.save();
 }

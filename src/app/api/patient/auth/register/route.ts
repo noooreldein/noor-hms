@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   try {
     await getEmailSender().send({
       to: user.email,
-      subject: 'أكد بريدك — Noor HMS',
+      subject: 'أكد بريدك — مدار HMS',
       text:
         `أهلاً ${user.name}،\n\n` +
         `أكد بريدك الإلكتروني من الرابط ده (صالح 24 ساعة):\n${link}\n\n` +

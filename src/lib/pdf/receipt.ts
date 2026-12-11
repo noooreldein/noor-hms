@@ -38,7 +38,7 @@ export async function buildReceiptPdf(input: ReceiptInput): Promise<Uint8Array> 
   const doc = await PDFDocument.create();
   const font = await embedDocumentFont(doc);
   doc.setTitle(`إيصال ${payment.receiptNumber}`);
-  doc.setCreator('Noor HMS');
+  doc.setCreator('مدار HMS');
 
   const ctx = await startSheet(doc, font, clinic, 'إيصال استلام');
   const bodyWidth = ctx.rightX - ctx.leftX;
@@ -112,6 +112,6 @@ export async function buildReceiptPdf(input: ReceiptInput): Promise<Uint8Array> 
   }
 
   void bodyWidth;
-  finishSheet(ctx, `Noor HMS · ${clinic.name}`);
+  finishSheet(ctx, `مدار HMS · ${clinic.name}`);
   return doc.save();
 }

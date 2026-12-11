@@ -14,7 +14,7 @@ const FEATURES = [
 export default function LandingPage() {
   const [clinic, setClinic] = useState<any>(null);
   useEffect(() => { fetch('/api/public/clinic').then(r => r.json()).then(setClinic).catch(() => {}); }, []);
-  const name = clinic?.name || 'عيادة النور الطبية';
+  const name = clinic?.name || 'عيادة الحياة الطبية';
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -126,7 +126,7 @@ export default function LandingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">N</div>
             <div>
               <div className="text-sm font-bold">{name}</div>
-              <div className="text-[10px] text-slate-400">Noor HMS — نظام إدارة العيادات</div>
+              <div className="text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-5 text-xs text-slate-500">
