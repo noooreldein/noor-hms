@@ -32,7 +32,7 @@ export function PortalSidebar({ name }: { name: string }) {
   return (
     <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-slate-900 text-slate-400">
       <div className="flex items-center gap-2.5 px-4 py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 font-extrabold text-white">N</div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 font-extrabold text-white">M</div>
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-white">{name}</div>
           <div className="text-[10px]">بوابة المريض — مدار HMS</div>

@@ -22,7 +22,7 @@ export default function LandingPage() {
       <nav className="sticky top-0 z-10 border-b border-slate-200/70 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">N</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">M</div>
             <div>
               <div className="text-base font-bold">{name}</div>
               <div className="text-[11px] text-slate-500">{clinic?.specialty || 'نظام إدارة عيادات متكامل'}</div>
@@ -123,7 +123,7 @@ export default function LandingPage() {
       <footer className="border-t border-slate-200 bg-white py-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">N</div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">M</div>
             <div>
               <div className="text-sm font-bold">{name}</div>
               <div className="text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</div>
