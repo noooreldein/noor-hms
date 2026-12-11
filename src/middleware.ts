@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken } from '@/lib/auth-edge';
-import { blockedFeature, decodeLicense, FEATURE_NAMES, planLabel } from '@/lib/license-edge';
+import { blockedFeature, FEATURE_NAMES, planLabel, verifyLicense } from '@/lib/license-edge';
 
 /** Route protection for both sides: clinic users + patient users. */
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // ---- license: the gate in front of the app signs what this copy may use ----
-  const license = decodeLicense(req.headers.get('x-madar-license'));
+  const rawLicense = req.headers.get('x-madar-license');
+  const rawSig = req.headers.get('x-madar-license-sig');
+  const license = await verifyLicense(rawLicense, rawSig);
   const gateRequired = process.env.MADAR_GATE_REQUIRED === 'true';
+  if (rawLicense && !license && !pathname.startsWith('/api/health')) {
+    return new NextResponse(
+      '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">' +
+        '<h1>الاشتراك مش ساري</h1><p>الترخيص اللي وصّل للنظام مش صالح أو مدته خلصت. جدّد الاشتراك من لوحة مدار، أو افتح النظام من البوابة تاني.</p></body></html>',
+      { status: 402, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
+    );
+  }
   if (gateRequired && !license && !pathname.startsWith('/api/health')) {
     return new NextResponse(
       '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">' +
@@ -50,7 +59,12 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL('/patient', req.url));
   }
 
-  return NextResponse.next();
+  // hand downstream only the payload we verified; never a client-supplied one
+  const fwd = new Headers(req.headers);
+  fwd.delete('x-madar-license');
+  fwd.delete('x-madar-license-sig');
+  if (license && rawLicense) fwd.set('x-madar-license', rawLicense);
+  return NextResponse.next({ request: { headers: fwd } });
 }
 
 export const config = {

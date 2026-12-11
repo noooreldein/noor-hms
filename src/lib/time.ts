@@ -128,3 +128,9 @@ export function formatInZone(
 ): string {
   return new Date(instant).toLocaleString(locale, { timeZone, ...options });
 }
+
+/** First instant of the current calendar month in `timeZone` (for monthly caps). */
+export function monthStart(instant: Date = new Date(), timeZone = DEFAULT_TIMEZONE): Date {
+  const p = partsInZone(instant, timeZone);
+  return zonedWallClockToUtc(`${p.year}-${String(p.month).padStart(2, '0')}-01`, 0, timeZone);
+}

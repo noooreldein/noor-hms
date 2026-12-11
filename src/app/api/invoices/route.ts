@@ -7,6 +7,8 @@ import { nextInvoiceNumber } from '@/lib/invoice-number';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { invoiceInclude, parseInvoiceBody, serializeInvoice } from '@/lib/invoices';
+import { invoiceQuotaError } from '@/lib/license';
+import { monthStart } from '@/lib/time';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
@@ -69,6 +71,14 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return bad(parsed.error);
   const { lines, totals } = parsed.value;
   if (totals.totalMinor <= 0) return bad('إجمالي الفاتورة لازم يكون أكبر من صفر');
+
+  // Package limit: how many invoices this plan may issue in a calendar month.
+  // Checked here, on the server, so it cannot be bypassed from the browser.
+  const usedThisMonth = await prisma.invoice.count({
+    where: { clinicId: cid, ...NOT_DELETED, issuedAt: { gte: monthStart() } },
+  });
+  const quota = invoiceQuotaError(usedThisMonth);
+  if (quota) return bad(quota, 402);
 
   const patient = await prisma.patient.findFirst({
     where: { id: body.patientId, clinicId: cid, ...NOT_DELETED },
