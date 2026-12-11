@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
@@ -24,7 +24,7 @@ export default function PatientsPage() {
   const load = useCallback(() => {
     const params = new URLSearchParams({ q });
     if (showDeleted) params.set('deleted', '1');
-    api(`/api/patients?${params.toString()}`).then(setRows).catch(e => toast(e.message, 'err'));
+    api(`/api/patients?${params.toString()}`).then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
   }, [q, showDeleted, toast]);
   useEffect(load, [load]);
 

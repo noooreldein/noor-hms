@@ -32,7 +32,7 @@ export default function AppointmentsPage() {
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api(`/api/appointments${status ? `?status=${status}` : ''}`).then(setRows).catch(e => toast(e.message, 'err'));
+    api(`/api/appointments${status ? `?status=${status}` : ''}`).then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
   }, [status, toast]);
   useEffect(load, [load]);
 
