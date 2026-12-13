@@ -79,7 +79,7 @@ function partsOf(
 export function fmtDate(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? `${p.day}/${p.month}/${p.year}` : '—';
+  return p ? toArabicDigits(`${p.day}/${p.month}/${p.year}`) : '—';
 }
 
 /**
@@ -93,7 +93,7 @@ export function fmtDate(value: Date | string | null | undefined, timeZone?: stri
 export function fmtDateTime(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? `\u2066${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}\u2069` : '—';
+  return p ? `\u2066${toArabicDigits(`${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`)}\u2069` : '—';
 }
 
 /**
@@ -120,7 +120,7 @@ export function fmtDateLong(value: Date | string | null | undefined, timeZone?: 
 export function fmtTime(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? `${p.hour}:${p.minute}` : '—';
+  return p ? toArabicDigits(`${p.hour}:${p.minute}`) : '—';
 }
 
 /** dd/mm/yyyy for a date input, from the yyyy-mm-dd the API speaks. */

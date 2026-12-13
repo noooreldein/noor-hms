@@ -22,7 +22,7 @@ interface DraftLine { description: string; qty: string; price: string }
 
 /** Everything on this screen is piastres; the fields hold what was typed. */
 const emptyDraft = () => ({
-  patientId: '', doctorId: '', dueAt: '',
+  patientId: '', doctorId: '', payerId: '', dueAt: '',
   taxPercent: '', discount: '', discountPercent: '',
   lines: [{ description: 'كشف طبي', qty: '1', price: '' }] as DraftLine[],
 });
@@ -58,6 +58,10 @@ export default function BillingPage() {
   const [status, setStatus] = useState('');
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
+  const [payers, setPayers] = useState<any[]>([]);
+  const [payersOpen, setPayersOpen] = useState(false);
+  const [newPayer, setNewPayer] = useState<any>({ name: '', coveragePercent: '', kind: 'COMPANY' });
+  const [payerStatement, setPayerStatement] = useState<any>(null);
   const [draft, setDraft] = useState<any>(null);
   const [payFor, setPayFor] = useState<any>(null);
   const [delId, setDelId] = useState<string | null>(null);
@@ -76,6 +80,7 @@ export default function BillingPage() {
   useEffect(() => {
     api('/api/patients?pageSize=200').then((r: any) => setPatients(r.items ?? r)).catch(() => {});
     api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {});
+    api('/api/payers').then(r => setPayers(listOf(r))).catch(() => {});
   }, []);
 
   const openForm = () => {
@@ -95,6 +100,7 @@ export default function BillingPage() {
         method: 'POST',
         body: {
           patientId: draft.patientId,
+          payerId: draft.payerId || undefined,
           doctorId: draft.doctorId || null,
           dueAt: draft.dueAt || null,
           taxBp: live.rules.taxBp ?? 0,
@@ -138,6 +144,7 @@ export default function BillingPage() {
           <option value="PARTIAL">مدفوعة جزئياً</option>
           <option value="PAID">مدفوعة</option>
         </select>
+        <Button variant="outline" onClick={() => setPayersOpen(true)}>جهات التحمل</Button>
         <Button onClick={openForm}>+ فاتورة جديدة</Button>
       </div>
 
@@ -167,6 +174,69 @@ export default function BillingPage() {
           }} />
       </div>
 
+      {payersOpen && (
+        <Modal title="جهات التحمل — شركات وتأمين" onClose={() => { setPayersOpen(false); setPayerStatement(null); }} width={640}>
+          {payerStatement ? (
+            <>
+              <div className="flex items-center justify-between">
+                <div className="font-bold">{payerStatement.payer.name}</div>
+                <Button size="sm" variant="outline" onClick={() => setPayerStatement(null)}>رجوع</Button>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
+                <div><div className="text-xs text-slate-500">مستحق على الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.billedMinor)}</div></div>
+                <div><div className="text-xs text-slate-500">وارد من الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.paidMinor)}</div></div>
+                <div><div className="text-xs text-slate-500">الباقي</div><div className="font-mono font-bold">{fmtEGP(payerStatement.outstandingMinor)}</div></div>
+              </div>
+              <div className="mt-3 max-h-56 overflow-y-auto">
+                {(payerStatement.invoices ?? []).map((i: any) => (
+                  <div key={i.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
+                    <span className="font-mono">{i.number}</span>
+                    <span>{i.patient}</span>
+                    <span className="font-mono">{fmtEGP(i.payerShareMinor)}</span>
+                    <span className={i.remainingByPayerMinor ? 'text-amber-700' : 'text-slate-500'}>
+                      {i.remainingByPayerMinor ? `باقي ${fmtEGP(i.remainingByPayerMinor)}` : 'مسددة'}
+                    </span>
+                  </div>
+                ))}
+                {!(payerStatement.invoices ?? []).length && <div className="text-xs text-slate-400">مفيش فواتير على الجهة دي</div>}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-2 text-xs text-slate-500">
+                الجهة بتتحمل نسبة من الفاتورة، والباقي على المريض. وارد الجهة بيتسجل لوحده ومش بيلمس حساب المريض.
+              </div>
+              {(payers ?? []).map((p: any) => (
+                <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="text-xs text-slate-500">بتغطي {(p.coverageBp / 100).toFixed(0)}%</span>
+                  <Button size="sm" variant="outline" onClick={async () => setPayerStatement(await api(`/api/payers/${p.id}`))}>كشف الحساب</Button>
+                </div>
+              ))}
+              {!(payers ?? []).length && <div className="text-xs text-slate-400">مفيش جهات لسه</div>}
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div><label className="field-label">الاسم</label>
+                  <input className="inp" value={newPayer.name} onChange={e => setNewPayer({ ...newPayer, name: e.target.value })} /></div>
+                <div><label className="field-label">التغطية %</label>
+                  <input className="inp" dir="ltr" inputMode="decimal" value={newPayer.coveragePercent}
+                    onChange={e => setNewPayer({ ...newPayer, coveragePercent: e.target.value })} /></div>
+                <div className="flex items-end">
+                  <Button size="sm" onClick={async () => {
+                    const pct = Number(String(newPayer.coveragePercent).replace(/[^\d.]/g, ''));
+                    await api('/api/payers', { method: 'POST', body: {
+                      name: newPayer.name, kind: newPayer.kind,
+                      coverageBp: Number.isFinite(pct) ? Math.round(pct * 100) : 0,
+                    }});
+                    setNewPayer({ name: '', coveragePercent: '', kind: 'COMPANY' });
+                    setPayers(listOf(await api('/api/payers')));
+                  }}>أضف جهة</Button>
+                </div>
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+
       {draft && live && (
         <Modal title="فاتورة جديدة" onClose={() => setDraft(null)} width={720}>
           <div className="grid grid-cols-2 gap-3">
@@ -183,6 +253,25 @@ export default function BillingPage() {
                 {doctors.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </div>
+            <div>
+              <label className="field-label">جهة التحمل (اختياري — شركة أو تأمين)</label>
+              <select className="inp" value={draft.payerId} onChange={e => setDraft({ ...draft, payerId: e.target.value })}>
+                <option value="">بدون — الفاتورة على المريض</option>
+                {payers.map((p: any) => (
+                  <option key={p.id} value={p.id}>{p.name} — بتغطي {(p.coverageBp / 100).toFixed(0)}%</option>
+                ))}
+              </select>
+            </div>
+            {draft.payerId && (() => {
+              const payer = payers.find((p: any) => p.id === draft.payerId);
+              const t = draftTotals(draft).totals;
+              const payerShare = Math.round((t.totalMinor * (payer?.coverageBp ?? 0)) / 10000);
+              return (
+                <div className="col-span-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                  الجهة بتتحمل <b className="font-mono">{fmtEGP(payerShare)}</b> والمريض <b className="font-mono">{fmtEGP(t.totalMinor - payerShare)}</b>
+                </div>
+              );
+            })()}
           </div>
 
           <label className="field-label mt-3">البنود</label>
