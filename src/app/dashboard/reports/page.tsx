@@ -89,7 +89,7 @@ export default function ReportsPage() {
                   {daily.handovers.map((h: any) => (
                     <div key={h.id} className="mt-2 rounded-lg bg-white px-3 py-2">
                       <div className="mb-1 flex flex-wrap items-baseline gap-2 text-[11px] text-slate-500">
-                        <span className="font-bold text-slate-700">{h.point}</span>
+                        <span className="font-bold text-slate-700">نقطة الكاش: {h.point}</span>
                         <span>{fmtDate(h.at)}</span>
                       </div>
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:grid-cols-4">
@@ -100,6 +100,8 @@ export default function ReportsPage() {
                         <div><dt className="text-slate-500">المفروض</dt><dd className="font-mono">{fmtEGP(h.expectedMinor)}</dd></div>
                         <div><dt className="text-slate-500">العدّ (اللي سلّم)</dt><dd className="font-mono">{fmtEGP(h.countedMinor)}</dd></div>
                         <div><dt className="text-slate-500">عدّ المستلم</dt><dd className="font-mono">{fmtEGP(h.receivedMinor)}</dd></div>
+                        {/* the two differences close the flow, side by side, so the
+                            eye compares them by meaning and not by position */}
                         <div><dt className="text-slate-500">فرق الجرد</dt>
                           <dd className={`font-mono font-bold ${h.countDiffMinor === 0 ? 'text-slate-500' : h.countDiffMinor < 0 ? 'text-red-600' : 'text-amber-600'}`}>{fmtDrawerDiff(h.countDiffMinor)}</dd></div>
                         <div><dt className="text-slate-500">فرق التسليم</dt>

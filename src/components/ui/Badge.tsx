@@ -21,6 +21,8 @@ export const statusBadge = (s: string): { tone: keyof typeof tones; label: strin
   CANCELLED: { tone: 'gray', label: 'ملغي' },
   NO_SHOW: { tone: 'amber', label: 'لم يحضر' },
   PAID: { tone: 'green', label: 'مدفوعة' },
-  PARTIAL: { tone: 'amber', label: 'مدفوعة جزئياً' },
-  UNPAID: { tone: 'red', label: 'غير مدفوعة' },
+  // an invoice that is not fully paid is a receivable, not a fault: with no
+  // due date on invoices nothing here can be late, so neither earns a colour
+  PARTIAL: { tone: 'gray', label: 'مدفوعة جزئياً' },
+  UNPAID: { tone: 'gray', label: 'غير مدفوعة' },
 }[s] ?? { tone: 'gray', label: s });

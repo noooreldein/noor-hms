@@ -158,7 +158,7 @@ export default function BillingPage() {
               <td key="dr" className="td text-xs text-slate-500">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
               <td key="d" className="td whitespace-nowrap font-mono text-xs text-slate-500">{fmtDate(inv.issuedAt)}</td>,
               <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(inv.totalMinor)}</td>,
-              <td key="pd" className="td whitespace-nowrap font-mono text-xs text-emerald-700">{fmtEGP(inv.paidMinor)}</td>,
+              <td key="pd" className="td whitespace-nowrap font-mono text-xs">{fmtEGP(inv.paidMinor)}</td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
               <td key="a" className="td whitespace-nowrap">
@@ -168,7 +168,9 @@ export default function BillingPage() {
                 <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
                 <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                   className="btn-outline btn-sm inline-block">طباعة</a>{' '}
-                <Button size="sm" variant="outline" onClick={() => setDelId(inv)}>حذف</Button>
+                {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
+                  ? <span className="text-[11px] text-slate-400">عليها دفعات</span>
+                  : <Button size="sm" variant="outline" onClick={() => setDelId(inv)}>حذف</Button>}
               </td>,
             ];
           }} />
