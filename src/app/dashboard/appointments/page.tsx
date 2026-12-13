@@ -219,7 +219,7 @@ export default function AppointmentsPage() {
             <div className="px-5 py-4 text-xs text-slate-500">لا أحد في الانتظار حالياً — يظهر المريض بعد تسجيل حضوره.</div>
           )}
           {queue?.queue.map((q: any) => (
-            <div key={q.appointmentId} className="flex items-center justify-between border-b border-slate-100 px-5 py-2.5 last:border-0">
+            <div key={q.appointmentId} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-3 last:border-0 sm:px-5 sm:py-2.5">
               <div className="flex items-center gap-3">
                 <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${q.position === 1 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{q.position}</span>
                 <div>
@@ -233,11 +233,11 @@ export default function AppointmentsPage() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 disabled:opacity-40"
+              <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+                <button className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
                   disabled={q.position === 1}
                   onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'up' }); setMoveReason(''); }}>↑</button>
-                <button className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 disabled:opacity-40"
+                <button className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
                   disabled={q.position === queue.queue.length}
                   onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'down' }); setMoveReason(''); }}>↓</button>
                 <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'COMPLETED')}>تم ✓</Button>
@@ -332,37 +332,6 @@ export default function AppointmentsPage() {
             </div>
           )}
 
-          {!!queue?.waitingToArrive?.length && (
-            <div className="border-t border-slate-100 px-5 py-3">
-              <div className="mb-1 text-[11px] font-bold text-amber-700">متأخر — لسه ممكن يجي (خلال {queue.arrivalGraceMinutes ?? 30} دقيقة من الموعد)</div>
-              {queue.waitingToArrive.map((w: any) => (
-                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-slate-600">
-                  <span>{w.patient} · {w.scheduledFor}</span>
-                  <Button size="sm" variant="outline" onClick={() => checkIn(w.appointmentId)}>تسجيل حضور</Button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {!!queue?.missedSlots?.length && (
-            <div className="border-t border-slate-100 px-5 py-3">
-              <div className="mb-1 text-[11px] font-bold text-slate-500">
-                فات موعده — {queue.missedSlots.length} موعد (مش هيتشال من القايمة غير لما حد يسجله)
-              </div>
-              {queue.missedSlots.map((w: any) => (
-                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-slate-500">
-                  <span>{w.patient} · كان {w.scheduledFor}</span>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => checkIn(w.appointmentId)}>جه متأخر</Button>
-                    <Button size="sm" variant="outline" onClick={() => setSt(w.appointmentId, 'NO_SHOW')}>مش جاي</Button>
-                  </div>
-                </div>
-              ))}
-              <div className="mt-1 text-[10px] text-slate-400">
-                مفيش حاجة بتتقفل لوحدها بالساعة: القايمة بتفرّق اللي لسه ممكن يجي من اللي فات، والقرار بتاع الاستقبال.
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
