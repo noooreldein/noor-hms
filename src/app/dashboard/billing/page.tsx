@@ -118,6 +118,7 @@ export default function BillingPage() {
 
   return (
     <>
+      <DrawerCard />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="إجمالي الفواتير" value={fmtEGP(summary.invoicedMinor ?? 0)} />
         <StatCard label="محصل" value={fmtEGP(summary.paidMinor ?? 0)} tone="text-emerald-600" />
@@ -393,5 +394,106 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
         </div>
       )}
     </Modal>
+  );
+}
+
+/**
+ * The drawer at the desk: what it started with, what it took in cash, and what it
+ * should hold. The expected figure is the server's sum of the cash payments, not
+ * something this screen works out, so the count is compared against the day
+ * itself. Two counts are typed here — the holder's and the receiver's — and both
+ * are kept.
+ */
+function DrawerCard() {
+  const [board, setBoard] = useState<any>(null);
+  const [float, setFloat] = useState('');
+  const [counted, setCounted] = useState('');
+  const [handover, setHandover] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+
+  const load = useCallback(() => {
+    api('/api/cash').then(setBoard).catch(() => {});
+  }, []);
+  useEffect(load, [load]);
+
+  const mine = board?.mine ?? null;
+  const closedToday = (board?.points ?? []).find((p: any) => p.userId && p.status === 'closed') ?? null;
+
+  const open = async () => {
+    setBusy(true);
+    try {
+      const parsed = readAmount(float);
+      const res = await api<any>('/api/cash/open', {
+        method: 'POST',
+        body: { openingFloatMinor: parsed.ok ? parsed.minor : 0 },
+      });
+      toast(res.alreadyOpen ? 'الدرج مفتوح بالفعل ✓' : 'اتفتح الدرج ✓');
+      setFloat(''); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+
+  const close = async () => {
+    const c = readAmount(counted);
+    if (!c.ok) return toast('اكتب الجرد اللي عدّيته', 'err');
+    const h = readAmount(handover);
+    setBusy(true);
+    try {
+      const res = await api<any>('/api/cash/close', {
+        method: 'POST',
+        body: { countedMinor: c.minor, handoverMinor: h.ok ? h.minor : null, note: note || null },
+      });
+      const diff = res.row?.differenceMinor ?? 0;
+      toast(diff === 0 ? 'الدرج اتقفل مطابق ✓' : `الدرج اتقفل بفرق ${fmtEGP(diff)}`);
+      setCounted(''); setHandover(''); setNote(''); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="card mb-4">
+      <div className="card-head">
+        <h3 className="font-bold">درج الكاشير — النهاردة</h3>
+        {board?.day && <span className="text-xs text-slate-500">{board.day}</span>}
+      </div>
+      <div className="card-body">
+        {!board ? <div className="text-sm text-slate-500">جاري التحميل...</div> : mine ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div><div className="text-xs text-slate-500">عُهدة افتتاحية</div><div className="font-mono font-bold">{fmtEGP(mine.openingFloatMinor)}</div></div>
+              <div><div className="text-xs text-slate-500">كاش متحصل</div><div className="font-mono font-bold text-emerald-700">{fmtEGP(mine.takenMinor)}</div></div>
+              <div><div className="text-xs text-slate-500">المفروض في الدرج</div><div className="font-mono font-bold">{fmtEGP(mine.expectedMinor)}</div></div>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-4">
+              <div><label className="field-label">الجرد (اللي عدّيته)</label>
+                <input className="inp" inputMode="decimal" value={counted} onChange={e => setCounted(e.target.value)} /></div>
+              <div><label className="field-label">استلمت كام (المستلم)</label>
+                <input className="inp" inputMode="decimal" value={handover} onChange={e => setHandover(e.target.value)} /></div>
+              <div><label className="field-label">ملاحظة</label>
+                <input className="inp" value={note} onChange={e => setNote(e.target.value)} /></div>
+              <div className="flex items-end"><Button disabled={busy} onClick={close}>اقفل الدرج</Button></div>
+            </div>
+            <div className="mt-2 text-xs text-slate-500">
+              الكاش مش بيتقبض من غير درج مفتوح، والمفروض محسوب من الدفعات مش مكتوب بإيدك.
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="text-sm text-slate-600">
+              {closedToday
+                ? `الدرج اتقفل النهاردة بجرد ${fmtEGP(closedToday.countedMinor ?? 0)}${closedToday.differenceMinor ? ` — فرق ${fmtEGP(closedToday.differenceMinor)}` : ''}.`
+                : 'مفيش درج مفتوح — الكاش مش هيتقبض غير لما تفتحه بالعُهدة اللي بدأت بيها.'}
+            </div>
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <div><label className="field-label">العُهدة الافتتاحية</label>
+                <input className="inp max-w-40" inputMode="decimal" value={float} onChange={e => setFloat(e.target.value)} /></div>
+              <Button disabled={busy || !!closedToday} onClick={open}>افتح الدرج</Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

@@ -75,6 +75,7 @@ export async function takenMinor(clinicId: string, point: { userId: string | nul
 export interface DrawerRow {
   pointId: string;
   kind: string;
+  userId: string | null;
   name: string;
   openingFloatMinor: number;
   takenMinor: number;
@@ -82,7 +83,9 @@ export interface DrawerRow {
   countedMinor: number | null;
   handoverMinor: number | null;
   differenceMinor: number | null;
-  status: 'open' | 'closed';
+  /** 'none' means no drawer was opened at this point on that day at all, which is
+   *  not the same as one that opened and closed: the screen says different things. */
+  status: 'open' | 'closed' | 'none';
   openedAt: Date | null;
   closedAt: Date | null;
   note: string | null;
@@ -103,6 +106,7 @@ export async function cashBoard(clinicId: string, dayKey?: string): Promise<{ da
     rows.push({
       pointId: point.id,
       kind: point.kind,
+      userId: point.userId,
       name: point.name,
       openingFloatMinor: opening,
       takenMinor: taken,
@@ -110,7 +114,7 @@ export async function cashBoard(clinicId: string, dayKey?: string): Promise<{ da
       countedMinor: row?.countedMinor ?? null,
       handoverMinor: row?.handoverMinor ?? null,
       differenceMinor: row?.differenceMinor ?? null,
-      status: (row?.status as 'open' | 'closed') ?? 'closed',
+      status: row ? (row.status as 'open' | 'closed') : 'none',
       openedAt: row?.openedAt ?? null,
       closedAt: row?.closedAt ?? null,
       note: row?.note ?? null,

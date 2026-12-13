@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
   if (error) return error;
   const day = req.nextUrl.searchParams.get('day') ?? undefined;
   const board = await cashBoard(session.clinicId!, day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined);
-  const mine = board.points.find(p => p.kind === 'USER' && p.status === 'open') ?? null;
+  // the drawer this person is standing at, not somebody else's
+  const mine = board.points.find(p => p.userId === session.userId && p.status === 'open') ?? null;
   return ok({ ...board, mine });
 }
