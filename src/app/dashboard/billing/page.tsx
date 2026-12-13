@@ -511,7 +511,13 @@ function DrawerCard() {
   useEffect(load, [load]);
 
   const mine = board?.mine ?? null;
-  const closedToday = board?.myClosed ?? null;
+  // A shortage is money missing and a surplus is money that should not be there —
+// both are wrong, in different ways, so they do not get the same colour. Neither
+// is ever green: a drawer that does not match is never good news.
+const diffTone = (minor: number | null | undefined) =>
+  minor == null || minor === 0 ? '' : minor < 0 ? 'text-rose-700' : 'text-amber-700';
+
+const closedToday = board?.myClosed ?? null;
   const myHand = board?.myHandover ?? null;
 
   const open = async () => {
@@ -640,9 +646,9 @@ function DrawerCard() {
                     <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
                     <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.expectedMinor ?? 0)}</td>
                     <td className="font-mono">{p.countedMinor == null ? '—' : fmtEGP(p.countedMinor)}</td>
-                    <td className={`font-mono ${p.differenceMinor ? 'text-rose-700' : ''}`}>
+                    <td className={`font-mono ${diffTone(p.countedMinor == null ? null : p.countedMinor - p.expectedMinor)}`}>
                       {p.countedMinor == null ? '—' : fmtDrawerDiff(p.countedMinor - p.expectedMinor)}</td>
-                    <td className={`font-mono ${board.handoverDiffs?.[p.pointId] ? 'text-rose-700' : ''}`}>
+                    <td className={`font-mono ${diffTone(board.handoverDiffs?.[p.pointId] ?? null)}`}>
                       {p.status === 'awaiting_handover' ? 'مستني عدّ المستلم'
                         : board.handoverDiffs?.[p.pointId] != null ? fmtDrawerDiff(board.handoverDiffs[p.pointId])
                         : '—'}</td>
