@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
-import { StockError, applyStock } from '@/lib/pharmacy';
+import { StockError, applyStock, receiveBatch } from '@/lib/pharmacy';
 
 /**
  * Move stock by hand: receive a delivery, correct a count after a physical
@@ -28,6 +28,30 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const medicine = await prisma.medicine.findFirst({ where: { id: params.id, clinicId: cid }, select: { id: true } });
   if (!medicine) return bad('الدواء غير موجود', 404);
+
+  // A delivery carries the date its boxes expire. Without it the medicine keeps
+  // an old date and either refuses good stock or — worse — counts expired boxes
+  // as sellable, so a purchase without one is not a purchase.
+  if (reason === 'PURCHASE') {
+    const raw = body.expiryDate ? new Date(String(body.expiryDate)) : null;
+    if (!raw || Number.isNaN(raw.getTime())) {
+      return bad('استلام دفعة لازم يكون معاه تاريخ الصلاحية اللي على العلبة');
+    }
+    try {
+      const result = await receiveBatch({
+        clinicId: cid,
+        medicineId: params.id,
+        qty: Math.abs(Number(body.qty ?? body.delta) || 0),
+        expiryDate: raw,
+        note: body.note || null,
+        userId: session.userId,
+      });
+      return ok(result);
+    } catch (e) {
+      if (e instanceof StockError) return bad(e.message, e.code === 'NOT_FOUND' ? 404 : 400);
+      throw e;
+    }
+  }
 
   try {
     const result = await prisma.$transaction(tx => applyStock(tx, {

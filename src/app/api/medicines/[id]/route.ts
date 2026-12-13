@@ -18,6 +18,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (error) return error;
   if (!(await owned(params.id, session.clinicId!))) return bad('الدواء غير موجود', 404);
   const body = await req.json().catch(() => ({}));
+  if (body.expiryDate !== undefined) {
+    return bad('تاريخ الصلاحية بيتغير باستلام دفعة (اللي بيشطب المنتهي الأول) أو بشطب — مش من التعديل');
+  }
 
   if (body.stock != null) {
     return bad('المخزون بيتحرك من شاشة استلام/تسوية المخزون أو من الصرف — مش من هنا');
@@ -33,9 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.category != null && { category: body.category }),
       ...((body.price != null || body.priceMinor != null) && { priceMinor: price.minor }),
       ...(body.minStock != null && { minStock: Number(body.minStock) || 0 }),
-      ...(body.expiryDate !== undefined && {
-        expiryDate: body.expiryDate ? new Date(body.expiryDate) : null,
-      }),
+      // The expiry date moves only with a delivery (or a write-off): handled above.
     },
   });
   return ok(medicine);

@@ -239,6 +239,61 @@ export async function dispense(input: DispenseInput): Promise<{ id: string; tota
 }
 
 /**
+ * Receive a delivery, with the date it expires.
+ *
+ * A medicine carries one expiry date, so a delivery dated later would otherwise
+ * make yesterday's expired units countable again — the count would say the
+ * shelf is fine while the shelf holds boxes nobody may hand over. Anything
+ * still on the shelf past its date is written off first, in the same
+ * transaction, and only then is the new date set: the count and the shelf never
+ * disagree about what is fit for a patient.
+ */
+export async function receiveBatch(input: {
+  clinicId: string;
+  medicineId: string;
+  qty: number;
+  expiryDate: Date;
+  note?: string | null;
+  userId?: string | null;
+}): Promise<{ stock: number; writtenOff: number }> {
+  if (!Number.isInteger(input.qty) || input.qty <= 0) {
+    throw new StockError('BAD_QUANTITY', 'كمية الاستلام لازم تكون رقم صحيح أكبر من صفر');
+  }
+  return prisma.$transaction(async tx => {
+    const locked = await tx.$queryRaw<{ stock: number; expiryDate: Date | null }[]>`
+      SELECT "stock", "expiryDate" FROM "Medicine"
+      WHERE "id" = ${input.medicineId} AND "clinicId" = ${input.clinicId}
+      FOR UPDATE`;
+    const medicine = locked[0];
+    if (!medicine) throw new StockError('NOT_FOUND', 'الدواء غير موجود');
+
+    let writtenOff = 0;
+    if (medicine.stock > 0 && expiryState(medicine.expiryDate) === 'expired') {
+      await applyStock(tx, {
+        clinicId: input.clinicId,
+        medicineId: input.medicineId,
+        delta: -medicine.stock,
+        reason: 'EXPIRED',
+        note: 'شطب قبل استلام دفعة بتاريخ صلاحية جديد',
+        userId: input.userId || null,
+      });
+      writtenOff = medicine.stock;
+    }
+
+    await tx.medicine.update({ where: { id: input.medicineId }, data: { expiryDate: input.expiryDate } });
+    const received = await applyStock(tx, {
+      clinicId: input.clinicId,
+      medicineId: input.medicineId,
+      delta: input.qty,
+      reason: 'PURCHASE',
+      note: input.note || null,
+      userId: input.userId || null,
+    });
+    return { stock: received.stock, writtenOff };
+  });
+}
+
+/**
  * Cancel a dispense: the boxes come back to the shelf with a RETURN movement,
  * so the shelf count and its history stay in step.
  */

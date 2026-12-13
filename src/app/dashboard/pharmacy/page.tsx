@@ -128,7 +128,7 @@ export default function PharmacyPage() {
             <td key="e" className="td whitespace-nowrap">{expiryBadge(m)}</td>,
             <td key="m" className="td text-slate-500">{fmtInt(m.minStock)}</td>,
             <td key="a" className="td whitespace-nowrap">
-              <Button size="sm" variant="outline" onClick={() => setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '' })}>استلام</Button>
+              <Button size="sm" variant="outline" onClick={() => setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' })}>استلام</Button>
               {' '}<Button size="sm" variant="outline" onClick={() => setMoveFor(m)}>الحركة</Button>
               {' '}<Button size="sm" variant="outline" onClick={() => setForm({
                 id: m.id, name: m.name, category: m.category,
@@ -211,6 +211,13 @@ export default function PharmacyPage() {
             <div><label className="field-label">الكمية {receive.reason === 'ADJUSTMENT' ? '(سالب للخصم)' : ''}</label>
               <input className="inp" dir="ltr" inputMode="numeric" value={receive.qty}
                 onChange={e => setReceive({ ...receive, qty: e.target.value })} /></div>
+            {receive.reason === 'PURCHASE' && (
+              <div><label className="field-label">تاريخ الصلاحية على العلبة</label>
+                <DateField value={receive.expiryDate} onChange={iso => setReceive({ ...receive, expiryDate: iso })} />
+                <div className="mt-1 text-xs text-slate-500">
+                  لو على الرف علب منتهية، بتتشطب الأول ويتسجل شطبها — العلب المنتهية مش بتتحسب مع الدفعة الجديدة.
+                </div></div>
+            )}
             <div><label className="field-label">ملاحظة</label>
               <input className="inp" value={receive.note} onChange={e => setReceive({ ...receive, note: e.target.value })} /></div>
           </div>
@@ -218,11 +225,14 @@ export default function PharmacyPage() {
             <Button variant="outline" onClick={() => setReceive(null)}>إلغاء</Button>
             <Button onClick={async () => {
               try {
-                await api(`/api/medicines/${receive.id}/stock`, {
+                const res = await api<any>(`/api/medicines/${receive.id}/stock`, {
                   method: 'POST',
-                  body: { reason: receive.reason, qty: receive.qty, note: receive.note },
+                  body: { reason: receive.reason, qty: receive.qty, note: receive.note, expiryDate: receive.expiryDate || undefined },
                 });
-                toast('تم تسجيل الحركة ✓'); setReceive(null); load();
+                toast(res.writtenOff
+                  ? `اتسجل الاستلام، واتشطب ${fmtInt(res.writtenOff)} منتهية قبل كده ✓`
+                  : 'تم تسجيل الحركة ✓');
+                setReceive(null); load();
               } catch (e: any) { toast(e.message, 'err'); }
             }}>تسجيل</Button>
           </div>
