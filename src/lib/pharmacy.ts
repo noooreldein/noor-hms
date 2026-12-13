@@ -9,6 +9,7 @@
  */
 import { Prisma, type StockReason } from '@prisma/client';
 import { prisma } from './db';
+import { expiredMedicineMessage } from './pharmacy-messages';
 
 /** How many days before its expiry date a batch starts warning. */
 export const EXPIRY_WARN_DAYS = 30;
@@ -40,6 +41,8 @@ export function expiryState(
   if (days <= warnDays) return 'expiring';
   return 'ok';
 }
+
+export { expiredMedicineMessage } from './pharmacy-messages';
 
 export type StockErrorCode =
   | 'NOT_FOUND'
@@ -96,10 +99,7 @@ export async function applyStock(
   // patient. It leaves the shelf only as a write-off (EXPIRED/DAMAGE), which is
   // why this check sits on the DISPENSE path and not on the movement path.
   if (change.reason === 'DISPENSE' && expiryState(medicine.expiryDate) === 'expired') {
-    throw new StockError(
-      'EXPIRED',
-      `«${medicine.name}» منتهي الصلاحية — ممنوع الصرف. لازم يتشطب من المخزون (تلف — انتهاء صلاحية).`,
-    );
+    throw new StockError('EXPIRED', expiredMedicineMessage(medicine.name));
   }
 
   const next = medicine.stock + delta;
