@@ -57,13 +57,13 @@ export default function MyMedicalFile() {
         <div className="card-head"><h3 className="font-bold">التحاليل والأشعة</h3><span className="badge bg-emerald-50 text-emerald-700">{data.attachments.length}</span></div>
         <div className="card-body grid gap-2.5 sm:grid-cols-2">
           {data.attachments.map((a: any) => (
-            <div key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
+            <div key={a.id} className="flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-slate-200 p-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
               <div className="min-w-0 grow">
                 <div className="truncate text-sm font-semibold">{a.name}</div>
                 <div className="text-[11px] text-slate-500">{KIND_LABEL[a.kind]} · {fmtDate(a.createdAt)}{a.notes ? ` · ${a.notes}` : ''}</div>
               </div>
-              <a href={`/api/attachments/${a.id}`} target="_blank" className="text-xs font-bold text-emerald-600">عرض</a>
+              <a href={`/api/attachments/${a.id}`} target="_blank" className="shrink-0 text-xs font-bold text-emerald-600">عرض</a>
             </div>
           ))}
           {!data.attachments.length && <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400 sm:col-span-2">لم يرفع الطبيب تحاليل أو أشعة لملفك بعد</div>}

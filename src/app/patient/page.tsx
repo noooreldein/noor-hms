@@ -75,7 +75,12 @@ export default function PatientHome() {
         </div>
       ) : (
         <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500 shadow-sm">
-          مفيش دور حالي — <Link href="/patient/doctors" className="font-bold text-emerald-600">احجز دكتور</Link> وشوف رقمك في الطابور لايف.
+          {/* a patient who already has a visit booked is not told to book one:
+              the queue is empty because they have not arrived yet, so the nudge
+              points at the visit they have */}
+          {upcoming.length
+            ? <>مفيش دور حالي — <Link href="/patient/appointments" className="font-bold text-emerald-600">زيارتك الجاية</Link> {fmtDateTime(upcoming[0].date)}، وسجّل حضورك في الاستقبال لما توصل.</>
+            : <>مفيش دور حالي — <Link href="/patient/doctors" className="font-bold text-emerald-600">احجز دكتور</Link> وشوف رقمك في الطابور لايف.</>}
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -37,6 +37,9 @@ export default function LoginPage() {
           <button className="btn-primary mt-5 w-full" disabled={busy}>{busy ? 'جاري الدخول...' : 'دخول'}</button>
         </form>
         <p className="mt-5 text-center text-xs text-slate-500">
+          <span className="mt-4 block rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500" dir="ltr">
+            demo: hoda@nileclinic.eg / clinic-demo-2026
+          </span>
           ليس لديك حساب؟ <Link href="/register" className="font-bold text-brand-600">أنشئ عيادتك الآن</Link>
         </p>
       </div>
