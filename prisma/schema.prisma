@@ -70,6 +70,7 @@ model Clinic {
   services             Service[]
   visitNotes           VisitNote[]
   vitals               Vital[]
+  cashPoints CashPoint[]
 }
 
 model Patient {
@@ -228,6 +229,51 @@ model Medicine {
   dispenseLines DispenseLine[]
 
   @@index([clinicId])
+}
+
+/// Where the clinic's cash physically sits: the reception till, and one point per
+/// person who holds money. Modelled on the restaurant's drawer (one point per cash
+/// point, one row per point per business day, the expected figure computed from the
+/// collections and never stored), because a person who learns one Madar product
+/// should not meet a different drawer in the next one.
+model CashPoint {
+  id        String    @id @default(cuid())
+  clinicId  String
+  clinic    Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  /// 'till' for the desk, 'user:<id>' for a person's own money
+  key       String
+  kind      String
+  userId    String?
+  name      String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  days      CashDay[]
+
+  @@unique([clinicId, key])
+}
+
+model CashDay {
+  id                String    @id @default(cuid())
+  clinicId          String
+  pointId           String
+  point             CashPoint @relation(fields: [pointId], references: [id], onDelete: Cascade)
+  /// The clinic's calendar day, not the server's
+  businessDay       DateTime  @db.Date
+  openingFloatMinor Int       @default(0)
+  /// What the person counted in their own drawer
+  countedMinor      Int?
+  /// What the receiver counted at handover; kept apart so neither overwrites the other
+  handoverMinor     Int?
+  differenceMinor   Int?
+  note              String?
+  status            String    @default("open")
+  openedById        String?
+  closedById        String?
+  openedAt          DateTime  @default(now())
+  closedAt          DateTime?
+
+  @@unique([pointId, businessDay])
+  @@index([clinicId, businessDay])
 }
 
 model Invoice {

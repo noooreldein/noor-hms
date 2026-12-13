@@ -5,6 +5,7 @@ import { bad, minorFromBody, ok, pageEnvelope, readPage } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { PaymentError, recordPayment } from '@/lib/payments/record';
+import { DRAWER_CLOSED_MESSAGE, drawerOpen } from '@/lib/cash';
 import { describeProviders } from '@/lib/payments/provider';
 import { PAYMENT_METHODS } from '@/lib/reports';
 
@@ -51,6 +52,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!tendered.ok) return bad(tendered.error);
   const method = body.method ?? 'CASH';
   if (!isMethod(method)) return bad('طريقة دفع غير صالحة');
+
+  // money cannot be taken at a drawer that is not open: counting a drawer at the
+  // end of the night means nothing if there was never a moment it started
+  if (method === 'CASH' && !(await drawerOpen(cid, session.userId))) {
+    return bad(DRAWER_CLOSED_MESSAGE, 409);
+  }
 
   try {
     const { payment, invoice } = await recordPayment({
