@@ -46,10 +46,15 @@ export function doctorName(name: string | null | undefined): string {
   return clean ? `د. ${clean}` : '';
 }
 
-/** Whole number with thousands separators, Western digits: 12,340. */
+/**
+ * Whole number with thousands separators, in the digits the screens read:
+ * ١٢٬٣٤٠. Counts, stock and quantities go through here for the same reason
+ * dates do — a page that prints 12 next to a page that prints ١٢ makes one
+ * clinic look like two. Printed documents use their own Latin formatter.
+ */
 export function fmtInt(value: number | string | null | undefined): string {
   const n = Math.round(Number(value ?? 0) || 0);
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return toArabicDigits(n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');

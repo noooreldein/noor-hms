@@ -73,8 +73,8 @@ export default function PharmacyPage() {
 
   const stockBadge = (m: any) =>
     m.stock === 0 ? <Badge tone="red">نفد</Badge>
-      : m.low ? <Badge tone="amber">{m.stock} — أعد الطلب</Badge>
-      : <Badge tone="green">{m.stock}</Badge>;
+      : m.low ? <Badge tone="amber">{fmtInt(m.stock)} — أعد الطلب</Badge>
+      : <Badge tone="green">{fmtInt(m.stock)}</Badge>;
 
   const expiryBadge = (m: any) => {
     if (m.expiryState === 'none' || !m.expiryDate) return <span className="text-xs text-slate-400">—</span>;
@@ -409,7 +409,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
                 <select className="inp grow" value={line.medicineId} onChange={e => setLine(i, { medicineId: e.target.value })}>
                   <option value="">اختر الدواء...</option>
                   {dispensable.map(m => (
-                    <option key={m.id} value={m.id}>{m.name} — متاح {m.stock}</option>
+                    <option key={m.id} value={m.id}>{m.name} — متاح {fmtInt(m.stock)}</option>
                   ))}
                 </select>
                 <input className="inp w-24" dir="ltr" inputMode="numeric" value={line.qty}

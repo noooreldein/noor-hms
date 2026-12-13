@@ -12,12 +12,13 @@ const display = (iso: string | null | undefined) => toArabicDigits(isoToDdMmYyyy
  * mm/dd/yyyy on one machine and dd/mm/yyyy on the next, and neither matches the
  * PDF the clinic prints. This field shows `DD/MM/YYYY` — the printed format —
  * and still accepts Arabic-Indic digits, which are folded to ASCII before
- * parsing. The calendar button opens the native picker for convenience.
+ * parsing. Its placeholder is Arabic too: it is the first thing read in the
+ * field, and an English hint inside an Arabic dialog reads like a stray.
  *
  * `value` and `onChange` speak ISO `yyyy-mm-dd`, which is what the API stores.
  */
 export function DateField({
-  value, onChange, id, disabled = false, placeholder = 'DD/MM/YYYY', className = '',
+  value, onChange, id, disabled = false, placeholder = 'يوم/شهر/سنة', className = '',
 }: {
   value: string | null | undefined;
   onChange: (iso: string) => void;
