@@ -185,7 +185,9 @@ export default function AppointmentsPage() {
                   const t = a.dateLabel ?? fmtDateTime(a.date);
                   // the date and the time are each one unit: a value with a fixed
                   // internal order must not be handed to a paragraph that can break it
-                  const m = t.match(/^(.*?)\s+(\S+\s+\S+)$/);
+                  // no separator: the two units are stacked, and a dot at the
+                  // start of a line reads as a stray rather than as a join
+                  const m = t.match(/^(.*?)[\s·]+(\S+\s+\S+)$/);
                   return m
                     ? <><span className="whitespace-nowrap">{m[1]}</span>{' '}<span className="whitespace-nowrap">{m[2]}</span></>
                     : <span className="whitespace-nowrap">{t}</span>;

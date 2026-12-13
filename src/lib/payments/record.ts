@@ -10,7 +10,6 @@
  */
 import type { Invoice, InvoiceStatus, Payment, PaymentMethod, Prisma } from '@prisma/client';
 import { prisma } from '../db';
-import { paymentState } from '../money-units';
 import { nextReceiptNumber } from '../invoice-number';
 import { resolveProvider } from './provider';
 
@@ -39,13 +38,14 @@ interface LockedInvoice {
   id: string;
   totalMinor: number;
   paidMinor: number;
+  payerPaidMinor: number | null;
   patientId: string;
   doctorId: string | null;
 }
 
 async function lockInvoice(tx: Prisma.TransactionClient, clinicId: string, invoiceId: string): Promise<LockedInvoice> {
   const rows = await tx.$queryRaw<LockedInvoice[]>`
-    SELECT "id", "totalMinor", "paidMinor", "patientId", "doctorId"
+    SELECT "id", "totalMinor", "paidMinor", "payerPaidMinor", "patientId", "doctorId"
       FROM "Invoice"
      WHERE "id" = ${invoiceId} AND "clinicId" = ${clinicId} AND "deletedAt" IS NULL
        FOR UPDATE`;
@@ -54,10 +54,7 @@ async function lockInvoice(tx: Prisma.TransactionClient, clinicId: string, invoi
   return invoice;
 }
 
-import { statusOf as invoiceStatusOf } from '@/lib/invoice-status';
-
-const statusOf = (totalMinor: number, paidMinor: number): InvoiceStatus =>
-  paymentState(totalMinor, paidMinor) as InvoiceStatus;
+import { outstandingOf, statusOf as invoiceStatusOf } from '@/lib/invoice-status';
 
 /** Recompute the cached paid amount and status from the live payments. */
 export async function recomputeInvoice(
@@ -115,7 +112,9 @@ export async function recordPayment(input: RecordPaymentInput): Promise<{ paymen
 
   return prisma.$transaction(async tx => {
     const invoice = await lockInvoice(tx, input.clinicId, input.invoiceId);
-    const balance = Math.max(0, invoice.totalMinor - invoice.paidMinor);
+    // the payer's settled share is money against this invoice too, so the desk
+    // cannot collect a balance the payer already covered
+    const balance = outstandingOf(invoice);
     if (balance <= 0) throw new PaymentError('الفاتورة مسددة بالكامل');
     if (amountMinor > balance) {
       throw new PaymentError(
@@ -146,7 +145,17 @@ export async function recordPayment(input: RecordPaymentInput): Promise<{ paymen
     const paidMinor = invoice.paidMinor + amountMinor;
     const updated = await tx.invoice.update({
       where: { id: invoice.id },
-      data: { paidMinor, status: statusOf(invoice.totalMinor, paidMinor) },
+      // the cached status comes from the one rule that counts both sides of the
+      // money — a local copy that counted only the patient's share would flip an
+      // invoice the payer had already settled back to PARTIAL
+      data: {
+        paidMinor,
+        status: invoiceStatusOf({
+          totalMinor: invoice.totalMinor,
+          paidMinor,
+          payerPaidMinor: invoice.payerPaidMinor,
+        }) as InvoiceStatus,
+      },
     });
     return { payment, invoice: updated };
   });

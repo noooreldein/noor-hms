@@ -8,6 +8,7 @@
 import type { Prisma } from '@prisma/client';
 import { invoiceTotals, type InvoiceRules } from './money-units';
 import { minorFromBody } from './api';
+import { outstandingOf } from './invoice-status';
 
 export const invoiceInclude = {
   lines: { orderBy: { position: 'asc' } },
@@ -120,7 +121,9 @@ export function serializeInvoice(invoice: InvoiceWithRelations) {
     taxBp: invoice.taxBp,
     totalMinor: invoice.totalMinor,
     paidMinor: invoice.paidMinor,
-    balanceMinor: Math.max(0, invoice.totalMinor - invoice.paidMinor),
+    // what is still owed by anyone: the patient's share plus a payer's share are
+    // both money against the invoice, so a row cannot say PAID and show a balance
+    balanceMinor: outstandingOf(invoice),
     issuedAt: invoice.issuedAt,
     dueAt: invoice.dueAt,
   };

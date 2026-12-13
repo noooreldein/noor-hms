@@ -21,7 +21,8 @@ export const statusBadge = (s: string): { tone: keyof typeof tones; label: strin
   // a no-show still needs a phone call and a new slot, which is what amber is for
   CANCELLED: { tone: 'gray', label: 'ملغي' },
   NO_SHOW: { tone: 'amber', label: 'لم يحضر' },
-  PAID: { tone: 'green', label: 'مدفوعة' },
+  // paid in full is closed, like a completed visit — plain ink
+  PAID: { tone: 'gray', label: 'مدفوعة' },
   // an invoice that is not fully paid is a receivable, not a fault: with no
   // due date on invoices nothing here can be late, so neither earns a colour
   PARTIAL: { tone: 'gray', label: 'مدفوعة جزئياً' },

@@ -217,7 +217,10 @@ async function main() {
     const inv = await prisma.invoice.create({
       data: {
         clinicId: clinic.id, patientId, doctorId, number,
-        subtotalMinor: EGP(total), totalMinor: EGP(total), paidMinor: EGP(paid), status,
+        subtotalMinor: EGP(total), totalMinor: EGP(total), paidMinor: EGP(paid),
+        // the status is derived from the money, never typed beside it: a row that
+        // says PAID with a balance left is a row nobody can trust
+        status: paid >= total ? 'PAID' : paid > 0 ? 'PARTIAL' : 'UNPAID',
         issuedAt: at(0, 9, 15), dueAt: at(7, 12),
       },
     });
