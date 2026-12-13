@@ -30,7 +30,7 @@ export function PortalSidebar({ name }: { name: string }) {
   };
 
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-slate-900 text-slate-400">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-slate-900 text-slate-400 md:flex">
       <div className="flex items-center gap-2.5 px-4 py-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 font-extrabold text-white">M</div>
         <div className="min-w-0">
@@ -56,5 +56,24 @@ export function PortalSidebar({ name }: { name: string }) {
         تسجيل الخروج
       </button>
     </aside>
+  );
+}
+
+/** Same links as the sidebar, as a strip on a phone: the portal is used in the
+ * waiting room, so every screen has to work at 390 without a sidebar eating it. */
+export function PortalMobileNav() {
+  const pathname = usePathname();
+  return (
+    <div className="sticky top-0 z-20 flex gap-1 overflow-x-auto bg-slate-900 px-2 py-2 text-slate-400 md:hidden">
+      {NAV.map(n => {
+        const active = pathname === n.href;
+        return (
+          <Link key={n.href} href={n.href}
+            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition ${active ? 'bg-emerald-600 font-semibold text-white' : 'hover:bg-white/5'}`}>
+            <span>{n.icon}</span>{n.label}
+          </Link>
+        );
+      })}
+    </div>
   );
 }

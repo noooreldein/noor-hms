@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { api } from '@/lib/client';
-import { PortalSidebar } from '@/components/patient/PortalSidebar';
+import { PortalSidebar, PortalMobileNav } from '@/components/patient/PortalSidebar';
 
 const PUBLIC = ['/patient/login', '/patient/register', '/patient/doctors', '/patient/verify'];
 
@@ -39,9 +39,10 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   if (isPublic) return <>{children}</>;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       <PortalSidebar name={name || 'مرحباً'} />
-      <main className="flex-1 p-6 md:p-8">
+      <PortalMobileNav />
+      <main className="min-w-0 flex-1 p-4 md:p-8">
         {verified === false && (
           <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span>
