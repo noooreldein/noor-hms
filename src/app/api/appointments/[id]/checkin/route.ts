@@ -21,7 +21,17 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
 
   const checkedInAt = appointment.checkedInAt ?? new Date();
   if (!appointment.checkedInAt) {
-    await prisma.appointment.update({ where: { id: appointment.id }, data: { checkedInAt } });
+    // a patient who turns up after being marked «مش جاي» goes back into the
+    // queue at the end, and the no-show is undone as its own fact — the record
+    // keeps both, because the desk may be asked months later what happened
+    const undoNoShow = appointment.status === 'NO_SHOW';
+    await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: {
+        checkedInAt,
+        ...(undoNoShow ? { status: 'SCHEDULED', noShowUndoneAt: new Date() } : {}),
+      },
+    });
   }
 
   const timeZone = await getClinicTimezone(cid);

@@ -37,9 +37,23 @@ export async function GET(req: NextRequest) {
     queueRank: a.queueRank, queueMovedBy: a.queueMovedBy, queueMoveReason: a.queueMoveReason, queueMovedAt: a.queueMovedAt,
   })));
 
-  // booked but not arrived: shown separately so reception can see who is missing
-  const waitingToArrive = rows
+  // Booked and not arrived is one state, not two: «متأخر عن ميعاده». A slot
+  // that passed is the normal case in a clinic where people arrive late, and
+  // marking it a failure would be wrong most of the time. A patient becomes
+  // «مش جاي» only when a person closes the doctor's day, and that is the only
+  // thing that creates it — not a timer, not midnight, not a job guessing.
+  const dayEnd = dayStart.getTime() + 24 * 3600 * 1000;
+  const todaysRows = rows.filter(a => a.date.getTime() >= dayStart.getTime() && a.date.getTime() < dayEnd);
+  const late = todaysRows
     .filter(a => a.status === 'SCHEDULED' && !a.checkedInAt)
+    .map(a => ({
+      appointmentId: a.id,
+      patient: a.patient.name,
+      scheduledFor: formatInZone(a.date, timeZone, { timeStyle: 'short' }),
+      slotPassed: Date.now() > a.date.getTime(),
+    }));
+  const noShows = todaysRows
+    .filter(a => a.status === 'NO_SHOW')
     .map(a => ({
       appointmentId: a.id,
       patient: a.patient.name,
@@ -57,6 +71,10 @@ export async function GET(req: NextRequest) {
     },
   });
 
+  const dayClose = await prisma.queueDayClose.findUnique({
+    where: { clinicId_doctorId_dayKey: { clinicId: cid, doctorId, dayKey: dateKeyInZone(new Date(), timeZone) } },
+  });
+
   return ok({
     timezone: timeZone,
     moves: moves.map(m => ({
@@ -70,7 +88,10 @@ export async function GET(req: NextRequest) {
       movedAtLabel: q.movedAt ? formatInZone(q.movedAt, timeZone, { timeStyle: 'short' }) : null,
       scheduledLabel: formatInZone(q.scheduledFor, timeZone, { timeStyle: 'short' }),
     })),
-    waitingToArrive,
+    waitingToArrive: late,
+    noShows,
+    dayClosedAt: dayClose?.createdAt ?? null,
+    dayClosedBy: dayClose?.closedByName ?? null,
     servingNow: queue[0] ?? null,
   });
 }

@@ -191,6 +191,9 @@ model Appointment {
   queueMovedBy   String?
   queueMoveReason String?
   queueMovedAt   DateTime?         @db.Timestamptz(3)
+  /// When a no-show was undone because the patient turned up after all. The
+  /// no-show is not erased: the appointment says it was marked and then undone.
+  noShowUndoneAt DateTime?         @db.Timestamptz(3)
   /// When the 24-hour reminder went out (or was recorded in dry-run), so a
   /// re-run of the job never reminds the same visit twice.
   reminderSentAt DateTime?
@@ -942,6 +945,24 @@ model StockMovement {
 
   @@index([clinicId, createdAt])
   @@index([medicineId, createdAt])
+}
+
+/// Closing a doctor's day is the only thing that turns «متأخر» into «مش جاي».
+///
+/// Not a timer and not a job: if nobody closes the day, nothing becomes a
+/// no-show and the list keeps those patients as late, which is honest — nobody
+/// decided they were not coming.
+model QueueDayClose {
+  id           String   @id @default(cuid())
+  clinicId     String
+  doctorId     String
+  dayKey       String
+  closedById   String?
+  closedByName String
+  noShowCount  Int
+  createdAt    DateTime @default(now())
+
+  @@unique([clinicId, doctorId, dayKey])
 }
 
 /// One reorder of a live queue.
