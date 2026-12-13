@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
@@ -321,7 +321,9 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
   useEffect(() => { api<any>('/api/patients').then(r => setPatients(Array.isArray(r) ? r : r.items ?? [])).catch(() => {}); }, []);
   useEffect(() => {
     if (!draft.patientId) { setScripts([]); return; }
-    api<any>(`/api/prescriptions?patientId=${draft.patientId}`).then(r => setScripts(Array.isArray(r) ? r : [])).catch(() => {});
+    // the endpoint answers with a paged envelope; reading it as an array left
+    // this picker empty, so a prescription could never be chosen for a dispense
+    api<any>(`/api/prescriptions?patientId=${draft.patientId}`).then(r => setScripts(listOf(r))).catch(() => {});
   }, [draft.patientId]);
 
   const byId = useMemo(() => new Map(medicines.map(m => [m.id, m])), [medicines]);
