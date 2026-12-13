@@ -1,0 +1,257 @@
+// Demo seed: an Egyptian clinic with a real day in it, for captures.
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
+
+// A demo seed empties the tables it touches, so it refuses to run against a
+// production build unless someone says so explicitly.
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== '1') {
+  console.error('seed-demo: refusing to run with NODE_ENV=production (set ALLOW_DEMO_SEED=1 to override)');
+  process.exit(1);
+}
+
+const prisma = new PrismaClient();
+const CAIRO = 'Africa/Cairo';
+const day = (offsetDays = 0) => {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: CAIRO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const base = new Date(`${parts}T00:00:00+02:00`);
+  base.setUTCDate(base.getUTCDate() + offsetDays);
+  return base;
+};
+const at = (offsetDays, hh, mm = 0) => {
+  const d = day(offsetDays);
+  return new Date(d.getTime() + (hh * 60 + mm) * 60000);
+};
+const plus = (d, mins) => new Date(d.getTime() + mins * 60000);
+const EGP = (pounds) => Math.round(pounds * 100);
+
+async function main() {
+  await prisma.$transaction([
+    prisma.dispenseLine.deleteMany(), prisma.dispense.deleteMany(), prisma.stockMovement.deleteMany(),
+    prisma.payment.deleteMany(), prisma.invoiceLine.deleteMany(), prisma.invoice.deleteMany(),
+    prisma.prescription.deleteMany(), prisma.vital.deleteMany(), prisma.visitNote.deleteMany(),
+    prisma.appointment.deleteMany(), prisma.medicine.deleteMany(), prisma.service.deleteMany(),
+    prisma.doctorTimeOff.deleteMany(), prisma.workingHours.deleteMany(), prisma.clinicHours.deleteMany(),
+    prisma.patient.deleteMany(), prisma.doctor.deleteMany(), prisma.user.deleteMany(),
+    prisma.invoiceCounter.deleteMany(), prisma.receiptCounter.deleteMany(), prisma.clinic.deleteMany(),
+  ]);
+
+  const clinic = await prisma.clinic.create({
+    data: {
+      name: 'مركز النيل الطبي',
+      specialty: 'باطنة وأطفال',
+      phone: '050 234 7788',
+      address: '٢٧ شارع الجمهورية، المنصورة، الدقهلية',
+      timezone: CAIRO,
+    },
+  });
+
+  const open = [6, 0, 1, 2, 3, 4];
+  await prisma.clinicHours.createMany({
+    data: open.map((weekday) => ({ clinicId: clinic.id, weekday, startMinute: 540, endMinute: 1260 })),
+  });
+
+  const passwordHash = await bcrypt.hash('clinic-demo-2026', 10);
+  const owner = await prisma.user.create({
+    data: { email: 'hoda@nileclinic.eg', name: 'د. هدى الشافعي', role: 'OWNER', clinicId: clinic.id, passwordHash },
+  });
+  await prisma.user.create({
+    data: { email: 'desk@nileclinic.eg', name: 'سلمى محمود', role: 'ASSISTANT', clinicId: clinic.id, passwordHash },
+  });
+
+  const doctorA = await prisma.doctor.create({
+    data: { clinicId: clinic.id, name: 'د. هدى الشافعي', specialty: 'باطنة', phone: '01001234567', feeMinor: EGP(150), slotMinutes: 20 },
+  });
+  const doctorB = await prisma.doctor.create({
+    data: { clinicId: clinic.id, name: 'د. كريم عبد الله', specialty: 'أطفال', phone: '01122334455', feeMinor: EGP(120), slotMinutes: 20 },
+  });
+  await prisma.doctor.create({
+    data: { clinicId: clinic.id, name: 'د. منى سليم', specialty: 'جلدية', phone: '01233445566', feeMinor: EGP(180), slotMinutes: 30 },
+  });
+
+  for (const [weekday, start, end] of [[6, 540, 1260], [0, 540, 1260], [1, 540, 1260], [2, 540, 1260], [3, 540, 1260], [4, 540, 900]]) {
+    await prisma.workingHours.create({ data: { clinicId: clinic.id, doctorId: doctorA.id, weekday, startMinute: start, endMinute: end } });
+    await prisma.workingHours.create({ data: { clinicId: clinic.id, doctorId: doctorB.id, weekday, startMinute: start, endMinute: end } });
+  }
+
+  const services = await Promise.all([
+    prisma.service.create({ data: { clinicId: clinic.id, doctorId: doctorA.id, name: 'كشف عام', minutes: 20, priceMinor: EGP(150) } }),
+    prisma.service.create({ data: { clinicId: clinic.id, doctorId: doctorA.id, name: 'متابعة', minutes: 15, priceMinor: EGP(100) } }),
+    prisma.service.create({ data: { clinicId: clinic.id, doctorId: doctorB.id, name: 'تطعيم', minutes: 10, priceMinor: EGP(80) } }),
+    prisma.service.create({ data: { clinicId: clinic.id, doctorId: doctorA.id, name: 'رسم قلب', minutes: 30, priceMinor: EGP(250) } }),
+  ]);
+
+  const patientSpecs = [
+    ['أحمد سمير عبد الحميد', '01001234567', 'M', '1984-03-12', '29803120101234'],
+    ['منى عبد الرحمن', '01112345678', 'F', '1991-07-04', '29107040102345'],
+    ['محمود السيد حسن', '01223456789', 'M', '1976-11-22', '27611220103456'],
+    ['فاطمة الزهراء محمد', '01534567890', 'F', '1998-01-30', '29801300104567'],
+    ['يوسف إبراهيم', '01045678901', 'M', '2016-05-18', '31605180105678'],
+    ['سارة مصطفى كامل', '01156789012', 'F', '1989-09-09', '28909090106789'],
+    ['عمر خالد عبد العال', '01267890123', 'M', '1969-02-14', '26902140107890'],
+    ['نور الهدى سعد', '01578901234', 'F', '2001-12-02', '30112020108901'],
+    ['حسين عادل', '01089012345', 'M', '1958-08-25', '25808250109012'],
+  ];
+  const patients = [];
+  for (const [name, phone, gender, birth, nid] of patientSpecs) {
+    patients.push(await prisma.patient.create({
+      data: {
+        clinicId: clinic.id, name, phone, gender, nationalId: nid,
+        birthDate: new Date(`${birth}T00:00:00+02:00`),
+        nameNorm: name.replace(/\s+/g, ' ').trim(),
+        phoneNorm: phone.replace(/\D/g, ''),
+      },
+    }));
+  }
+
+  const appts = [];
+  const add = async (data) => appts.push(await prisma.appointment.create({ data: { clinicId: clinic.id, ...data } }));
+
+  // finished visits (morning)
+  await add({ patientId: patients[0].id, doctorId: doctorA.id, serviceId: services[0].id, date: at(0, 9), endsAt: at(0, 9, 20), status: 'COMPLETED', reason: 'متابعة ضغط الدم', checkedInAt: at(0, 8, 52) });
+  await add({ patientId: patients[1].id, doctorId: doctorB.id, serviceId: services[2].id, date: at(0, 9, 30), endsAt: at(0, 9, 40), status: 'COMPLETED', reason: 'تطعيم دوري للطفل', checkedInAt: at(0, 9, 24) });
+  await add({ patientId: patients[2].id, doctorId: doctorA.id, serviceId: services[1].id, date: at(0, 10), endsAt: at(0, 10, 15), status: 'COMPLETED', reason: 'متابعة نتائج تحاليل', checkedInAt: at(0, 9, 55) });
+  // in progress
+  await add({ patientId: patients[3].id, doctorId: doctorA.id, serviceId: services[0].id, date: at(0, 10, 40), endsAt: at(0, 11), status: 'SCHEDULED', reason: 'صداع متكرر ودوخة', checkedInAt: at(0, 10, 33) });
+  // waiting (queue)
+  await add({ patientId: patients[4].id, doctorId: doctorB.id, serviceId: services[0].id, date: at(0, 11, 10), endsAt: at(0, 11, 30), status: 'SCHEDULED', reason: 'سخونة وكحة منذ يومين', checkedInAt: at(0, 10, 58) });
+  await add({ patientId: patients[5].id, doctorId: doctorA.id, serviceId: services[1].id, date: at(0, 11, 30), endsAt: at(0, 11, 45), status: 'SCHEDULED', reason: 'متابعة حساسية جلدية', checkedInAt: at(0, 11, 6) });
+  // later today
+  await add({ patientId: patients[6].id, doctorId: doctorA.id, serviceId: services[3].id, date: at(0, 17), endsAt: at(0, 17, 30), status: 'SCHEDULED', reason: 'رسم قلب مجهود' });
+  await add({ patientId: patients[7].id, doctorId: doctorB.id, serviceId: services[0].id, date: at(0, 18), endsAt: at(0, 18, 20), status: 'SCHEDULED', reason: 'كشف أول' });
+  await add({ patientId: patients[8].id, doctorId: doctorA.id, serviceId: services[0].id, date: at(0, 12, 30), endsAt: at(0, 12, 50), status: 'NO_SHOW', reason: 'كشف عام' });
+  await add({ patientId: patients[2].id, doctorId: doctorB.id, serviceId: services[0].id, date: at(0, 13), endsAt: at(0, 13, 20), status: 'CANCELLED', reason: 'كشف أطفال' });
+  // tomorrow: a few taken slots so the booking grid shows gaps
+  for (const [i, hh, mm] of [[0, 9, 0], [1, 9, 20], [3, 10, 0], [4, 11, 20], [5, 16, 40]]) {
+    await add({ patientId: patients[i].id, doctorId: doctorA.id, serviceId: services[0].id, date: at(1, hh, mm), endsAt: plus(at(1, hh, mm), 20), status: 'SCHEDULED', reason: 'موعد محجوز' });
+  }
+  // a completed visit with an unused review token
+  const reviewAppt = await prisma.appointment.create({
+    data: {
+      clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, serviceId: services[0].id,
+      date: at(-1, 11), endsAt: at(-1, 11, 20), status: 'COMPLETED', reason: 'كشف عام',
+      checkedInAt: at(-1, 10, 50), reviewToken: randomBytes(24).toString('hex'),
+    },
+  });
+
+  // visit notes and vitals for patient 0 (three visits)
+  const completedToday = appts.slice(0, 3);
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: completedToday[0].id, complaint: 'صداع وارتفاع في الضغط', examination: 'الضغط 150/95، النبض 88', plan: 'تعديل جرعة الدواء ومتابعة بعد أسبوعين' } });
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: reviewAppt.id, complaint: 'متابعة الضغط', examination: 'الضغط 138/86', plan: 'الاستمرار على نفس الجرعة' } });
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: null, complaint: 'فحص دوري', examination: 'سكر صائم 112', plan: 'تحليل تراكمي بعد ثلاثة أشهر' } });
+
+  const vitalRows = [
+    ['BLOOD_PRESSURE', 150, 95, 'mmHg', false, ['انقباضي مرتفع', 'انبساطي مرتفع']],
+    ['PULSE', 88, null, 'نبضة/د', true, []],
+    ['TEMPERATURE', 37.1, null, '°م', true, []],
+    ['WEIGHT', 82.5, null, 'كجم', true, []],
+    ['GLUCOSE', 112, null, 'mg/dL', true, []],
+  ];
+  for (const [type, value, value2, unit, inRange, flags] of vitalRows) {
+    await prisma.vital.create({ data: { clinicId: clinic.id, patientId: patients[0].id, type, value, value2, unit, measuredAt: at(0, 9, 5), inRange, flags } });
+  }
+
+  // medicines
+  const medSpecs = [
+    ['باراسيتامول 500 مجم', 'مسكن وخافض حرارة', EGP(25), 120, 30, 400],
+    ['أموكسيسيلين 500 مجم', 'مضاد حيوي', EGP(60), 40, 20, 220],
+    ['أوميبرازول 20 مجم', 'قرحة ومعدة', EGP(45), 60, 20, 12],
+    ['ميتفورمين 500 مجم', 'سكر', EGP(35), 40, 20, 9],
+    ['فنتولين بخاخ', 'ربو', EGP(95), 6, 10, 300],
+    ['فيتامين د 50000', 'مكملات', EGP(30), 0, 5, -5],
+    ['إيبوبروفين 400 مجم', 'مسكن', EGP(28), 90, 20, 320],
+    ['سيتريزين 10 مجم', 'حساسية', EGP(22), 25, 15, 150],
+    ['أموكسيكلاف 1 جم', 'مضاد حيوي', EGP(110), 12, 20, 60],
+    ['سالبوتامول محلول', 'ربو', EGP(40), 30, 10, 200],
+  ];
+  const meds = [];
+  for (const [name, category, priceMinor, stock, minStock, expDays] of medSpecs) {
+    meds.push(await prisma.medicine.create({ data: { clinicId: clinic.id, name, category, priceMinor, stock, minStock, expiryDate: at(expDays, 12) } }));
+  }
+
+  // prescriptions
+  const rx = await prisma.prescription.create({
+    data: {
+      clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id,
+      diagnosis: 'ارتفاع ضغط الدم — غير منتظم',
+      medications: [
+        { name: 'أوميبرازول 20 مجم', dose: 'قرص قبل الفطار', days: 14 },
+        { name: 'باراسيتامول 500 مجم', dose: 'قرص عند اللزوم', days: 5 },
+      ],
+      notes: 'تقليل الملح ومتابعة الضغط أسبوعياً',
+    },
+  });
+  await prisma.prescription.create({
+    data: {
+      clinicId: clinic.id, patientId: patients[1].id, doctorId: doctorB.id,
+      diagnosis: 'التهاب حلق بكتيري',
+      medications: [{ name: 'أموكسيسيلين 500 مجم', dose: 'كبسولة كل ٨ ساعات', days: 7 }],
+    },
+  });
+  await prisma.prescription.create({
+    data: {
+      clinicId: clinic.id, patientId: patients[3].id, doctorId: doctorA.id,
+      diagnosis: 'صداع توتري',
+      medications: [{ name: 'إيبوبروفين 400 مجم', dose: 'قرص بعد الأكل', days: 3 }],
+    },
+  });
+
+  // dispenses with stock movements
+  const d1 = await prisma.dispense.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, prescriptionId: rx.id, totalMinor: EGP(70), dispensedById: owner.id, createdAt: at(0, 9, 40) } });
+  await prisma.dispenseLine.create({ data: { dispenseId: d1.id, medicineId: meds[2].id, name: meds[2].name, qty: 1, unitPriceMinor: EGP(45), totalMinor: EGP(45) } });
+  await prisma.dispenseLine.create({ data: { dispenseId: d1.id, medicineId: meds[0].id, name: meds[0].name, qty: 1, unitPriceMinor: EGP(25), totalMinor: EGP(25) } });
+  await prisma.stockMovement.create({ data: { clinicId: clinic.id, medicineId: meds[2].id, delta: -1, balanceAfter: 59, reason: 'DISPENSE', dispenseId: d1.id, userId: owner.id } });
+  await prisma.stockMovement.create({ data: { clinicId: clinic.id, medicineId: meds[0].id, delta: -1, balanceAfter: 119, reason: 'DISPENSE', dispenseId: d1.id, userId: owner.id } });
+
+  // invoices + payments
+  const invSpecs = [
+    [patients[0].id, doctorA.id, 'INV-2026-0001', 150, 0, 150, 'PAID'],
+    [patients[1].id, doctorB.id, 'INV-2026-0002', 80, 0, 80, 'PAID'],
+    [patients[2].id, doctorA.id, 'INV-2026-0003', 100, 40, 60, 'PARTIAL'],
+    [patients[3].id, doctorA.id, 'INV-2026-0004', 150, 0, 0, 'UNPAID'],
+    [patients[6].id, doctorA.id, 'INV-2026-0005', 250, 0, 250, 'PAID'],
+  ];
+  const receipts = [];
+  for (const [patientId, doctorId, number, total, paid, , status] of invSpecs) {
+    const inv = await prisma.invoice.create({
+      data: {
+        clinicId: clinic.id, patientId, doctorId, number,
+        subtotalMinor: EGP(total), totalMinor: EGP(total), paidMinor: EGP(paid), status,
+        issuedAt: at(0, 9, 15), dueAt: at(7, 12),
+      },
+    });
+    await prisma.invoiceLine.create({ data: { invoiceId: inv.id, description: 'كشف واستشارة', qty: 1, unitMinor: EGP(total), lineTotalMinor: EGP(total), position: 0 } });
+    if (paid > 0) {
+      receipts.push({ invoiceId: inv.id, patientId, doctorId, amount: paid });
+    }
+  }
+  let n = 0;
+  for (const r of receipts) {
+    n += 1;
+    await prisma.payment.create({
+      data: {
+        clinicId: clinic.id, invoiceId: r.invoiceId, patientId: r.patientId, doctorId: r.doctorId,
+        receiptNumber: `RCP-2026-000${n}`, method: n === 2 ? 'CARD' : 'CASH',
+        amountMinor: EGP(r.amount), tenderedMinor: n === 2 ? null : EGP(r.amount),
+        changeMinor: n === 2 ? null : 0, provider: 'manual-cash', receivedById: owner.id, receivedAt: at(0, 9, 45),
+      },
+    });
+  }
+  await prisma.invoiceCounter.create({ data: { clinicId: clinic.id, lastNumber: 5 } });
+  await prisma.receiptCounter.create({ data: { clinicId: clinic.id, lastNumber: receipts.length } });
+
+  const counts = {
+    clinic: clinic.name,
+    patients: await prisma.patient.count(),
+    appointmentsToday: await prisma.appointment.count({ where: { clinicId: clinic.id, date: { gte: day(0), lt: day(1) } } }),
+    queue: await prisma.appointment.count({ where: { clinicId: clinic.id, checkedInAt: { not: null }, status: 'SCHEDULED' } }),
+    medicines: await prisma.medicine.count(),
+    invoices: await prisma.invoice.count(),
+    reviewToken: reviewAppt.reviewToken ? 'set' : 'missing',
+    owner: owner.email,
+  };
+  console.log(JSON.stringify(counts, null, 1));
+}
+
+main().then(() => prisma.$disconnect()).catch(async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1); });
