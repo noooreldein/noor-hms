@@ -9,7 +9,15 @@ export async function api<T = any>(
     body: options?.body ? JSON.stringify(options.body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error ?? 'حدث خطأ في الاتصال');
+  if (!res.ok) {
+    // the body often carries the reason in a form the screen can act on (which
+    // appointments clash with a leave, which slots are free), so it travels
+    // with the error instead of being thrown away with the message
+    const failure = new Error(data?.error ?? 'حدث خطأ في الاتصال') as Error & { data?: any; status?: number };
+    failure.data = data;
+    failure.status = res.status;
+    throw failure;
+  }
   return data as T;
 }
 

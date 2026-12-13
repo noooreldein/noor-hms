@@ -18,6 +18,7 @@ export default function DoctorsPage() {
   const [hoursFor, setHoursFor] = useState<any>(null);
   const [ranges, setRanges] = useState<HourRange[]>([]);
   const [timeOff, setTimeOff] = useState<any[]>([]);
+  const [offConflict, setOffConflict] = useState<{ body: any; conflicts: { id: string; patient: string; time: string }[] } | null>(null);
   const [offForm, setOffForm] = useState<any>({ date: '', from: '', to: '', reason: '' });
   const { toast } = useToast();
 
@@ -54,18 +55,23 @@ export default function DoctorsPage() {
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
-  const addTimeOff = async () => {
+  const addTimeOff = async (force = false) => {
+    const wholeDay = !offForm.from || !offForm.to;
+    const body = wholeDay
+      ? { date: offForm.date, reason: offForm.reason }
+      : { date: offForm.date, startMinute: toMin(offForm.from), endMinute: toMin(offForm.to), reason: offForm.reason };
     try {
-      const wholeDay = !offForm.from || !offForm.to;
-      const body = wholeDay
-        ? { date: offForm.date, reason: offForm.reason }
-        : { date: offForm.date, startMinute: toMin(offForm.from), endMinute: toMin(offForm.to), reason: offForm.reason };
-      await api(`/api/doctors/${hoursFor.id}/time-off`, { method: 'POST', body });
+      await api(`/api/doctors/${hoursFor.id}/time-off`, { method: 'POST', body: force ? { ...body, force: true } : body });
       setOffForm({ date: '', from: '', to: '', reason: '' });
+      setOffConflict(null);
       const t = await api<any[]>(`/api/doctors/${hoursFor.id}/time-off`);
       setTimeOff(t);
       toast('تم تسجيل الإجازة ✓');
-    } catch (e: any) { toast(e.message, 'err'); }
+    } catch (e: any) {
+      // the day is not empty: show who is booked, then let the desk decide
+      if (e?.data?.conflicts?.length) { setOffConflict({ body, conflicts: e.data.conflicts }); return; }
+      toast(e.message, 'err');
+    }
   };
 
   const removeTimeOff = async (id: string) => {
@@ -156,12 +162,13 @@ export default function DoctorsPage() {
                 <input className="inp" type="time" value={offForm.to} onChange={e => setOffForm({ ...offForm, to: e.target.value })} /></div>
             </div>
             <div className="mt-2 flex justify-end">
-              <Button size="sm" variant="outline" disabled={!offForm.date} onClick={addTimeOff}>إضافة إجازة</Button>
+              <Button size="sm" variant="outline" disabled={!offForm.date} onClick={() => addTimeOff()}>إضافة إجازة</Button>
             </div>
             <div className="mt-2">
               {!timeOff.length && <div className="text-[11px] text-slate-400">لا إجازات مسجلة</div>}
               {timeOff.map((t: any) => (
-                <div key={t.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
+                <div key={t.id} className="border-b border-slate-100 py-1.5 text-xs last:border-0">
+                <div className="flex items-center justify-between">
                   <span className="font-mono">{String(t.date).slice(0, 10)}
                     <span className="ms-2 text-slate-500">
                       {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} — ${fromMin(t.endMinute)}`}
@@ -170,8 +177,40 @@ export default function DoctorsPage() {
                   </span>
                   <button className="text-slate-400 hover:text-red-600" onClick={() => removeTimeOff(t.id)}>✕</button>
                 </div>
+                {!!t.stranded?.length && (
+                  <div className="mt-1 rounded-lg bg-red-50 px-2 py-1.5">
+                    <div className="font-bold text-red-700">
+                      {t.stranded.length} موعد محتاج تأجيل في اليوم ده
+                    </div>
+                    <div className="mt-0.5 text-red-700/80">
+                      {t.stranded.map((a: any) => `${a.patient} ${a.time}`).join(' · ')}
+                    </div>
+                  </div>
+                )}
+                </div>
               ))}
             </div>
+          </div>
+        </Modal>
+      )}
+
+      {offConflict && (
+        <Modal title="المواعيد المتعارضة مع الإجازة" onClose={() => setOffConflict(null)} width={520}>
+          <p className="text-sm text-slate-600">
+            في {offConflict?.conflicts.length} موعد محجوز في الوقت ده. لو سجلت الإجازة هيفضلوا محجوزين
+            ومحتاجين تأجيل أو إلغاء من صفحة المواعيد.
+          </p>
+          <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-slate-100">
+            {offConflict?.conflicts.map(c => (
+              <div key={c.id} className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-sm last:border-0">
+                <span className="font-semibold">{c.patient}</span>
+                <span className="font-mono text-xs text-slate-500">{c.time}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setOffConflict(null)}>رجوع</Button>
+            <Button onClick={() => addTimeOff(true)}>سجّل الإجازة برضه</Button>
           </div>
         </Modal>
       )}
