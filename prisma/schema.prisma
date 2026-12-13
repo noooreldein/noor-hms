@@ -182,6 +182,15 @@ model Appointment {
   isWalkIn       Boolean           @default(false)
   /// Set when the patient actually shows up; the live queue is ordered by it.
   checkedInAt    DateTime?         @db.Timestamptz(3)
+  /// The receptionist's manual place in the queue. Null means "not moved":
+  /// arrivals sit behind anyone who was moved, in the order they arrived.
+  queueRank      Int?
+  /// Who moved this patient, and why. A queue that can be reordered without a
+  /// trace is worse than a fixed one: the patient who watched someone jump it
+  /// will ask, and the desk needs the answer on the row.
+  queueMovedBy   String?
+  queueMoveReason String?
+  queueMovedAt   DateTime?         @db.Timestamptz(3)
   /// When the 24-hour reminder went out (or was recorded in dry-run), so a
   /// re-run of the job never reminds the same visit twice.
   reminderSentAt DateTime?

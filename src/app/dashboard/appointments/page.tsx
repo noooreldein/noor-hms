@@ -31,6 +31,8 @@ export default function AppointmentsPage() {
   const [slot, setSlot] = useState<string | null>(null);
   const [queueDoctor, setQueueDoctor] = useState('');
   const [queue, setQueue] = useState<any>(null);
+  const [move, setMove] = useState<{ id: string; name: string; direction: 'up' | 'down' } | null>(null);
+  const [moveReason, setMoveReason] = useState('');
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -99,6 +101,19 @@ export default function AppointmentsPage() {
       const res = await api<any>(`/api/appointments/${id}/checkin`, { method: 'POST' });
       toast(res.position ? `تم تسجيل الحضور — الدور ${res.position}` : 'تم تسجيل الحضور ✓');
       load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const moveInQueue = async () => {
+    if (!move) return;
+    if (moveReason.trim().length < 3) return toast('اكتب سبب تغيير الترتيب', 'err');
+    try {
+      const res = await api<any>('/api/queue/move', {
+        method: 'POST',
+        body: { appointmentId: move.id, direction: move.direction, reason: moveReason.trim() },
+      });
+      toast(`بقى الدور ${res.moved?.position} — السبب متسجل على اسمه`);
+      setMove(null); setMoveReason(''); loadQueue(queueDoctor);
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
@@ -186,9 +201,20 @@ export default function AppointmentsPage() {
                   <div className="text-sm font-semibold">{q.patientName}
                     {q.isWalkIn && <span className="ms-2 text-[10px] text-amber-600">بدون حجز</span>}</div>
                   <div className="text-[11px] text-slate-500">حضر {q.checkedInLabel} · موعده {q.scheduledLabel}</div>
+                  {q.moved && (
+                    <div className="mt-0.5 text-[10px] text-amber-700">
+                      اتحرك من مكانه — {q.movedBy ?? 'الاستقبال'}: {q.moveReason ?? 'بدون سبب مسجل'}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <button className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 disabled:opacity-40"
+                  disabled={q.position === 1}
+                  onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'up' }); setMoveReason(''); }}>↑</button>
+                <button className="rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600 disabled:opacity-40"
+                  disabled={q.position === queue.queue.length}
+                  onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'down' }); setMoveReason(''); }}>↓</button>
                 <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'COMPLETED')}>تم ✓</Button>
                 <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'NO_SHOW')}>لم يحضر</Button>
               </div>
@@ -207,6 +233,24 @@ export default function AppointmentsPage() {
           )}
         </div>
       </div>
+
+      {move && (
+        <Modal title={`تغيير الترتيب — ${move.name}`} onClose={() => setMove(null)} width={420}>
+          <div className="grid gap-3">
+            <div className="text-sm text-slate-600">
+              {move.direction === 'up' ? 'هيتقدم مكان واحد' : 'هيتأخر مكان واحد'} في الطابور، والسبب هيتكتب على اسمه
+              عشان اللي يسأل يلاقي إجابة.
+            </div>
+            <div><label className="field-label">السبب</label>
+              <input className="inp" value={moveReason} onChange={e => setMoveReason(e.target.value)}
+                placeholder="حالة طارئة، كبير في السن، استأذن ورجع…" /></div>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setMove(null)}>رجوع</Button>
+            <Button onClick={moveInQueue}>غيّر الترتيب</Button>
+          </div>
+        </Modal>
+      )}
 
       {form && (
         <Modal title="حجز موعد" onClose={() => { setForm(null); setSlot(null); }}>

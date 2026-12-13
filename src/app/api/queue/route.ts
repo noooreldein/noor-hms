@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
   const queue = buildQueue(rows.map(a => ({
     id: a.id, patientId: a.patientId, patientName: a.patient.name, doctorId: a.doctorId,
     date: a.date, status: a.status, checkedInAt: a.checkedInAt, isWalkIn: a.isWalkIn,
+    queueRank: a.queueRank, queueMovedBy: a.queueMovedBy, queueMoveReason: a.queueMoveReason,
   })));
 
   // booked but not arrived: shown separately so reception can see who is missing
