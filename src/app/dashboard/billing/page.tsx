@@ -632,7 +632,9 @@ const closedToday = board?.myClosed ?? null;
             </div>
           </>
         )}
-        {(board?.points ?? []).length > 0 && (
+        {/* a grid of dashes teaches the operator that the grid means nothing;
+            with no drawer opened the card says it once and offers the action */}
+        {(board?.points ?? []).some((p: any) => p.status !== 'none') ? (
           <div className="mt-4 overflow-x-auto">
             <table className="table text-sm">
               <thead><tr><th>نقطة الكاش</th><th>الحالة</th><th className="hidden sm:table-cell">افتتاحي</th><th className="hidden sm:table-cell">متحصل</th><th className="hidden sm:table-cell">المفروض</th><th>الجرد</th><th>فرق الجرد</th><th className="hidden sm:table-cell">فرق التسليم</th></tr></thead>
@@ -663,7 +665,7 @@ const closedToday = board?.myClosed ?? null;
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

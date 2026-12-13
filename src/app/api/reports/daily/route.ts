@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   const start = zonedWallClockToUtc(dayKey, 0, timezone);
   const end = zonedWallClockToUtc(addDaysToDateKey(dayKey, 1), 0, timezone);
 
-  const [payments, invoices, appointments] = await Promise.all([
+  const [payments, invoices, appointments, handovers] = await Promise.all([
     prisma.payment.findMany({
       where: { clinicId: cid, voidedAt: null, receivedAt: { gte: start, lt: end } },
       include: {
@@ -49,12 +49,32 @@ export async function GET(req: NextRequest) {
       where: { clinicId: cid, deletedAt: null, date: { gte: start, lt: end } },
       select: { id: true, status: true },
     }),
+    // Cash that changed hands on the day, read from the same rows the cash
+    // board reads: the giver's count, the receiver's count, the count's
+    // difference and the handover's difference. A report that prints a balanced
+    // day while a recorded shortfall sits in this table is the defect this
+    // product exists to prevent.
+    prisma.cashHandover.findMany({
+      where: { clinicId: cid, createdAt: { gte: start, lt: end } },
+      include: { day: { include: { point: { select: { name: true } } } } },
+      orderBy: { createdAt: 'asc' },
+    }),
   ]);
+
+  // the handover rows carry ids, not names: resolve them once
+  const userIds = [...new Set(handovers.flatMap(h => [h.giverId, h.receiverId]))];
+  const names = new Map(
+    (await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } }))
+      .map(u => [u.id, u.name] as const),
+  );
 
   const totals = summarizePayments(payments);
 
   return ok({
     date: dayKey,
+    // a day still in progress is not a closed day: the numbers are what has
+    // landed so far, and the page says so instead of printing them as final
+    live: dayKey === dateKeyInZone(new Date(), timezone),
     dateLabel: fmtDate(start, timezone),
     timezone,
     ...totals,
@@ -62,6 +82,29 @@ export async function GET(req: NextRequest) {
     invoicedMinor: invoices.reduce((s, i) => s + i.totalMinor, 0),
     appointments: appointments.length,
     completed: appointments.filter(a => a.status === 'COMPLETED').length,
+    handovers: handovers.map(h => {
+      const openingMinor = h.day.openingFloatMinor;
+      // counted − expected is the count difference stored on the day, so
+      // expected is exact without recomputing the day's takings here
+      const countDiffMinor = h.day.differenceMinor ?? 0;
+      const expectedMinor = h.givenMinor - countDiffMinor;
+      return {
+        id: h.id,
+        at: h.createdAt,
+        point: h.day.point.name,
+        giver: names.get(h.giverId) ?? '—',
+        receiver: names.get(h.receiverId) ?? '—',
+        openingMinor,
+        takenMinor: expectedMinor - openingMinor,
+        expectedMinor,
+        countedMinor: h.givenMinor,
+        countDiffMinor,
+        handoverDiffMinor: h.differenceMinor,
+        receivedMinor: h.receivedMinor,
+      };
+    }),
+    handoverDiffMinor: handovers.reduce((sum, h) => sum + h.differenceMinor, 0),
+    countDiffMinor: handovers.reduce((sum, h) => sum + (h.day.differenceMinor ?? 0), 0),
     rows: payments.map(p => ({
       id: p.id,
       receiptNumber: p.receiptNumber,

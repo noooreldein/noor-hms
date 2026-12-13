@@ -6,7 +6,7 @@ import { BarChart, LineChart, DonutChart } from '@/components/charts/Charts';
 import { DateField } from '@/components/ui/DateField';
 import { Table } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
-import { fmtEGP } from '@/lib/money';
+import { fmtEGP, fmtDrawerDiff } from '@/lib/money';
 import { fmtDate, doctorName } from '@/lib/format';
 
 const METHOD_LABEL: Record<string, string> = {
@@ -68,6 +68,7 @@ export default function ReportsPage() {
                   <div className="text-2xl font-extrabold text-emerald-700">{fmtEGP(daily.totalMinor)}</div>
                 </div>
                 <div className="text-xs text-slate-500">
+                  {daily.live && <span className="me-2 rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">النهاردة — الأرقام لحد دلوقتي</span>}
                   {daily.count} دفعة · {daily.invoicesIssued} فاتورة صادرة · {daily.appointments} موعد
                   {daily.cashMinor > 0 && <> · كاش مستلم {fmtEGP(daily.cashMinor)}{daily.changeMinor > 0 && ` (باقي مُعاد ${fmtEGP(daily.changeMinor)})`}</>}
                 </div>
@@ -77,6 +78,26 @@ export default function ReportsPage() {
                   ))}
                 </div>
               </div>
+              {(daily.handovers ?? []).length > 0 && (
+                <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <div className="mb-1 text-xs font-bold text-slate-700">
+                    تسليم الدرج — {daily.handovers.length} تسليم، صافي الفرق {fmtDrawerDiff(daily.handoverDiffMinor ?? 0)}
+                  </div>
+                  {daily.handovers.map((h: any) => (
+                    <div key={h.id} className="text-[11px] leading-5 text-slate-600">
+                      <span className="font-bold text-slate-700">{h.point}</span> · {h.giver} سلّم {fmtEGP(h.countedMinor)} · {h.receiver} عدّ {fmtEGP(h.receivedMinor)}
+                      <span className="text-slate-400"> — افتتاحي {fmtEGP(h.openingMinor)}، متحصل {fmtEGP(h.takenMinor)}، المفروض {fmtEGP(h.expectedMinor)}</span>
+                      <span className={h.countDiffMinor === 0 ? 'text-slate-500' : h.countDiffMinor < 0 ? ' font-bold text-red-600' : ' font-bold text-amber-600'}>
+                        {' '}— فرق الجرد {fmtDrawerDiff(h.countDiffMinor)}
+                      </span>
+                      <span className={h.handoverDiffMinor === 0 ? 'text-slate-500' : ' font-bold text-red-600'}>
+                        {' '}— فرق التسليم {fmtDrawerDiff(h.handoverDiffMinor)}
+                      </span>
+                      <span className="text-slate-400"> · {fmtDate(h.at)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {daily.rows.length ? (
                 <div className="max-h-80 overflow-y-auto">
                   <table className="w-full">
