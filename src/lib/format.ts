@@ -123,6 +123,22 @@ export function fmtTime(value: Date | string | null | undefined, timeZone?: stri
   return p ? toArabicDigits(`${p.hour}:${p.minute}`) : '—';
 }
 
+/**
+ * 14:05 with Latin digits, for text that leaves the building.
+ *
+ * The rule for numerals, in one place: dates and money on a screen are
+ * Arabic-Indic, dates and money on a printed document or in a message sent to a
+ * patient are Latin — the same reason the invoice number is Latin, because the
+ * number on the paper has to be the number the bank and the tax authority read.
+ * A component never decides this for itself; it calls the formatter for the
+ * surface it is drawing.
+ */
+export function fmtTimeLatin(value: Date | string | null | undefined, timeZone?: string): string {
+  if (value == null || value === '') return '—';
+  const p = partsOf(value, timeZone);
+  return p ? `${p.hour}:${p.minute}` : '—';
+}
+
 /** dd/mm/yyyy for a date input, from the yyyy-mm-dd the API speaks. */
 const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
