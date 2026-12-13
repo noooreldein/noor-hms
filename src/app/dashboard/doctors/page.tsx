@@ -236,7 +236,7 @@ export default function DoctorsPage() {
               {timeOff.map((t: any) => (
                 <div key={t.id} className="border-b border-slate-100 py-1.5 text-xs last:border-0">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono">{String(t.date).slice(0, 10)}
+                  <span className="font-mono">{fmtDate(t.date)}
                     <span className="ms-2 text-slate-500">
                       {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} — ${fromMin(t.endMinute)}`}
                     </span>
