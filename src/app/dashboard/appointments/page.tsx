@@ -23,6 +23,7 @@ export default function AppointmentsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [invBusy, setInvBusy] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [cancelFor, setCancelFor] = useState<any>(null);
   const [status, setStatus] = useState('');
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
@@ -202,7 +203,7 @@ export default function AppointmentsPage() {
                     <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>
                     <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>
                     <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>
-                    <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'CANCELLED')}>إلغاء</Button>
+                    <Button size="sm" variant="outline" onClick={() => setCancelFor(a)}>إلغاء</Button>
                   </>}
                 </div>
                 {/* phone: one primary action on the row, the rest behind ⋯ — the
@@ -224,7 +225,7 @@ export default function AppointmentsPage() {
                           {!a.checkedInAt && <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSt(a.id, 'COMPLETED'); }}>تم ✓</button>}
                           <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSlot(null); setReschedule(a); }}>تأجيل</button>
                           <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSt(a.id, 'NO_SHOW'); }}>لم يحضر</button>
-                          <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setSt(a.id, 'CANCELLED'); }}>إلغاء</button>
+                          <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setCancelFor(a); }}>إلغاء</button>
                         </div>
                       </>)}
                     </div>
@@ -364,6 +365,21 @@ export default function AppointmentsPage() {
 
         </div>
       </div>
+
+      {cancelFor && (
+        <Modal title="إلغاء الموعد" onClose={() => setCancelFor(null)} width={430}>
+          <p className="text-sm leading-6">
+            هتلغي موعد <b>{cancelFor?.patient}</b> — {cancelFor?.dateLabel ?? (cancelFor ? fmtDateTime(cancelFor.date) : '')} مع {cancelFor?.doctor}.
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            الموعد هيفضل في السجل كـ«ملغي» ومش هيرجع تاني. لو المريض عايز وقت تاني، ده حجز جديد.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setCancelFor(null)}>سيب الموعد زي ما هو</Button>
+            <Button variant="outline" onClick={async () => { const id = cancelFor?.id; setCancelFor(null); if (id) await setSt(id, 'CANCELLED'); }}>أيوه، الغي الموعد</Button>
+          </div>
+        </Modal>
+      )}
 
       {closeDay && (
         <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>

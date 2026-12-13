@@ -72,10 +72,12 @@ export default function PharmacyPage() {
   const expiring = rows.filter(m => m.expiryState === 'expiring' || m.expiryState === 'expired');
   const value = rows.reduce((s, m) => s + m.stock * m.priceMinor, 0);
 
+  // colour marks a problem and nothing else: a healthy count is plain ink, so
+  // amber and red still mean something when they appear
   const stockBadge = (m: any) =>
     m.stock === 0 ? <Badge tone="red">نفد</Badge>
       : m.low ? <Badge tone="amber">{fmtInt(m.stock)} — أعد الطلب</Badge>
-      : <Badge tone="green">{fmtInt(m.stock)}</Badge>;
+      : <span className="font-mono text-xs text-slate-600">{fmtInt(m.stock)}</span>;
 
   const expiryBadge = (m: any) => {
     if (m.expiryState === 'none' || !m.expiryDate) return <span className="text-xs text-slate-400">—</span>;

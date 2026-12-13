@@ -635,20 +635,26 @@ const closedToday = board?.myClosed ?? null;
         {(board?.points ?? []).length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="table text-sm">
-              <thead><tr><th>نقطة الكاش</th><th>الحالة</th><th>افتتاحي</th><th>متحصل</th><th>المفروض</th><th>الجرد</th><th>فرق الجرد</th><th>فرق التسليم</th></tr></thead>
+              <thead><tr><th>نقطة الكاش</th><th>الحالة</th><th className="hidden sm:table-cell">افتتاحي</th><th className="hidden sm:table-cell">متحصل</th><th className="hidden sm:table-cell">المفروض</th><th>الجرد</th><th>فرق الجرد</th><th className="hidden sm:table-cell">فرق التسليم</th></tr></thead>
               <tbody>
                 {(board.points ?? []).map((p: any) => (
                   <tr key={p.pointId ?? p.name}>
                     <td>{p.name}</td>
                     <td>{p.status === 'open' ? 'مفتوح' : p.status === 'awaiting_handover' ? 'مستني المستلم'
                       : p.status === 'closed' ? 'مقفول' : 'مافتحش النهاردة'}</td>
-                    <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.openingFloatMinor ?? 0)}</td>
-                    <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
-                    <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.expectedMinor ?? 0)}</td>
+                    <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.openingFloatMinor ?? 0)}</td>
+                    <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
+                    <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.expectedMinor ?? 0)}</td>
                     <td className="font-mono">{p.countedMinor == null ? '—' : fmtEGP(p.countedMinor)}</td>
                     <td className={`font-mono ${diffTone(p.countedMinor == null ? null : p.countedMinor - p.expectedMinor)}`}>
-                      {p.countedMinor == null ? '—' : fmtDrawerDiff(p.countedMinor - p.expectedMinor)}</td>
-                    <td className={`font-mono ${diffTone(board.handoverDiffs?.[p.pointId] ?? null)}`}>
+                      {p.countedMinor == null ? '—' : fmtDrawerDiff(p.countedMinor - p.expectedMinor)}
+                      {/* on a phone the handover difference rides under the count
+                          difference instead of its own column */}
+                      <div className={`mt-0.5 text-[11px] sm:hidden ${diffTone(board.handoverDiffs?.[p.pointId] ?? null)}`}>
+                        {board.handoverDiffs?.[p.pointId] != null ? `تسليم: ${fmtDrawerDiff(board.handoverDiffs[p.pointId])}` : ''}
+                      </div>
+                    </td>
+                    <td className={`hidden font-mono sm:table-cell ${diffTone(board.handoverDiffs?.[p.pointId] ?? null)}`}>
                       {p.status === 'awaiting_handover' ? 'مستني عدّ المستلم'
                         : board.handoverDiffs?.[p.pointId] != null ? fmtDrawerDiff(board.handoverDiffs[p.pointId])
                         : '—'}</td>
