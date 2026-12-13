@@ -96,7 +96,7 @@ export default function MyAppointmentsPage() {
           render={a => {
             const s = statusBadge(a.status);
             return [
-              <td key="d" className="td font-mono text-xs">{a.dateLabel ?? fmtDateTime(a.date)}</td>,
+              <td key="d" className="td whitespace-nowrap font-mono text-xs">{a.dateLabel ?? fmtDateTime(a.date)}</td>,
               <td key="dr" className="td font-semibold">{doctorName(a.doctor)}
                 <div className="text-[11px] font-normal text-slate-500">{a.specialty}</div></td>,
               <td key="c" className="td text-slate-500">{a.clinic}</td>,

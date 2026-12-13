@@ -9,6 +9,7 @@ import { SearchBox } from '@/components/ui/SearchBox';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
 import { DateField } from '@/components/ui/DateField';
+import { Ident } from '@/components/ui/Ident';
 
 const empty = { name: '', phone: '', email: '', gender: '', birthDate: '', address: '', notes: '', nationalId: '' };
 
@@ -74,7 +75,7 @@ export default function PatientsPage() {
               {p.name}
               {p.deletedAt && <Badge tone="red">محذوف</Badge>}
             </td>,
-            <td key="p" className="td font-mono text-xs">{p.phone}</td>,
+            <td key="p" className="td font-mono text-xs"><Ident>{p.phone}</Ident></td>,
             <td key="g" className="td hidden sm:table-cell">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
             <td key="b" className="td hidden text-xs text-slate-500 sm:table-cell">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
             <td key="no" className="td hidden max-w-48 truncate text-xs text-slate-500 sm:table-cell">{p.notes || '—'}</td>,

@@ -31,3 +31,13 @@ body tr:hover { }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* An identifier or any value whose parts have a fixed order: it never breaks
+   inside itself, and it never reverses inside a right-to-left line. Applied
+   through <Ident>, so a new screen inherits the rule instead of re-learning it. */
+.ident {
+  white-space: nowrap;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}

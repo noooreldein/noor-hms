@@ -13,6 +13,7 @@ import { isOverdue } from '@/lib/invoice-status';
 import { fmtDrawerDiff, fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
+import { Ident } from '@/components/ui/Ident';
 
 const METHOD_LABEL: Record<string, string> = {
   CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
@@ -159,7 +160,7 @@ export default function BillingPage() {
             // red means one thing on this screen: the money is past its due date
             const late = isOverdue(inv);
             return [
-              <td key="n" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">{inv.number}</td>,
+              <td key="n" className="td hidden font-mono text-xs sm:table-cell"><Ident>{inv.number}</Ident></td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
               <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
               <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-slate-500 sm:table-cell">{fmtDate(inv.issuedAt)}</td>,
@@ -223,7 +224,7 @@ export default function BillingPage() {
               <div className="mt-3 max-h-56 overflow-y-auto">
                 {(payerStatement.invoices ?? []).map((i: any) => (
                   <div key={i.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
-                    <span className="font-mono">{i.number}</span>
+                    <Ident className="font-mono">{i.number}</Ident>
                     <span>{i.patient}</span>
                     <span className="font-mono">{fmtEGP(i.payerShareMinor)}</span>
                     <span className={i.remainingByPayerMinor ? 'text-amber-700' : 'text-slate-500'}>
@@ -460,7 +461,7 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
             <tbody>
               {rows.map(p => (
                 <tr key={p.id} className={p.voidedAt ? 'opacity-50' : ''}>
-                  <td className="td font-mono text-xs">{p.receiptNumber}</td>
+                  <td className="td font-mono text-xs"><Ident>{p.receiptNumber}</Ident></td>
                   <td className="td font-mono text-xs">{fmtDate(p.receivedAt)}</td>
                   <td className="td text-xs">{METHOD_LABEL[p.method] ?? p.method}</td>
                   <td className="td font-mono text-xs">{fmtEGP(p.amountMinor)}</td>

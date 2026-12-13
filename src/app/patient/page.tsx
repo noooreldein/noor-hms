@@ -73,7 +73,7 @@ export default function PatientHome() {
         </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard label="مواعيد قادمة" value={appts.filter(a => a.status === 'SCHEDULED').length} tone="text-emerald-600" />
+        <StatCard label="مواعيد قادمة" value={appts.filter(a => a.status === 'SCHEDULED').length} />
         <StatCard label="روشتاتي" value={rx.length} />
         <StatCard label="رسائل غير مقروءة" value={unread} tone={unread ? 'text-red-600' : 'text-slate-900'} />
       </div>

@@ -6,6 +6,7 @@ import { Badge, statusBadge } from '@/components/ui/Badge';
 import { StatCard } from '@/components/ui/StatCard';
 import { fmtEGP } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
+import { Ident } from '@/components/ui/Ident';
 
 export default function MyInvoicesPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -25,7 +26,7 @@ export default function MyInvoicesPage() {
           render={i => {
             const s = statusBadge(i.status);
             return [
-              <td key="n" className="td font-mono text-xs">{i.number}</td>,
+              <td key="n" className="td font-mono text-xs"><Ident>{i.number}</Ident></td>,
               <td key="c" className="td font-semibold">{i.clinic}</td>,
               <td key="d" className="td text-xs text-slate-500">{fmtDate(i.issuedAt)}</td>,
               <td key="t" className="td font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,

@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { isEgyptianMobile } from '@/lib/phone';
 import { ARABIC_WEEK, WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
+import { Ident } from '@/components/ui/Ident';
 
 const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طبيب', ASSISTANT: 'مساعد' };
 
@@ -137,7 +138,7 @@ export default function SettingsPage() {
           <div className="card-body text-sm">
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الاسم</span><b>{c.name}</b></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">التخصص</span><span>{c.specialty || '—'}</span></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><span className="font-mono text-xs" dir="ltr">{c.phone || '—'}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><Ident className="font-mono text-xs">{c.phone || '—'}</Ident></div>
             <div className="flex justify-between py-2"><span className="text-slate-500">العنوان</span><span>{c.address || '—'}</span></div>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { Table } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
 import { fmtEGP, fmtDrawerDiff } from '@/lib/money';
 import { fmtDate, doctorName } from '@/lib/format';
+import { Ident } from '@/components/ui/Ident';
 
 const METHOD_LABEL: Record<string, string> = {
   CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
@@ -134,7 +135,7 @@ export default function ReportsPage() {
                     <tbody>
                       {daily.rows.map((r: any) => (
                         <tr key={r.id}>
-                          <td className="td hidden font-mono text-xs sm:table-cell">{r.receiptNumber}</td>
+                          <td className="td hidden font-mono text-xs sm:table-cell"><Ident>{r.receiptNumber}</Ident></td>
                           <td className="td font-semibold">{r.patient}</td>
                           <td className="td hidden text-xs text-slate-500 sm:table-cell">{r.doctor ? doctorName(r.doctor) : '—'}</td>
                           <td className="td hidden font-mono text-xs sm:table-cell">{r.invoiceNumber}</td>

@@ -14,6 +14,7 @@ import { VisitNoteEditor } from '@/components/VisitNoteEditor';
 import { VitalsPanel } from '@/components/VitalsPanel';
 import { isolateLtrRuns } from '@/lib/ltr-isolate';
 import { DateField } from '@/components/ui/DateField';
+import { Ident } from '@/components/ui/Ident';
 
 /** Numbers, dates and drug names stay whole inside Arabic text on screen too. */
 const iso = (value: unknown) => isolateLtrRuns(String(value ?? ''));
@@ -120,7 +121,7 @@ export default function PatientFilePage() {
         <div className="card">
           <div className="card-head"><h3 className="font-bold">البيانات الأساسية</h3></div>
           <div className="card-body text-sm">
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><span className="font-mono" dir="ltr">{p.phone}</span></div>
+            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><Ident className="font-mono">{p.phone}</Ident></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الرقم القومي</span><span className="font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">النوع</span><span>{p.gender || '—'}</span></div>
@@ -236,7 +237,7 @@ export default function PatientFilePage() {
           <div className="card-body max-h-80 overflow-y-auto text-sm">
             {data.invoices.map((inv: any) => (
               <div key={inv.id} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
-                <span className="font-mono text-xs">{inv.number}</span>
+                <Ident className="font-mono text-xs">{inv.number}</Ident>
                 <span className="flex items-center gap-2">
                   <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" className="text-[11px] font-bold text-brand-600">طباعة</a>
                   <span className="font-bold">{fmtEGP(inv.total)}</span>

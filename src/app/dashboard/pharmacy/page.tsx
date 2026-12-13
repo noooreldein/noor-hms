@@ -98,7 +98,7 @@ export default function PharmacyPage() {
     <>
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="أدوية مسجلة" value={fmtInt(rows.length)} />
-        <StatCard label="قيمة المخزون" value={fmtEGP(value)} tone="text-brand-600" />
+        <StatCard label="قيمة المخزون" value={fmtEGP(value)} />
         <StatCard label="تحت حد الطلب" value={fmtInt(low.length)} tone={low.length ? 'text-amber-600' : 'text-slate-900'} />
         <StatCard label="أدوية قاربت على الانتهاء" value={fmtInt(expiring.length)} tone={expiring.length ? 'text-red-600' : 'text-slate-900'} />
       </div>
@@ -189,9 +189,15 @@ export default function PharmacyPage() {
                 {d.lines.map((l: any) => `${l.name} ×${l.qty}`).join(' · ')}
               </td>,
               <td key="t" className="td whitespace-nowrap font-mono text-xs font-bold">{fmtEGP(d.totalMinor)}</td>,
-              <td key="s" className="td">{d.voidedAt ? <Badge tone="red">ملغي</Badge> : <Badge tone="green">تم</Badge>}</td>,
+              <td key="s" className="td">{d.voidedAt ? <Badge tone="red">ملغي</Badge> : <Badge tone="gray">تم</Badge>}</td>,
               <td key="a" className="td whitespace-nowrap">
-                {!d.voidedAt && <Button size="sm" variant="danger" onClick={() => setVoidId(d.id)}>إلغاء الصرف</Button>}
+                {/* one action, so the phone gets the trigger rather than a label
+                    that pushes the table 13px past its wrapper */}
+                {!d.voidedAt && (<>
+                  <span className="hidden sm:inline"><Button size="sm" variant="danger" onClick={() => setVoidId(d.id)}>إلغاء الصرف</Button></span>
+                  <button aria-label="إلغاء الصرف" onClick={() => setVoidId(d.id)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600 sm:hidden">⋯</button>
+                </>)}
               </td>,
             ]} />
         </div>

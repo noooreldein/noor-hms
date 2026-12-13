@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Ident } from '@/components/ui/Ident';
 
 const FEATURES = [
   { icon: '📁', t: 'ملف طبي شامل', d: 'زيارات، روشتات، تحاليل وأشعة مرفقة، وملاحظات — كل حاجة عن المريض في مكان واحد.' },
@@ -133,7 +134,7 @@ export default function LandingPage() {
             <Link href="/patient/doctors" className="hover:text-brand-600">احجز موعد</Link>
             <Link href="/patient/login" className="hover:text-brand-600">بوابة المريض</Link>
             <Link href="/login" className="hover:text-brand-600">دخول الإدارة</Link>
-            {clinic?.phone && <span className="font-mono" dir="ltr">{clinic.phone}</span>}
+            {clinic?.phone && <Ident className="font-mono">{clinic.phone}</Ident>}
           </div>
         </div>
       </footer>
