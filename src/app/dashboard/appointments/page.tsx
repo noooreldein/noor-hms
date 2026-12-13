@@ -223,6 +223,10 @@ export default function AppointmentsPage() {
                     : <Button size="sm" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>)}
                   {a.status === 'COMPLETED' && !a.invoiced &&
                     <Button size="sm" variant="outline" disabled={invBusy === a.id} onClick={() => invoiceVisit(a.id)}>فاتورة</Button>}
+                  {/* an invoiced visit keeps its number on the phone too — the desk
+                      shows it, and without it the row looks like nothing happened */}
+                  {a.status === 'COMPLETED' && a.invoiced &&
+                    <span className="text-[11px] text-slate-500">فاتورة <span className="whitespace-nowrap">{a.invoiceNumber}</span></span>}
                   {a.status === 'SCHEDULED' && (
                     <div className="relative">
                       <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === a.id ? null : a.id)}
