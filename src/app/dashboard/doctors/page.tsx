@@ -209,8 +209,10 @@ export default function DoctorsPage() {
             ))}
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setOffConflict(null)}>رجوع</Button>
-            <Button onClick={() => addTimeOff(true)}>سجّل الإجازة برضه</Button>
+            {/* the safe way out is the default: stranding seven patients has to
+                be the deliberate click, not the one an enter key lands on */}
+            <Button variant="danger" onClick={() => addTimeOff(true)}>سجّل الإجازة برضه</Button>
+            <Button onClick={() => setOffConflict(null)} autoFocus>رجوع</Button>
           </div>
         </Modal>
       )}
