@@ -9,7 +9,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { SearchBox } from '@/components/ui/SearchBox';
 import { DateField } from '@/components/ui/DateField';
 import { useToast } from '@/components/ui/Toast';
-import { fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
+import { fmtDrawerDiff, fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
 
@@ -500,6 +500,8 @@ function DrawerCard() {
   const [counted, setCounted] = useState('');
   const [handover, setHandover] = useState('');
   const [note, setNote] = useState('');
+  const [received, setReceived] = useState('');
+  const [receiveNote, setReceiveNote] = useState('');
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
 
@@ -509,7 +511,8 @@ function DrawerCard() {
   useEffect(load, [load]);
 
   const mine = board?.mine ?? null;
-  const closedToday = (board?.points ?? []).find((p: any) => p.userId && p.status === 'closed') ?? null;
+  const closedToday = board?.myClosed ?? null;
+  const myHand = board?.myHandover ?? null;
 
   const open = async () => {
     setBusy(true);
@@ -528,16 +531,28 @@ function DrawerCard() {
   const close = async () => {
     const c = readAmount(counted);
     if (!c.ok) return toast('اكتب الجرد اللي عدّيته', 'err');
-    const h = readAmount(handover);
     setBusy(true);
     try {
       const res = await api<any>('/api/cash/close', {
         method: 'POST',
-        body: { countedMinor: c.minor, handoverMinor: h.ok ? h.minor : null, note: note || null },
+        body: { countedMinor: c.minor, note: note || null },
       });
-      const diff = res.row?.differenceMinor ?? 0;
-      toast(diff === 0 ? 'الدرج اتقفل مطابق ✓' : `الدرج اتقفل بفرق ${fmtEGP(diff)}`);
-      setCounted(''); setHandover(''); setNote(''); load();
+      toast(res.awaitingReceiver ? 'سجلنا جردك — الدرج مستني عدّ المستلم' : 'الدرج اتقفل ✓');
+      setCounted(''); setNote(''); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setBusy(false); }
+  };
+
+  const receive = async () => {
+    const amount = readAmount(received);
+    if (!amount.ok) return toast('اكتب اللي عدّيته في إيدك', 'err');
+    setBusy(true);
+    try {
+      const res = await api<any>('/api/cash/handover', {
+        method: 'POST', body: { receivedMinor: amount.minor, note: receiveNote || null },
+      });
+      toast(`استلمت — ${fmtDrawerDiff(res.handover?.differenceMinor ?? 0)}`);
+      setReceived(''); setReceiveNote(''); load();
     } catch (e: any) { toast(e.message, 'err'); }
     finally { setBusy(false); }
   };
@@ -549,7 +564,28 @@ function DrawerCard() {
         {board?.day && <span className="text-xs text-slate-500">{fmtDate(`${board.day}T00:00:00Z`)}</span>}
       </div>
       <div className="card-body">
-        {!board ? <div className="text-sm text-slate-500">جاري التحميل...</div> : mine ? (
+        {!board ? <div className="text-sm text-slate-500">جاري التحميل...</div> : (board.awaiting ?? []).length > 0 ? (
+          <>
+            {(board.awaiting ?? []).map((a: any) => (
+              <div key={a.pointId} className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <b>{a.name}</b> عدّ <b className="font-mono">{fmtEGP(a.countedMinor ?? 0)}</b> ومستني المستلم يعدّ —
+                الدرج مش بيتقفل غير لما الطرفين يعدّوا.
+              </div>
+            ))}
+            <div className="mt-1 flex flex-wrap items-end gap-2">
+              <div><label className="field-label">اللي عدّيته في إيدك</label>
+                <input className="inp max-w-40" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} /></div>
+              <div><label className="field-label">ملاحظة</label>
+                <input className="inp max-w-52" value={receiveNote} onChange={e => setReceiveNote(e.target.value)} /></div>
+              <Button disabled={busy} onClick={receive}>استلمت الكاش</Button>
+            </div>
+          </>
+        ) : mine && mine.status === 'awaiting_handover' ? (
+          <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            جردك <b className="font-mono">{fmtEGP(mine.countedMinor ?? 0)}</b> متسجل، والدرج مستني عدّ المستلم.
+            مفيش قبض كاش لحد ما يتقفل.
+          </div>
+        ) : mine ? (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
               <div><div className="text-xs text-slate-500">عُهدة افتتاحية</div><div className="font-mono font-bold">{fmtEGP(mine.openingFloatMinor)}</div></div>
@@ -559,29 +595,60 @@ function DrawerCard() {
             <div className="mt-3 grid gap-2 sm:grid-cols-4">
               <div><label className="field-label">الجرد (اللي عدّيته)</label>
                 <input className="inp" inputMode="decimal" value={counted} onChange={e => setCounted(e.target.value)} /></div>
-              <div><label className="field-label">استلمت كام (المستلم)</label>
-                <input className="inp" inputMode="decimal" value={handover} onChange={e => setHandover(e.target.value)} /></div>
               <div><label className="field-label">ملاحظة</label>
                 <input className="inp" value={note} onChange={e => setNote(e.target.value)} /></div>
               <div className="flex items-end"><Button disabled={busy} onClick={close}>اقفل الدرج</Button></div>
             </div>
             <div className="mt-2 text-xs text-slate-500">
-              الكاش مش بيتقبض من غير درج مفتوح، والمفروض محسوب من الدفعات مش مكتوب بإيدك.
+              الكاش مش بيتقبض من غير درج مفتوح، والمفروض محسوب من الدفعات مش مكتوب بإيدك. عدّك لوحده مش بيقفل الدرج —
+              المستلم بيعدّ هو كمان على شاشته، والفرق بيتسجل زي ما هو.
             </div>
           </>
         ) : (
           <>
             <div className="text-sm text-slate-600">
-              {closedToday
-                ? `الدرج اتقفل النهاردة بجرد ${fmtEGP(closedToday.countedMinor ?? 0)}${closedToday.differenceMinor ? ` — فرق ${fmtEGP(closedToday.differenceMinor)}` : ''}.`
+              {myHand
+                ? `${myHand.amGiver ? 'سلّمت الدرج' : 'استلمت الدرج'} — ${myHand.amGiver ? 'انت عدّيت' : 'اللي سلّم عدّ'} ${fmtEGP(myHand.amGiver ? myHand.givenMinor : myHand.givenMinor)}، ${myHand.amGiver ? 'والمستلم عدّ' : 'وانت عدّيت'} ${fmtEGP(myHand.receivedMinor)} — ${fmtDrawerDiff(myHand.differenceMinor)}.`
+                : closedToday
+                ? `الدرج اتقفل النهاردة بجرد ${fmtEGP(closedToday.countedMinor ?? 0)} — ${fmtDrawerDiff(closedToday.differenceMinor)} عن المفروض.`
                 : 'مفيش درج مفتوح — الكاش مش هيتقبض غير لما تفتحه بالعُهدة اللي بدأت بيها.'}
             </div>
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <div><label className="field-label">العُهدة الافتتاحية</label>
-                <input className="inp max-w-40" inputMode="decimal" value={float} onChange={e => setFloat(e.target.value)} /></div>
+                <input className="inp max-w-40" inputMode="decimal" value={float} onChange={e => setFloat(e.target.value)}
+                  placeholder={board?.lastReceivedMinor != null ? String(board.lastReceivedMinor / 100) : '0.00'} /></div>
               <Button disabled={busy || !!closedToday} onClick={open}>افتح الدرج</Button>
+              {board?.lastReceivedMinor != null && (
+                <span className="text-xs text-slate-500">
+                  سايبه فاضي؟ الدرج هيفتح على آخر استلام {fmtEGP(board.lastReceivedMinor)}.
+                </span>
+              )}
             </div>
           </>
+        )}
+        {(board?.points ?? []).length > 0 && (
+          <div className="mt-4 overflow-x-auto">
+            <table className="table text-sm">
+              <thead><tr><th>نقطة الكاش</th><th>الحالة</th><th>افتتاحي</th><th>متحصل</th><th>المفروض</th><th>الجرد</th><th>الفرق</th></tr></thead>
+              <tbody>
+                {(board.points ?? []).map((p: any) => (
+                  <tr key={p.pointId ?? p.name}>
+                    <td>{p.name}</td>
+                    <td>{p.status === 'open' ? 'مفتوح' : p.status === 'awaiting_handover' ? 'مستني المستلم'
+                      : p.status === 'closed' ? 'مقفول' : 'مافتحش النهاردة'}</td>
+                    <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.openingFloatMinor ?? 0)}</td>
+                    <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
+                    <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.expectedMinor ?? 0)}</td>
+                    <td className="font-mono">{p.countedMinor == null ? '—' : fmtEGP(p.countedMinor)}</td>
+                    <td className={`font-mono ${(board.handoverDiffs?.[p.pointId] ?? p.differenceMinor) ? 'text-rose-700' : ''}`}>
+                      {p.status === 'awaiting_handover' ? 'مستني عدّ المستلم'
+                        : board.handoverDiffs?.[p.pointId] != null ? fmtDrawerDiff(board.handoverDiffs[p.pointId])
+                        : p.differenceMinor == null ? '—' : fmtDrawerDiff(p.differenceMinor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

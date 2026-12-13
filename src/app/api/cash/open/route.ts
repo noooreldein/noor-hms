@@ -15,7 +15,9 @@ export async function POST(req: NextRequest) {
       clinicId: session.clinicId!,
       userId: session.userId,
       name: me?.name ?? 'الكاشير',
-      openingFloatMinor: Number(body?.openingFloatMinor ?? 0),
+      openingFloatMinor: body?.openingFloatMinor == null || body?.openingFloatMinor === ''
+        ? null
+        : Number(body.openingFloatMinor),
     });
     return ok(result);
   } catch (e) {

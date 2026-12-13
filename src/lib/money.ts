@@ -32,6 +32,18 @@ export function fmtEGP(minor: number | null | undefined): string {
 }
 
 /**
+ * A cash difference as the word for its direction plus the amount: a drawer
+ * that came up short says عجز, one that came up over says زيادة, and a drawer
+ * that matched says مطابق. A bare number would leave the reader to guess which
+ * way the money went.
+ */
+export function fmtDrawerDiff(minor: number | null | undefined): string {
+  const v = Math.round(Number(minor) || 0);
+  if (!v) return 'مطابق';
+  return `${v < 0 ? 'عجز' : 'زيادة'} ${fmtEGP(Math.abs(v))}`;
+}
+
+/**
  * Read an amount a person typed into a field: "1200", "1,200.50", "١٢٠٠٫٥".
  * Returns piastres, or the Arabic error to show next to the field.
  */

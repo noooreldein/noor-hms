@@ -28,7 +28,7 @@ export class CashError extends Error {
   }
 }
 
-const dayRow = (dateKey: string) => new Date(`${dateKey}T00:00:00Z`);
+export const dayRow = (dateKey: string) => new Date(`${dateKey}T00:00:00Z`);
 
 export async function businessDayKey(clinicId: string, at: Date = new Date()): Promise<string> {
   return dateKeyInZone(at, await getClinicTimezone(clinicId));
@@ -85,7 +85,7 @@ export interface DrawerRow {
   differenceMinor: number | null;
   /** 'none' means no drawer was opened at this point on that day at all, which is
    *  not the same as one that opened and closed: the screen says different things. */
-  status: 'open' | 'closed' | 'none';
+  status: 'open' | 'awaiting_handover' | 'closed' | 'none';
   openedAt: Date | null;
   closedAt: Date | null;
   note: string | null;
@@ -114,7 +114,7 @@ export async function cashBoard(clinicId: string, dayKey?: string): Promise<{ da
       countedMinor: row?.countedMinor ?? null,
       handoverMinor: row?.handoverMinor ?? null,
       differenceMinor: row?.differenceMinor ?? null,
-      status: row ? (row.status as 'open' | 'closed') : 'none',
+      status: row ? (row.status as DrawerRow['status']) : 'none',
       openedAt: row?.openedAt ?? null,
       closedAt: row?.closedAt ?? null,
       note: row?.note ?? null,
@@ -134,9 +134,13 @@ export async function drawerOpen(clinicId: string, userId: string): Promise<bool
 }
 
 export async function openDrawer(params: {
-  clinicId: string; userId: string; name: string; openingFloatMinor: number;
+  clinicId: string; userId: string; name: string; openingFloatMinor: number | null;
 }) {
-  const { clinicId, userId, name, openingFloatMinor } = params;
+  const { clinicId, userId, name } = params;
+  // no float typed means «the cash I was handed»: the next shift opens on the
+  // receiver's count, so a shortage cannot be absorbed by starting from a round
+  // number somebody chose this morning
+  const openingFloatMinor = params.openingFloatMinor ?? (await lastReceivedMinor(clinicId, userId)) ?? 0;
   if (!Number.isInteger(openingFloatMinor) || openingFloatMinor < 0) {
     throw new CashError('NOT_OPEN', 'العُهدة الافتتاحية لازم تكون مبلغاً صحيحاً غير سالب');
   }
@@ -146,6 +150,9 @@ export async function openDrawer(params: {
     where: { pointId_businessDay: { pointId: point.id, businessDay: dayRow(day) } },
   });
   if (existing?.status === 'open') return { alreadyOpen: true as const, day, row: existing };
+  if (existing?.status === 'awaiting_handover') {
+    throw new CashError('NOT_OPEN', 'الدرج مستني عدّ المستلم قبل ما يتقفل — متسجلش جردك خلاص؟');
+  }
   if (existing) {
     // a drawer that already closed today says so, with the count that closed it,
     // rather than reporting success and changing nothing
@@ -176,11 +183,16 @@ export async function closeDrawer(params: {
   const existing = await prisma.cashDay.findUnique({
     where: { pointId_businessDay: { pointId: point.id, businessDay: dayRow(day) } },
   });
-  if (!existing || existing.status !== 'open') {
+  if (!existing || existing.status === 'closed') {
     throw new CashError('NOT_OPEN', 'مفيش درج مفتوح للكاشير ده النهاردة.');
   }
   const taken = await takenMinor(clinicId, point, day);
   const expected = existing.openingFloatMinor + taken;
+
+  // The giver's count is recorded here; the day does not close on it. Cash that
+  // changes hands is counted by both people, so the shift waits for the receiver
+  // (see receiveHandover) — a handover one person can finish alone is a handover
+  // that will be finished alone.
   const row = await prisma.cashDay.update({
     where: { id: existing.id },
     data: {
@@ -188,10 +200,65 @@ export async function closeDrawer(params: {
       handoverMinor: handoverMinor ?? null,
       differenceMinor: countedMinor - expected,
       note: note ?? null,
-      status: 'closed',
+      status: 'awaiting_handover',
       closedById: userId,
-      closedAt: new Date(),
     },
   });
-  return { day, expectedMinor: expected, takenMinor: taken, row };
+  return { day, expectedMinor: expected, takenMinor: taken, row, awaitingReceiver: true as const };
+}
+
+/**
+ * The receiver counts the cash in their own hands, and that closes the shift.
+ *
+ * The receiver must be a different person from the giver, and the amount they
+ * count is stored beside the giver's count rather than replacing it, so the gap
+ * between the two stays on the record. Their count is also what the next shift
+ * opens on: a shortage cannot be absorbed by starting fresh from a round number.
+ */
+export async function receiveHandover(params: {
+  clinicId: string; receiverId: string; receiverName: string;
+  receivedMinor: number; note?: string | null;
+}) {
+  const { clinicId, receiverId, receivedMinor, note } = params;
+  if (!Number.isInteger(receivedMinor) || receivedMinor < 0) {
+    throw new CashError('NOT_OPEN', 'الجرد لازم يكون مبلغاً صحيحاً غير سالب');
+  }
+  const day = await businessDayKey(clinicId);
+  const dayRow_ = await prisma.cashDay.findFirst({
+    where: { clinicId, businessDay: dayRow(day), status: 'awaiting_handover' },
+    include: { point: true },
+    orderBy: { countedMinor: 'desc' },
+  });
+  if (!dayRow_) throw new CashError('NOT_OPEN', 'مفيش درج مستني عدّ من المستلم النهاردة.');
+
+  const giverId = dayRow_.closedById ?? dayRow_.openedById ?? '';
+  if (giverId === receiverId) {
+    throw new CashError('NOT_OPEN', 'اللي بيعدّ مش ينفع يكون نفس اللي سلّم — لازم شخص تاني يعدّ.');
+  }
+  const givenMinor = dayRow_.countedMinor ?? 0;
+  const differenceMinor = receivedMinor - givenMinor;
+
+  const [handover, closed] = await prisma.$transaction([
+    prisma.cashHandover.create({
+      data: {
+        clinicId, dayId: dayRow_.id, giverId, receiverId,
+        receivedMinor, givenMinor, differenceMinor, note: note ?? null,
+      },
+    }),
+    prisma.cashDay.update({
+      where: { id: dayRow_.id },
+      data: { status: 'closed', closedAt: new Date(), handoverMinor: receivedMinor },
+    }),
+  ]);
+  return { day, handover, row: closed, expectedNextOpeningMinor: receivedMinor };
+}
+
+/** The last amount this person received in a handover, for their opening float. */
+export async function lastReceivedMinor(clinicId: string, userId: string): Promise<number | null> {
+  const last = await prisma.cashHandover.findFirst({
+    where: { clinicId, receiverId: userId },
+    orderBy: { createdAt: 'desc' },
+    select: { receivedMinor: true },
+  });
+  return last?.receivedMinor ?? null;
 }

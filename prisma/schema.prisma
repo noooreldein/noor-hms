@@ -359,6 +359,32 @@ model CashPoint {
   @@unique([clinicId, key])
 }
 
+/// Cash changing hands between two people.
+///
+/// The giver counts what they hold, the receiver counts what they were given, and
+/// both numbers are stored: neither overwrites the other and the gap stays
+/// visible. A day cannot close until a receiver has counted, so a handover one
+/// person can complete alone is impossible by construction — the receiver is a
+/// different user from the giver, checked on the way in.
+model CashHandover {
+  id               String   @id @default(cuid())
+  clinicId         String
+  dayId            String   @unique
+  day              CashDay  @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  giverId          String
+  receiverId       String
+  /// What the receiver counted in their own hands
+  receivedMinor    Int
+  /// What the giver counted, copied here so the handover reads on its own
+  givenMinor       Int
+  /// received − given: positive means more arrived than left
+  differenceMinor  Int
+  note             String?
+  createdAt        DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+}
+
 model CashDay {
   id                String    @id @default(cuid())
   clinicId          String
@@ -378,6 +404,7 @@ model CashDay {
   closedById        String?
   openedAt          DateTime  @default(now())
   closedAt          DateTime?
+  handover          CashHandover?
 
   @@unique([pointId, businessDay])
   @@index([clinicId, businessDay])
