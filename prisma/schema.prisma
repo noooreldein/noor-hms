@@ -71,6 +71,7 @@ model Clinic {
   visitNotes           VisitNote[]
   vitals               Vital[]
   cashPoints CashPoint[]
+  doctorPayouts DoctorPayout[]
 }
 
 model Patient {
@@ -143,6 +144,15 @@ model Doctor {
   dispenses     Dispense[]
 
   @@index([clinicId])
+  /// The doctor's share of what was collected for his visits, in basis points
+  /// (3000 = 30%). Zero means no share is owed, which is the honest default for
+  /// a salaried doctor rather than a number the clinic never agreed to.
+  shareBp       Int             @default(0)
+  /// A fixed fee per completed visit, for a doctor paid per head rather than by
+  /// percentage. Both can be set: a clinic often agrees a small fee per visit
+  /// plus a share of what is collected.
+  visitFeeMinor Int             @default(0)
+  payouts       DoctorPayout[]
 }
 
 model Appointment {
@@ -236,6 +246,38 @@ model Medicine {
 /// point, one row per point per business day, the expected figure computed from the
 /// collections and never stored), because a person who learns one Madar product
 /// should not meet a different drawer in the next one.
+/// What the clinic owes a doctor for a period, and what it has paid.
+///
+/// The base is the money actually collected for that doctor's visits — payments,
+/// not invoices — because a share of an invoice nobody paid is a number the
+/// clinic cannot hand over. The share is computed from the rule on the doctor and
+/// stored with the period, so a later change to the rule cannot rewrite a past
+/// payout.
+model DoctorPayout {
+  id               String   @id @default(cuid())
+  clinicId         String
+  clinic           Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  doctorId         String
+  doctor           Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  periodStart      DateTime
+  periodEnd        DateTime
+  baseMinor        Int
+  shareBp          Int
+  visitFeeMinor    Int      @default(0)
+  visits           Int      @default(0)
+  shareMinor       Int
+  adjustmentsMinor Int      @default(0)
+  totalMinor       Int
+  status           String   @default("unpaid")
+  note             String?
+  createdById      String?
+  paidAt           DateTime?
+  createdAt        DateTime @default(now())
+
+  @@unique([doctorId, periodStart, periodEnd])
+  @@index([clinicId, periodEnd])
+}
+
 model CashPoint {
   id        String    @id @default(cuid())
   clinicId  String

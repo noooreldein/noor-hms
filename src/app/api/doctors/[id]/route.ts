@@ -7,6 +7,18 @@ async function owned(id: string, clinicId: string) {
   return prisma.doctor.findFirst({ where: { id, clinicId } });
 }
 
+/** The share rule: basis points of what was collected, and a fee per visit. */
+function shareFields(body: any) {
+  const out: Record<string, number> = {};
+  if (body?.shareBp != null) {
+    const bp = Number(body.shareBp);
+    if (Number.isFinite(bp) && bp >= 0 && bp <= 10_000) out.shareBp = Math.trunc(bp);
+  }
+  const fee = minorFromBody(body ?? {}, 'visitFeeMinor', 'visitFee');
+  if (fee.ok && (body?.visitFee != null || body?.visitFeeMinor != null)) out.visitFeeMinor = fee.minor;
+  return out;
+}
+
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
@@ -22,6 +34,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(body.phone !== undefined && { phone: body.phone || null }),
       ...((body.fee != null || body.feeMinor != null) && { feeMinor: fee.minor }),
       ...(body.slotMinutes != null && { slotMinutes: Math.min(480, Math.max(5, Number(body.slotMinutes) || 20)) }),
+      ...shareFields(body),
     },
   });
   return ok(doctor);
