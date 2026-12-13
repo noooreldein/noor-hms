@@ -116,6 +116,19 @@ export async function POST(req: NextRequest) {
   // the number is reserved from a per-clinic counter inside the same
   // transaction as the insert, so a delete can never free a number for reuse
   // and a rolled-back create never leaves a gap
+  // the payer covers a share of the bill; the rest stays the patient's. The
+  // split is stored with the invoice so a later change to the contract cannot
+  // rewrite what was billed that day.
+  let payerId: string | null = null;
+  let payerShareMinor = 0;
+  if (body.payerId) {
+    const payer = await prisma.payer.findFirst({ where: { id: String(body.payerId), clinicId: cid, active: true } });
+    if (!payer) return bad('جهة التحمل غير صالحة');
+    payerId = payer.id;
+    payerShareMinor = Math.round((totals.totalMinor * payer.coverageBp) / 10_000);
+  }
+  const patientShareMinor = totals.totalMinor - payerShareMinor;
+
   const invoice = await prisma.$transaction(async tx => {
     const number = await nextInvoiceNumber(tx, cid);
     return tx.invoice.create({
@@ -132,6 +145,9 @@ export async function POST(req: NextRequest) {
         totalMinor: totals.totalMinor,
         paidMinor: 0,
         status: 'UNPAID',
+        payerId,
+        payerShareMinor,
+        patientShareMinor,
         dueAt: body.dueAt ? new Date(body.dueAt) : null,
         lines: {
           create: lines.map(l => ({

@@ -13,6 +13,7 @@ export const invoiceInclude = {
   lines: { orderBy: { position: 'asc' } },
   patient: { select: { id: true, name: true, phone: true } },
   doctor: { select: { id: true, name: true } },
+  payer: { select: { id: true, name: true, kind: true, coverageBp: true } },
 } satisfies Prisma.InvoiceInclude;
 
 export type InvoiceWithRelations = Prisma.InvoiceGetPayload<{ include: typeof invoiceInclude }>;
@@ -92,6 +93,12 @@ export function serializeInvoice(invoice: InvoiceWithRelations) {
     id: invoice.id,
     number: invoice.number,
     status: invoice.status,
+    // a bill a company owes part of says so on the invoice, with the split that
+    // applied the day it was raised
+    payerId: invoice.payerId,
+    payer: invoice.payer?.name ?? null,
+    payerShareMinor: invoice.payerShareMinor,
+    patientShareMinor: invoice.patientShareMinor,
     patientId: invoice.patientId,
     patient: invoice.patient?.name ?? '',
     patientPhone: invoice.patient?.phone ?? null,
