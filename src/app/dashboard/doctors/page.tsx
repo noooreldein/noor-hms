@@ -58,6 +58,16 @@ export default function DoctorsPage() {
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
+  const loadShareMonth = async () => {
+    if (!shareFor) return;
+    const now = new Date();
+    const from = new Date(now.getFullYear(), now.getMonth(), 1);
+    const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    try {
+      setShareData(await api<any>(`/api/doctors/${shareFor.id}/share?from=${from.toISOString()}&to=${to.toISOString()}`));
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
   const raisePayout = async () => {
     if (!shareFor) return;
     try {
@@ -292,6 +302,16 @@ export default function DoctorsPage() {
                 <span className="ms-2 text-xs text-slate-500">
                   ({(shareData.summary.shareBp / 100).toFixed(0)}% من {fmtEGP(shareData.summary.baseMinor)} + {fmtEGP(shareData.summary.visitFeeMinor)} × {shareData.summary.visits})
                 </span>
+                {/* an owner who assumed «invoiced» would read the figure as wrong
+                    rather than as a different definition, so the definition is here */}
+                <div className="mt-1 text-[11px] text-slate-500">
+                  الأساس هو الكاش المتحصل فعلاً على زيارات الطبيب، مش إجمالي الفواتير.
+                </div>
+              </div>
+              <div className="mt-2 flex items-center gap-2 text-xs">
+                <span className="text-slate-500">الفترة:</span>
+                <span className="font-mono">{fmtDate(shareData.summary.from)} → {fmtDate(shareData.summary.to)}</span>
+                <Button size="sm" variant="outline" onClick={() => loadShareMonth()}>الشهر الحالي</Button>
               </div>
               <div className="mt-3 flex justify-end">
                 <Button size="sm" onClick={raisePayout}>اعمل مستخلص الشهر</Button>
