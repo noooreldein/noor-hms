@@ -96,7 +96,7 @@ export default function PharmacyPage() {
 
   return (
     <>
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="أدوية مسجلة" value={fmtInt(rows.length)} />
         <StatCard label="قيمة المخزون" value={fmtEGP(value)} />
         <StatCard label="تحت حد الطلب" value={fmtInt(low.length)} tone={low.length ? 'text-amber-600' : 'text-slate-900'} />

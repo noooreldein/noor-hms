@@ -21,6 +21,7 @@ function shelfMatch(meds: any[], name: string) {
 
 export default function PrescriptionsPage() {
   const [rows, setRows] = useState<any[]>([]);
+  const [delFor, setDelFor] = useState<any>(null);
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [meds, setMeds] = useState<any[]>([]);
@@ -88,13 +89,29 @@ export default function PrescriptionsPage() {
             <td key="m" className="td">{(p.medications as MedLine[]).length} دواء</td>,
             <td key="a" className="td whitespace-nowrap">
               <Button size="sm" variant="outline" onClick={() => setView(p)}>عرض</Button>
-              {' '}<Button size="sm" variant="danger" onClick={async () => {
-                try { await api(`/api/prescriptions/${p.id}`, { method: 'DELETE' }); toast('تم الحذف'); load(); }
-                catch (e: any) { toast(e.message, 'err'); }
-              }}>حذف</Button>
+              {' '}<Button size="sm" variant="danger" onClick={() => setDelFor(p)}>حذف</Button>
             </td>,
           ]} />
       </div>
+
+      {delFor && (
+        <Modal title="حذف الروشتة" onClose={() => setDelFor(null)} width={400}>
+          <p className="text-sm leading-6">
+            هتحذف روشتة <b>{delFor.patient}</b> — {fmtDate(delFor.createdAt)}، {(delFor.medications as MedLine[]).length} دواء
+            {delFor.diagnosis ? `، التشخيص: ${delFor.diagnosis}` : ''}.
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            الروشتة بتتشال من سجل المريض خالص ومش بترجع. لو عايز تسجل روشتة بدالها، سيبها واكتب الجديدة.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setDelFor(null)}>سيب الروشتة زي ما هي</Button>
+            <Button variant="outline" onClick={async () => {
+              try { await api(`/api/prescriptions/${delFor.id}`, { method: 'DELETE' }); toast('تم الحذف'); setDelFor(null); load(); }
+              catch (e: any) { toast(e.message, 'err'); }
+            }}>أيوه، احذف الروشتة</Button>
+          </div>
+        </Modal>
+      )}
 
       {view && (
         <Modal title={`روشتة — ${view.patient}`} onClose={() => setView(null)}>
