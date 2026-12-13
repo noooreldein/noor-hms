@@ -121,9 +121,10 @@ export default function BillingPage() {
       <DrawerCard />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="إجمالي الفواتير" value={fmtEGP(summary.invoicedMinor ?? 0)} />
-        <StatCard label="محصل" value={fmtEGP(summary.paidMinor ?? 0)} tone="text-emerald-600" />
-        <StatCard label="مستحق" value={fmtEGP(summary.outstandingMinor ?? 0)}
-          tone={(summary.outstandingMinor ?? 0) ? 'text-red-600' : 'text-slate-900'} />
+        {/* collected and outstanding are ordinary figures, not good news and a
+            fault: an unpaid invoice is a receivable, so neither is coloured */}
+        <StatCard label="محصل" value={fmtEGP(summary.paidMinor ?? 0)} />
+        <StatCard label="مستحق" value={fmtEGP(summary.outstandingMinor ?? 0)} />
         <StatCard label="عدد الفواتير" value={total} />
       </div>
 
@@ -456,7 +457,7 @@ function DrawerCard() {
     <div className="card mb-4">
       <div className="card-head">
         <h3 className="font-bold">درج الكاشير — النهاردة</h3>
-        {board?.day && <span className="text-xs text-slate-500">{board.day}</span>}
+        {board?.day && <span className="text-xs text-slate-500">{fmtDate(`${board.day}T00:00:00Z`)}</span>}
       </div>
       <div className="card-body">
         {!board ? <div className="text-sm text-slate-500">جاري التحميل...</div> : mine ? (
