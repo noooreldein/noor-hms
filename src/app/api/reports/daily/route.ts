@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { summarizePayments } from '@/lib/reports';
+import { outstandingOf } from '@/lib/invoice-status';
 import { fmtDate } from '@/lib/format';
 import { dateKeyInZone, zonedWallClockToUtc, addDaysToDateKey } from '@/lib/time';
 
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
     }),
     prisma.invoice.findMany({
       where: { clinicId: cid, deletedAt: null, issuedAt: { gte: start, lt: end } },
-      select: { id: true, totalMinor: true },
+      select: { id: true, totalMinor: true, paidMinor: true, payerPaidMinor: true },
     }),
     prisma.appointment.findMany({
       where: { clinicId: cid, deletedAt: null, date: { gte: start, lt: end } },
@@ -79,7 +80,11 @@ export async function GET(req: NextRequest) {
     timezone,
     ...totals,
     invoicesIssued: invoices.length,
+    // the three figures a reader subtracts from each other, all on the same
+    // base — the invoices issued this day — so they add up on the page
     invoicedMinor: invoices.reduce((s, i) => s + i.totalMinor, 0),
+    coveredMinor: invoices.reduce((s, i) => s + (i.totalMinor - outstandingOf(i)), 0),
+    outstandingMinor: invoices.reduce((s, i) => s + outstandingOf(i), 0),
     appointments: appointments.length,
     completed: appointments.filter(a => a.status === 'COMPLETED').length,
     handovers: handovers.map(h => {

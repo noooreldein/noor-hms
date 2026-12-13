@@ -64,7 +64,7 @@ export default function BillingPage() {
   const [payerStatement, setPayerStatement] = useState<any>(null);
   const [draft, setDraft] = useState<any>(null);
   const [payFor, setPayFor] = useState<any>(null);
-  const [delId, setDelId] = useState<string | null>(null);
+  const [delId, setDelId] = useState<any>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -126,11 +126,11 @@ export default function BillingPage() {
     <>
       <DrawerCard />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="إجمالي الفواتير" value={fmtEGP(summary.invoicedMinor ?? 0)} />
+        <StatCard label="إجمالي الفواتير (الكل)" value={fmtEGP(summary.invoicedMinor ?? 0)} />
         {/* collected and outstanding are ordinary figures, not good news and a
             fault: an unpaid invoice is a receivable, so neither is coloured */}
-        <StatCard label="محصل" value={fmtEGP(summary.paidMinor ?? 0)} />
-        <StatCard label="مستحق" value={fmtEGP(summary.outstandingMinor ?? 0)} />
+        <StatCard label="محصّل من الفواتير" value={fmtEGP(summary.paidMinor ?? 0)} />
+        <StatCard label="مستحق على الفواتير" value={fmtEGP(summary.outstandingMinor ?? 0)} />
         <StatCard label="عدد الفواتير" value={total} />
       </div>
 
@@ -168,7 +168,7 @@ export default function BillingPage() {
                 <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
                 <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                   className="btn-outline btn-sm inline-block">طباعة</a>{' '}
-                <Button size="sm" variant="danger" onClick={() => setDelId(inv.id)}>حذف</Button>
+                <Button size="sm" variant="outline" onClick={() => setDelId(inv)}>حذف</Button>
               </td>,
             ];
           }} />
@@ -340,14 +340,19 @@ export default function BillingPage() {
       {payFor && <PaymentsModal invoice={payFor} onClose={() => { setPayFor(null); load(); }} />}
 
       {delId && (
-        <Modal title="حذف الفاتورة" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">الفاتورة هتتشال من القائمة ورقمها مش هيتعاد استخدامه. الفواتير اللي عليها دفعات ما بتتحذفش.</p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
-            <Button variant="danger" onClick={async () => {
-              try { await api(`/api/invoices/${delId}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
+        <Modal title="حذف الفاتورة" onClose={() => setDelId(null)} width={420}>
+          <p className="text-sm leading-6">
+            هتحذف فاتورة <b className="font-mono">{delId.number}</b> — <b>{delId.patient}</b> بمبلغ <b>{fmtEGP(delId.totalMinor)}</b>.
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            الفاتورة هتتشال من القائمة ورقمها مش هيتعاد استخدامه، ومش هترجع تاني. الفواتير اللي عليها دفعات ما بتتحذفش.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setDelId(null)}>سيب الفاتورة زي ما هي</Button>
+            <Button variant="outline" onClick={async () => {
+              try { await api(`/api/invoices/${delId.id}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
               catch (e: any) { toast(e.message, 'err'); }
-            }}>تأكيد</Button>
+            }}>أيوه، احذف الفاتورة</Button>
           </div>
         </Modal>
       )}
