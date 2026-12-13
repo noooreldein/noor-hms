@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
   const queue = buildQueue(todays.map(a => ({
     id: a.id, patientId: a.patientId, patientName: a.patient.name, doctorId: a.doctorId,
     date: a.date, status: a.status, checkedInAt: a.checkedInAt, isWalkIn: a.isWalkIn,
+    queueRank: a.queueRank, queueMovedBy: a.queueMovedBy, queueMoveReason: a.queueMoveReason,
   })));
 
   return ok({
