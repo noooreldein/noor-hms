@@ -11,7 +11,17 @@
  * paid is a number the clinic cannot hand over. Each payout stores the rule it
  * was computed with, so changing the rule tomorrow cannot rewrite last month.
  */
+import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
+
+export interface ShareBreakdownRow {
+  category: string;
+  baseMinor: number;
+  shareBp: number;
+  visitFeeMinor: number;
+  visits: number;
+  shareMinor: number;
+}
 
 export interface ShareSummary {
   doctorId: string;
@@ -24,6 +34,8 @@ export interface ShareSummary {
   shareMinor: number;
   adjustmentsMinor: number;
   totalMinor: number;
+  /// What each category contributed, and which rule priced it
+  breakdown: ShareBreakdownRow[];
 }
 
 export class ShareError extends Error {
@@ -40,27 +52,96 @@ export async function doctorShareSummary(params: {
   const { clinicId, doctorId, from, to, adjustmentsMinor = 0 } = params;
   const doctor = await prisma.doctor.findFirst({
     where: { id: doctorId, clinicId },
-    select: { id: true, shareBp: true, visitFeeMinor: true },
+    select: {
+      id: true, shareBp: true, visitFeeMinor: true,
+      shareRules: { select: { category: true, shareBp: true, visitFeeMinor: true } },
+    },
   });
   if (!doctor) throw new ShareError('NOT_FOUND', 'الطبيب غير موجود');
 
-  const [payments, visits] = await Promise.all([
-    // collected for this doctor's visits: payments, not invoices
-    prisma.payment.findMany({
-      where: {
-        clinicId, voidedAt: null,
-        receivedAt: { gte: from, lt: to },
-        invoice: { doctorId },
-      },
-      select: { amountMinor: true },
-    }),
-    prisma.appointment.count({
-      where: { clinicId, doctorId, deletedAt: null, status: 'COMPLETED', date: { gte: from, lt: to } },
-    }),
-  ]);
+  // ---- the base, per category -------------------------------------------------
+  // Money is attributed through the invoice line's service, so a payment lands
+  // in a category because of what was billed rather than because of what the
+  // line happened to say. A hand-typed line has no service, and falls back to
+  // CONSULTATION instead of being guessed into something else.
+  const payments = await prisma.payment.findMany({
+    where: {
+      clinicId, voidedAt: null, receivedAt: { gte: from, lt: to },
+      invoice: { doctorId },
+    },
+    select: { amountMinor: true, invoiceId: true },
+  });
 
-  const baseMinor = payments.reduce((sum, p) => sum + p.amountMinor, 0);
-  const shareMinor = Math.round((baseMinor * doctor.shareBp) / 10_000) + doctor.visitFeeMinor * visits;
+  const invoiceIds = [...new Set(payments.map(p => p.invoiceId))];
+  const invoices = invoiceIds.length
+    ? await prisma.invoice.findMany({
+        where: { id: { in: invoiceIds } },
+        select: {
+          id: true, totalMinor: true,
+          lines: { select: { lineTotalMinor: true, service: { select: { category: true } } } },
+        },
+      })
+    : [];
+  const linesByInvoice = new Map(invoices.map(i => [i.id, i]));
+
+  const baseByCategory = new Map<string, number>();
+  const add = (category: string, minor: number) =>
+    baseByCategory.set(category, (baseByCategory.get(category) ?? 0) + minor);
+
+  for (const payment of payments) {
+    const invoice = linesByInvoice.get(payment.invoiceId);
+    const lines = invoice?.lines ?? [];
+    const lineTotal = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
+    if (!lines.length || lineTotal <= 0) {
+      add('CONSULTATION', payment.amountMinor);
+      continue;
+    }
+    // a payment on a mixed invoice is split the way the invoice is split
+    let allocated = 0;
+    lines.forEach((line, index) => {
+      const category = line.service?.category ?? 'CONSULTATION';
+      const share = index === lines.length - 1
+        ? payment.amountMinor - allocated
+        : Math.round((payment.amountMinor * line.lineTotalMinor) / lineTotal);
+      allocated += share;
+      add(category, share);
+    });
+  }
+
+  // ---- visits, per category ---------------------------------------------------
+  const appointments = await prisma.appointment.findMany({
+    where: { clinicId, doctorId, deletedAt: null, status: 'COMPLETED', date: { gte: from, lt: to } },
+    select: { service: { select: { category: true } } },
+  });
+  const visitsByCategory = new Map<string, number>();
+  for (const appointment of appointments) {
+    const category = appointment.service?.category ?? 'CONSULTATION';
+    visitsByCategory.set(category, (visitsByCategory.get(category) ?? 0) + 1);
+  }
+
+  // ---- price each category with its override, or the doctor's own rule --------
+  const overrides = new Map(doctor.shareRules.map(r => [r.category, r]));
+  const categories = [...new Set([...baseByCategory.keys(), ...visitsByCategory.keys()])].sort();
+
+  const breakdown: ShareBreakdownRow[] = categories.map(category => {
+    const override = overrides.get(category);
+    const shareBp = override?.shareBp ?? doctor.shareBp;
+    const visitFeeMinor = override?.visitFeeMinor ?? doctor.visitFeeMinor;
+    const baseMinor = baseByCategory.get(category) ?? 0;
+    const visits = visitsByCategory.get(category) ?? 0;
+    return {
+      category,
+      baseMinor,
+      shareBp,
+      visitFeeMinor,
+      visits,
+      shareMinor: Math.round((baseMinor * shareBp) / 10_000) + visitFeeMinor * visits,
+    };
+  });
+
+  const baseMinor = breakdown.reduce((sum, r) => sum + r.baseMinor, 0);
+  const visits = breakdown.reduce((sum, r) => sum + r.visits, 0);
+  const shareMinor = breakdown.reduce((sum, r) => sum + r.shareMinor, 0);
 
   return {
     doctorId,
@@ -73,6 +154,7 @@ export async function doctorShareSummary(params: {
     shareMinor,
     adjustmentsMinor,
     totalMinor: shareMinor + adjustmentsMinor,
+    breakdown,
   };
 }
 
@@ -100,6 +182,7 @@ export async function createPayout(params: {
       shareMinor: summary.shareMinor,
       adjustmentsMinor,
       totalMinor: summary.totalMinor,
+      breakdown: summary.breakdown as unknown as Prisma.InputJsonValue,
       note: note ?? null,
       createdById: userId,
     },

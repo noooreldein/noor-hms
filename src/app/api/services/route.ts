@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const [items, total] = await Promise.all([
     prisma.service.findMany({
       where, orderBy: { name: 'asc' }, skip: page.skip, take: page.take,
-      select: { id: true, name: true, minutes: true, priceMinor: true, doctorId: true },
+      select: { id: true, name: true, minutes: true, priceMinor: true, doctorId: true, category: true },
     }),
     prisma.service.count({ where }),
   ]);
@@ -31,6 +31,9 @@ export async function POST(req: NextRequest) {
   const price = minorFromBody(body, 'priceMinor', 'price');
   if (!price.ok) return bad(price.error);
 
+  const CATEGORIES = ['CONSULTATION', 'PROCEDURE', 'LAB', 'OTHER'];
+  const category = CATEGORIES.includes(body.category) ? body.category : 'CONSULTATION';
+
   const service = await prisma.service.create({
     data: {
       clinicId: session.clinicId!,
@@ -38,6 +41,7 @@ export async function POST(req: NextRequest) {
       name: body.name,
       minutes,
       priceMinor: price.minor,
+      category,
     },
   });
   return ok(service);

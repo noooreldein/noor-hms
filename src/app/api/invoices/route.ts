@@ -67,7 +67,29 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body || !required(body.patientId)) return bad('اختر المريض');
 
-  const parsed = parseInvoiceBody(body);
+  // A line that names a price-list service takes its description and price from
+  // that service, so the clinic's price list is the source and the category of
+  // the money is known rather than guessed from typed text.
+  const rawLines: any[] = Array.isArray(body.lines) ? body.lines : Array.isArray(body.items) ? body.items : [];
+  const serviceIds = [...new Set(rawLines.map(l => l?.serviceId).filter((id: unknown): id is string => typeof id === 'string' && id.length > 0))];
+  const services = serviceIds.length
+    ? await prisma.service.findMany({ where: { id: { in: serviceIds }, clinicId: cid } })
+    : [];
+  const serviceById = new Map(services.map(s => [s.id, s]));
+  const enrichedBody = {
+    ...body,
+    lines: rawLines.map(line => {
+      const service = line?.serviceId ? serviceById.get(line.serviceId) : null;
+      if (!service) return line;
+      return {
+        ...line,
+        description: line.description ?? line.desc ?? service.name,
+        unitMinor: line.unitMinor ?? line.price ?? service.priceMinor,
+      };
+    }),
+  };
+
+  const parsed = parseInvoiceBody(enrichedBody);
   if (!parsed.ok) return bad(parsed.error);
   const { lines, totals } = parsed.value;
   if (totals.totalMinor <= 0) return bad('إجمالي الفاتورة لازم يكون أكبر من صفر');
@@ -115,6 +137,9 @@ export async function POST(req: NextRequest) {
           create: lines.map(l => ({
             description: l.description, qty: l.qty, unitMinor: l.unitMinor,
             lineTotalMinor: l.lineTotalMinor, position: l.position,
+            // the service the line bills, when it named one, so the money can be
+            // traced to a category later
+            serviceId: serviceById.get(String((enrichedBody.lines as any[])[l.position]?.serviceId ?? ''))?.id ?? null,
           })),
         },
       },

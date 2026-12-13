@@ -72,6 +72,7 @@ model Clinic {
   vitals               Vital[]
   cashPoints CashPoint[]
   doctorPayouts DoctorPayout[]
+  payers Payer[]
 }
 
 model Patient {
@@ -153,6 +154,7 @@ model Doctor {
   /// plus a share of what is collected.
   visitFeeMinor Int             @default(0)
   payouts       DoctorPayout[]
+  shareRules    DoctorShareRule[]
 }
 
 model Appointment {
@@ -241,11 +243,72 @@ model Medicine {
   @@index([clinicId])
 }
 
+/// A company or insurer that owes part of the bill.
+///
+/// A clinic with a company contract cannot bill it at all today: an invoice has
+/// no payer, so the whole amount sits on the patient. The split is stored on the
+/// invoice at the moment it is raised — the coverage that applied that day —
+/// rather than recomputed later from a rule that may have changed since.
+model Payer {
+  id           String   @id @default(cuid())
+  clinicId     String
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name         String
+  kind         String   @default("COMPANY")
+  contactPhone String?
+  contractRef  String?
+  /// What the payer covers, in basis points (8000 = 80%). The rest is the patient's.
+  coverageBp   Int      @default(0)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  invoices     Invoice[]
+  payments     PayerPayment[]
+
+  @@index([clinicId, name])
+}
+
+/// Money the payer sent, kept apart from the patient's payments so neither
+/// balance can overwrite the other.
+model PayerPayment {
+  id          String   @id @default(cuid())
+  clinicId    String
+  payerId     String
+  payer       Payer    @relation(fields: [payerId], references: [id], onDelete: Cascade)
+  amountMinor Int
+  method      String   @default("TRANSFER")
+  reference   String?
+  note        String?
+  receivedAt  DateTime @default(now())
+  createdById String?
+
+  @@index([clinicId, receivedAt])
+}
+
 /// Where the clinic's cash physically sits: the reception till, and one point per
 /// person who holds money. Modelled on the restaurant's drawer (one point per cash
 /// point, one row per point per business day, the expected figure computed from the
 /// collections and never stored), because a person who learns one Madar product
 /// should not meet a different drawer in the next one.
+/// A doctor's share rule for one category of work, overriding his default.
+///
+/// A clinic often agrees a doctor keeps most of a consultation fee and none of
+/// the lab, or a fee per procedure but a percentage of consultations. The
+/// override is nullable on purpose: an unset field falls back to the doctor's own
+/// rule, so a simple contract has no rows here at all.
+model DoctorShareRule {
+  id            String   @id @default(cuid())
+  clinicId      String
+  doctorId      String
+  doctor        Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// CONSULTATION | PROCEDURE | LAB | OTHER
+  category      String
+  shareBp       Int?
+  visitFeeMinor Int?
+  createdAt     DateTime @default(now())
+
+  @@unique([doctorId, category])
+}
+
 /// What the clinic owes a doctor for a period, and what it has paid.
 ///
 /// The base is the money actually collected for that doctor's visits — payments,
@@ -276,6 +339,8 @@ model DoctorPayout {
 
   @@unique([doctorId, periodStart, periodEnd])
   @@index([clinicId, periodEnd])
+  /// The per-category arithmetic this payout was computed from, frozen with it.
+  breakdown        Json?
 }
 
 model CashPoint {
@@ -347,6 +412,12 @@ model Invoice {
   /// of truth for reports; this column only saves a join on the list screen.
   paidMinor     Int           @default(0)
   status        InvoiceStatus @default(UNPAID)
+  /// The company or insurer that owes part of this bill, and the split that
+  /// applied the day it was raised.
+  payerId          String?
+  payer            Payer?  @relation(fields: [payerId], references: [id], onDelete: SetNull)
+  payerShareMinor   Int    @default(0)
+  patientShareMinor Int    @default(0)
   issuedAt      DateTime      @default(now())
   dueAt         DateTime?
   deletedAt     DateTime?
@@ -382,6 +453,11 @@ model InvoiceLine {
   position       Int     @default(0)
 
   @@index([invoiceId])
+  /// The price-list service this line bills, when it bills one. Null for a line
+  /// typed by hand, which is why the category of such a line falls back to
+  /// CONSULTATION rather than being guessed.
+  serviceId String?
+  service   Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
 }
 
 enum InvoiceStatus {
@@ -696,6 +772,12 @@ model Service {
 
   @@index([clinicId])
   @@index([doctorId])
+  /// What kind of billable thing this is: CONSULTATION, PROCEDURE, LAB, OTHER.
+  /// The doctor's share rule can price these differently, and an invoice line
+  /// that points at a service inherits its category, so money can be traced to a
+  /// category without guessing from free text.
+  category String @default("CONSULTATION")
+  invoiceLines InvoiceLine[]
 }
 
 // ===== Medical file: visit notes, vitals, search — stage 3 =====
