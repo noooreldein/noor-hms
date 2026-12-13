@@ -23,7 +23,10 @@ export default function MyAppointmentsPage() {
 
   const load = useCallback(() => {
     api('/api/patient/appointments').then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
-    api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
+    // the queue answer is one object ({active, position, ahead…}), not a list:
+    // passing it through listOf() handed the card an empty array and the
+    // patient never saw a position at all
+    api('/api/patient/queue').then(r => setQueue(r)).catch(() => {});
   }, [toast]);
   useEffect(load, [load]);
 
