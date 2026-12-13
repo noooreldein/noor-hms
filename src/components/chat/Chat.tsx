@@ -1,7 +1,7 @@
 'use client';
 import { fmtDate, fmtTime } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/lib/client';
+import { api, listOf } from '@/lib/client';
 import { useToast } from '@/components/ui/Toast';
 
 /**
@@ -29,7 +29,9 @@ export function ChatWindow({ threadId, meSide, title, subtitle, onBack }: {
   const poll = useCallback(async (initial = false) => {
     try {
       const url = `/api/chat/threads/${threadId}/messages${lastAt.current ? `?after=${encodeURIComponent(lastAt.current)}` : ''}`;
-      const fresh = await api<any[]>(url);
+      // the endpoint answers with a page envelope; reading it as an array left
+      // this thread permanently empty
+      const fresh = listOf<any>(await api<any>(url));
       if (fresh.length) {
         setMessages(m => initial ? fresh : [...m, ...fresh]);
         lastAt.current = fresh[fresh.length - 1].createdAt;
