@@ -42,7 +42,7 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {/* the three money cards are the same base — the invoices issued on the
             chosen day — so a reader who subtracts them gets the third */}
         <StatCard label="فواتير اليوم" value={fmtEGP(daily?.invoicedMinor ?? 0)} />
@@ -68,7 +68,7 @@ export default function ReportsPage() {
               <div className="mb-3 flex flex-wrap items-end gap-6">
                 <div>
                   <div className="text-[11px] text-slate-500">محصل {daily.dateLabel}</div>
-                  <div className="text-2xl font-extrabold text-emerald-700">{fmtEGP(daily.totalMinor)}</div>
+                  <div className="text-2xl font-extrabold text-slate-900">{fmtEGP(daily.totalMinor)}</div>
                 </div>
                 <div className="text-xs text-slate-500">
                   {daily.live && <span className="me-2 rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-700">النهاردة — الأرقام لحد دلوقتي</span>}
@@ -115,16 +115,16 @@ export default function ReportsPage() {
                 <div className="max-h-80 overflow-y-auto">
                   <table className="w-full">
                     <thead><tr>
-                      <th className="th">الإيصال</th><th className="th">المريض</th><th className="th">الطبيب</th>
-                      <th className="th">الفاتورة</th><th className="th">الطريقة</th><th className="th">المبلغ</th><th className="th"></th>
+                      <th className="th hidden sm:table-cell">الإيصال</th><th className="th">المريض</th><th className="th hidden sm:table-cell">الطبيب</th>
+                      <th className="th hidden sm:table-cell">الفاتورة</th><th className="th">الطريقة</th><th className="th">المبلغ</th><th className="th"></th>
                     </tr></thead>
                     <tbody>
                       {daily.rows.map((r: any) => (
                         <tr key={r.id}>
-                          <td className="td font-mono text-xs">{r.receiptNumber}</td>
+                          <td className="td hidden font-mono text-xs sm:table-cell">{r.receiptNumber}</td>
                           <td className="td font-semibold">{r.patient}</td>
-                          <td className="td text-xs text-slate-500">{r.doctor ? doctorName(r.doctor) : '—'}</td>
-                          <td className="td font-mono text-xs">{r.invoiceNumber}</td>
+                          <td className="td hidden text-xs text-slate-500 sm:table-cell">{r.doctor ? doctorName(r.doctor) : '—'}</td>
+                          <td className="td hidden font-mono text-xs sm:table-cell">{r.invoiceNumber}</td>
                           <td className="td text-xs">{METHOD_LABEL[r.method] ?? r.method}</td>
                           <td className="td font-mono text-xs font-bold">{fmtEGP(r.amountMinor)}</td>
                           <td className="td">
@@ -153,13 +153,14 @@ export default function ReportsPage() {
         <div className="card-body p-0">
           <Table cols={['الطبيب', 'المحصل', 'عدد الدفعات', 'فواتير', 'مواعيد', 'مواعيد مكتملة']} rows={byDoctor?.rows ?? []}
             empty="لا دفعات في الفترة"
+            headClasses={['', '', 'hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell']}
             render={(r: any) => [
               <td key="n" className="td font-semibold">{r.name}{r.specialty ? <span className="text-[11px] text-slate-500"> · {r.specialty}</span> : null}</td>,
               <td key="c" className="td font-mono font-bold">{fmtEGP(r.collectedMinor)}</td>,
-              <td key="p" className="td text-xs">{r.payments}</td>,
+              <td key="p" className="td hidden text-xs sm:table-cell">{r.payments}</td>,
               <td key="i" className="td text-xs">{r.invoices}</td>,
-              <td key="a" className="td text-xs">{r.appointments}</td>,
-              <td key="d" className="td text-xs">{r.completed}</td>,
+              <td key="a" className="td hidden text-xs sm:table-cell">{r.appointments}</td>,
+              <td key="d" className="td hidden text-xs sm:table-cell">{r.completed}</td>,
             ]} />
         </div>
       </div>
