@@ -65,6 +65,9 @@ export async function POST(req: NextRequest) {
 
   const me = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
   const movedBy = me?.name ?? 'الاستقبال';
+  const movedPatient = queue[index].patientName;
+  const orderOf = (rows: typeof queue) =>
+    rows.map((r, i) => ({ appointmentId: r.appointmentId, patientName: r.patientName, position: i + 1 }));
 
   await prisma.$transaction(async tx => {
     for (let i = 0; i < ordered.length; i += 1) {
@@ -73,6 +76,24 @@ export async function POST(req: NextRequest) {
     await tx.appointment.update({
       where: { id: appointmentId },
       data: { queueMovedBy: movedBy, queueMoveReason: reason, queueMovedAt: new Date() },
+    });
+    // the move itself, with the queue either side of it: never an edit, always
+    // another row, so an undo reads as a second move by whoever did it
+    await tx.queueMove.create({
+      data: {
+        clinicId: cid,
+        doctorId: target.doctorId,
+        dayKey: dateKeyInZone(new Date(), timeZone),
+        appointmentId,
+        patientName: movedPatient,
+        movedById: session.userId,
+        movedByName: movedBy,
+        reason,
+        fromPosition: index + 1,
+        toPosition: swapWith + 1,
+        beforeOrder: orderOf(queue),
+        afterOrder: orderOf(ordered),
+      },
     });
   });
 

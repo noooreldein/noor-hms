@@ -68,7 +68,7 @@ export default function MyAppointmentsPage() {
             </div>
             {queue.checkedIn ? (
               <div className="text-center">
-                <div className="text-2xl font-extrabold text-emerald-700 tabular-nums">
+                <div className={`text-2xl font-extrabold tabular-nums ${queue.myTurn ? 'text-brand-700' : 'text-slate-900'}`}>
                   {queue.myTurn ? 'دورك الآن' : `${queue.position}`}
                 </div>
                 <div className="text-[11px] text-slate-500">

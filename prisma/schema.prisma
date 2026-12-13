@@ -944,6 +944,35 @@ model StockMovement {
   @@index([medicineId, createdAt])
 }
 
+/// One reorder of a live queue.
+///
+/// Nothing here is ever overwritten: a correction is another row, so a reorder
+/// at nine and its undo at ten read as two moves with two names. The whole
+/// queue is stored before and after — a trail that says "أحمد moved down"
+/// explains a move but not why فاطمة is first, and the person asking is asking
+/// about the queue.
+model QueueMove {
+  id            String   @id @default(cuid())
+  clinicId      String
+  doctorId      String
+  /// The clinic's business day, as yyyy-mm-dd, so the day view can list them.
+  dayKey        String
+  appointmentId String
+  /// The patient, by name at that moment: the row must read years later.
+  patientName   String
+  movedById     String?
+  movedByName   String
+  reason        String
+  fromPosition  Int
+  toPosition    Int
+  /// [{appointmentId, patientName, position}] as the queue stood either side.
+  beforeOrder   Json
+  afterOrder    Json
+  createdAt     DateTime @default(now())
+
+  @@index([clinicId, doctorId, dayKey, createdAt])
+}
+
 /// Handing medicines to a patient, optionally against a prescription.
 model Dispense {
   id             String          @id @default(cuid())

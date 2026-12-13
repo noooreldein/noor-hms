@@ -203,7 +203,7 @@ export default function AppointmentsPage() {
                   <div className="text-[11px] text-slate-500">حضر {q.checkedInLabel} · موعده {q.scheduledLabel}</div>
                   {q.moved && (
                     <div className="mt-0.5 text-[10px] text-amber-700">
-                      اتحرك من مكانه — {q.movedBy ?? 'الاستقبال'}: {q.moveReason ?? 'بدون سبب مسجل'}
+                      اتحرك من مكانه{q.movedAtLabel ? ` الساعة ${q.movedAtLabel}` : ''} — {q.movedBy ?? 'الاستقبال'}: {q.moveReason ?? 'بدون سبب مسجل'}
                     </div>
                   )}
                 </div>
@@ -220,6 +220,28 @@ export default function AppointmentsPage() {
               </div>
             </div>
           ))}
+          {!!queue?.moves?.length && (
+            <div className="border-t border-slate-100 px-5 py-3">
+              <div className="mb-2 text-[11px] font-bold text-slate-500">سجل تحركات الطابور النهاردة</div>
+              <div className="space-y-2">
+                {queue.moves.map((m: any) => (
+                  <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+                    <div>
+                      <b>{m.atLabel}</b> — {m.movedByName} حرّك <b>{m.patientName}</b> من {m.fromPosition} لـ {m.toPosition}
+                      {m.reason ? `: ${m.reason}` : ''}
+                    </div>
+                    <div className="mt-1 text-slate-500">
+                      الترتيب بعدها: {(m.afterOrder ?? []).map((o: any) => o.patientName).join(' ← ')}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-1 text-[10px] text-slate-400">
+                كل تحريك سطر لوحده — لو اترجع، هيبقى تحريك تاني بنفس الطريقة، مش تعديل بيمسح الأول.
+              </div>
+            </div>
+          )}
+
           {!!queue?.waitingToArrive?.length && (
             <div className="border-t border-slate-100 px-5 py-3">
               <div className="mb-1 text-[11px] font-bold text-slate-500">محجوز ولم يحضر بعد</div>

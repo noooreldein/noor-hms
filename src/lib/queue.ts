@@ -25,6 +25,7 @@ export interface QueueCandidate {
   queueRank?: number | null;
   queueMovedBy?: string | null;
   queueMoveReason?: string | null;
+  queueMovedAt?: Date | null;
 }
 
 export interface QueueEntry {
@@ -39,6 +40,7 @@ export interface QueueEntry {
   moved: boolean;
   movedBy?: string | null;
   moveReason?: string | null;
+  movedAt?: string | null;
 }
 
 /** Only waiting patients: scheduled and checked in, in arrival order. */
@@ -71,6 +73,7 @@ export function buildQueue(candidates: QueueCandidate[]): QueueEntry[] {
       moved: c.queueMovedBy != null || c.queueMoveReason != null,
       movedBy: c.queueMovedBy ?? null,
       moveReason: c.queueMoveReason ?? null,
+      movedAt: c.queueMovedAt ? c.queueMovedAt.toISOString() : null,
     }));
 }
 

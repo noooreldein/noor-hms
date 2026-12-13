@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   const queue = buildQueue(rows.map(a => ({
     id: a.id, patientId: a.patientId, patientName: a.patient.name, doctorId: a.doctorId,
     date: a.date, status: a.status, checkedInAt: a.checkedInAt, isWalkIn: a.isWalkIn,
-    queueRank: a.queueRank, queueMovedBy: a.queueMovedBy, queueMoveReason: a.queueMoveReason,
+    queueRank: a.queueRank, queueMovedBy: a.queueMovedBy, queueMoveReason: a.queueMoveReason, queueMovedAt: a.queueMovedAt,
   })));
 
   // booked but not arrived: shown separately so reception can see who is missing
@@ -46,12 +46,28 @@ export async function GET(req: NextRequest) {
       scheduledFor: formatInZone(a.date, timeZone, { timeStyle: 'short' }),
     }));
 
+  // today's reorders, oldest first: the day view lists them so a nine o'clock
+  // and a ten o'clock change read as two moves, not as the last state
+  const moves = await prisma.queueMove.findMany({
+    where: { clinicId: cid, doctorId, dayKey: dateKeyInZone(new Date(), timeZone) },
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true, patientName: true, movedByName: true, reason: true,
+      fromPosition: true, toPosition: true, createdAt: true, beforeOrder: true, afterOrder: true,
+    },
+  });
+
   return ok({
     timezone: timeZone,
+    moves: moves.map(m => ({
+      ...m,
+      atLabel: formatInZone(m.createdAt, timeZone, { timeStyle: 'short' }),
+    })),
     doctor: doctor.name,
     queue: queue.map(q => ({
       ...q,
       checkedInLabel: formatInZone(q.checkedInAt, timeZone, { timeStyle: 'short' }),
+      movedAtLabel: q.movedAt ? formatInZone(q.movedAt, timeZone, { timeStyle: 'short' }) : null,
       scheduledLabel: formatInZone(q.scheduledFor, timeZone, { timeStyle: 'short' }),
     })),
     waitingToArrive,
