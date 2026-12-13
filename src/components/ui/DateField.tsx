@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ddMmYyyyToIso, isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+import { ddMmYyyyToIso, isoToDdMmYyyy } from '@/lib/format';
 
 /** The field shows the day the way the rest of the clinic reads it. */
-const display = (iso: string | null | undefined) => toArabicDigits(isoToDdMmYyyy(iso));
+const display = (iso: string | null | undefined) => isoToDdMmYyyy(iso);
 
 /**
  * A date field that shows its format.

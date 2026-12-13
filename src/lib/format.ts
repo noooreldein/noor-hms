@@ -46,15 +46,10 @@ export function doctorName(name: string | null | undefined): string {
   return clean ? `د. ${clean}` : '';
 }
 
-/**
- * Whole number with thousands separators, in the digits the screens read:
- * ١٢٬٣٤٠. Counts, stock and quantities go through here for the same reason
- * dates do — a page that prints 12 next to a page that prints ١٢ makes one
- * clinic look like two. Printed documents use their own Latin formatter.
- */
+/** Whole number with thousands separators, Western digits: 12,340. */
 export function fmtInt(value: number | string | null | undefined): string {
   const n = Math.round(Number(value ?? 0) || 0);
-  return toArabicDigits(n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -84,7 +79,7 @@ function partsOf(
 export function fmtDate(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? toArabicDigits(`${p.day}/${p.month}/${p.year}`) : '—';
+  return p ? `${p.day}/${p.month}/${p.year}` : '—';
 }
 
 /**
@@ -98,7 +93,7 @@ export function fmtDate(value: Date | string | null | undefined, timeZone?: stri
 export function fmtDateTime(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? `\u2066${toArabicDigits(`${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`)}\u2069` : '—';
+  return p ? `\u2066${`${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`}\u2069` : '—';
 }
 
 /**
@@ -125,7 +120,7 @@ export function fmtDateLong(value: Date | string | null | undefined, timeZone?: 
 export function fmtTime(value: Date | string | null | undefined, timeZone?: string): string {
   if (value == null || value === '') return '—';
   const p = partsOf(value, timeZone);
-  return p ? toArabicDigits(`${p.hour}:${p.minute}`) : '—';
+  return p ? `${p.hour}:${p.minute}` : '—';
 }
 
 /**
@@ -148,11 +143,13 @@ export function fmtTimeLatin(value: Date | string | null | undefined, timeZone?:
 const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
 /**
- * ASCII digits to the Arabic-Indic ones the screens read.
+ * ASCII digits to Arabic-Indic, for text that is not a number on a screen.
  *
- * The clinic reads dates and times in ٠١٢٣ across every list it prints, so a
- * field that showed 14/12/2026 next to a list showing ١٤/١٢/٢٠٢٦ made the same
- * day look like two. Display only: the parser folds both back to ASCII.
+ * Screens do not use this: every amount, count and date is Western digits, so
+ * a figure on the screen matches the figure on the printed page and on the
+ * bank statement the owner reconciles against. It stays for a caller that
+ * genuinely wants ٠١٢٣ as prose, and the parser keeps folding the opposite
+ * direction so a person may type Arabic-Indic digits anywhere.
  */
 export function toArabicDigits(value: string | number | null | undefined): string {
   return String(value ?? '').replace(/[0-9]/g, d => ARABIC_INDIC_DIGITS[Number(d)]);

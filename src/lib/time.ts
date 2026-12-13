@@ -126,7 +126,10 @@ export function formatInZone(
   options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' },
   locale = 'ar-EG',
 ): string {
-  return new Date(instant).toLocaleString(locale, { timeZone, ...options });
+  // Western digits on every screen: `ar-EG` alone renders ١:٠٠ م, which no
+  // longer matches the printed page or the owner's bank statement. The words
+  // stay Arabic, the numerals do not.
+  return new Date(instant).toLocaleString(locale, { numberingSystem: 'latn', timeZone, ...options });
 }
 
 /** First instant of the current calendar month in `timeZone` (for monthly caps). */
