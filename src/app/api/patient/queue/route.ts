@@ -69,6 +69,8 @@ export async function GET() {
     timezone: timeZone,
     checkedIn,
     checkedInAt: mine.checkedInAt,
+    // a visit tomorrow is not "not checked in yet": the prompt belongs to today's
+    isToday: dateKeyInZone(mine.date, timeZone) === dateKeyInZone(new Date(), timeZone),
     // no position until the clinic marks the patient as arrived
     position: checkedIn ? (ahead === null ? null : ahead + 1) : null,
     ahead,

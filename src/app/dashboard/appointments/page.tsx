@@ -22,6 +22,7 @@ const STATUSES = [
 export default function AppointmentsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [invBusy, setInvBusy] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
@@ -178,30 +179,56 @@ export default function AppointmentsPage() {
           render={a => {
             const s = statusBadge(a.status);
             return [
-              <td key="d" className="td font-mono text-xs">
+              <td key="d" className="td max-w-[86px] font-mono text-[11px] !px-2 sm:!px-3">
                 {a.dateLabel ?? fmtDateTime(a.date)}
                 {a.isWalkIn && <span className="ms-1 text-[10px] text-amber-600">بدون حجز</span>}
               </td>,
-              <td key="p" className="td font-semibold">{a.patient}</td>,
+              <td key="p" className="td !px-2 font-semibold sm:!px-3">{a.patient}</td>,
               <td key="dr" className="td hidden text-slate-500 sm:table-cell">{a.doctor}</td>,
               <td key="r" className="td hidden text-xs text-slate-500 sm:table-cell">{a.reason || '—'}</td>,
-              <td key="s" className="td">
+              <td key="s" className="td !px-2 sm:!px-3">
                 <Badge tone={s.tone}>{s.label}</Badge>
                 {a.checkedInAt && <div className="mt-1 text-[10px] text-emerald-700">حضر ✓</div>}
               </td>,
-              <td key="a" className="td whitespace-nowrap">
-                <div className="flex items-center justify-end gap-1.5">
-                {a.status === 'COMPLETED' && (a.invoiced
-                  ? <span className="text-xs text-slate-500">فاتورة {a.invoiceNumber}</span>
-                  : <Button size="sm" variant="outline" disabled={invBusy === a.id}
-                      onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
-                {a.status === 'SCHEDULED' && <>
-                  {!a.checkedInAt && <Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>}
-                  <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>
-                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>
-                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>
-                  <Button size="sm" variant="danger" onClick={() => setSt(a.id, 'CANCELLED')}>إلغاء</Button>
-                </>}
+              <td key="a" className="td !px-2 sm:!px-3">
+                {/* desktop: every action inline */}
+                <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
+                  {a.status === 'COMPLETED' && (a.invoiced
+                    ? <span className="text-xs text-slate-500">فاتورة {a.invoiceNumber}</span>
+                    : <Button size="sm" variant="outline" disabled={invBusy === a.id}
+                        onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
+                  {a.status === 'SCHEDULED' && <>
+                    {!a.checkedInAt && <Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>}
+                    <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>
+                    <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>
+                    <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>
+                    <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'CANCELLED')}>إلغاء</Button>
+                  </>}
+                </div>
+                {/* phone: one primary action on the row, the rest behind ⋯ — the
+                    row keeps the patient's name, time and state on screen, so a
+                    check-in can never be pressed against the wrong person */}
+                <div className="flex items-center justify-end gap-1.5 sm:hidden">
+                  {a.status === 'SCHEDULED' && (!a.checkedInAt
+                    ? <Button size="sm" onClick={() => checkIn(a.id)}>حضور</Button>
+                    : <Button size="sm" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>)}
+                  {a.status === 'COMPLETED' && !a.invoiced &&
+                    <Button size="sm" variant="outline" disabled={invBusy === a.id} onClick={() => invoiceVisit(a.id)}>فاتورة</Button>}
+                  {a.status === 'SCHEDULED' && (
+                    <div className="relative">
+                      <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === a.id ? null : a.id)}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600">⋯</button>
+                      {menuFor === a.id && (<>
+                        <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                        <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                          {!a.checkedInAt && <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSt(a.id, 'COMPLETED'); }}>تم ✓</button>}
+                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSlot(null); setReschedule(a); }}>تأجيل</button>
+                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSt(a.id, 'NO_SHOW'); }}>لم يحضر</button>
+                          <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setSt(a.id, 'CANCELLED'); }}>إلغاء</button>
+                        </div>
+                      </>)}
+                    </div>
+                  )}
                 </div>
               </td>,
             ];

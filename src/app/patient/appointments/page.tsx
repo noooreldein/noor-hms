@@ -82,11 +82,11 @@ export default function MyAppointmentsPage() {
                   {queue.myTurn ? 'تفضل بالدخول 🩺' : `متقدمك ${queue.ahead} · انتظار ~${queue.estimatedWaitMin} د`}
                 </div>
               </div>
-            ) : (
+            ) : queue.isToday ? (
               <div className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
                 لم يتم تسجيل حضورك بعد — سجّل في الاستقبال ليظهر دورك
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       )}
