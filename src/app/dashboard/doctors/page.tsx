@@ -6,8 +6,9 @@ import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 import { useToast } from '@/components/ui/Toast';
-import { fmtEGP } from '@/lib/money';
+import { fmtEGP, readAmount } from '@/lib/money';
 import { DateField } from '@/components/ui/DateField';
+import { fmtDate } from '@/lib/dates';
 
 const empty = { name: '', specialty: '', phone: '', fee: 0, slotMinutes: 20 };
 
@@ -18,6 +19,8 @@ export default function DoctorsPage() {
   const [hoursFor, setHoursFor] = useState<any>(null);
   const [ranges, setRanges] = useState<HourRange[]>([]);
   const [timeOff, setTimeOff] = useState<any[]>([]);
+  const [shareFor, setShareFor] = useState<any>(null);
+  const [shareData, setShareData] = useState<any>(null);
   const [offConflict, setOffConflict] = useState<{ body: any; conflicts: { id: string; patient: string; time: string; online?: boolean }[] } | null>(null);
   const [offForm, setOffForm] = useState<any>({ date: '', from: '', to: '', reason: '' });
   const { toast } = useToast();
@@ -28,10 +31,53 @@ export default function DoctorsPage() {
   useEffect(load, [load]);
 
   const save = async () => {
+    const body: any = { ...form };
+    if (form.sharePercent !== undefined) {
+      const pct = Number(String(form.sharePercent).replace(/[^\d.]/g, ''));
+      body.shareBp = Number.isFinite(pct) ? Math.round(pct * 100) : 0;
+      delete body.sharePercent;
+    }
+    if (form.visitFee !== undefined) {
+      const fee = readAmount(form.visitFee);
+      body.visitFeeMinor = fee.ok ? fee.minor : 0;
+      delete body.visitFee;
+    }
     try {
-      if (form.id) await api(`/api/doctors/${form.id}`, { method: 'PATCH', body: form });
-      else await api('/api/doctors', { method: 'POST', body: form });
+      if (form.id) await api(`/api/doctors/${form.id}`, { method: 'PATCH', body });
+      else await api('/api/doctors', { method: 'POST', body });
       toast('تم حفظ الطبيب ✓'); setForm(null); load();
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const openShare = async (doctor: any) => {
+    setShareFor(doctor);
+    setShareData(null);
+    try {
+      const res = await api<any>(`/api/doctors/${doctor.id}/share`);
+      setShareData(res);
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const raisePayout = async () => {
+    if (!shareFor) return;
+    try {
+      const now = new Date();
+      const from = new Date(now.getFullYear(), now.getMonth(), 1);
+      const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      await api(`/api/doctors/${shareFor.id}/payouts`, {
+        method: 'POST', body: { periodStart: from.toISOString(), periodEnd: to.toISOString() },
+      });
+      toast('اتعمل المستخلص ✓');
+      const res = await api<any>(`/api/doctors/${shareFor.id}/share`);
+      setShareData(res);
+    } catch (e: any) { toast(e.message, 'err'); }
+  };
+
+  const payOut = async (id: string) => {
+    try {
+      await api(`/api/payouts/${id}/pay`, { method: 'POST', body: {} });
+      toast('اتصرف المستخلص ✓');
+      if (shareFor) setShareData(await api<any>(`/api/doctors/${shareFor.id}/share`));
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
@@ -107,8 +153,10 @@ export default function DoctorsPage() {
             </div>
             <div className="mt-1 text-[11px] text-slate-400">مدة الكشف: {d.slotMinutes ?? 20} دقيقة</div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={() => setForm({ ...empty, ...d })}>تعديل</Button>
+              <Button size="sm" variant="outline"
+                onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
               <Button size="sm" variant="outline" onClick={() => openHours(d)}>مواعيد العمل</Button>
+              <Button size="sm" variant="outline" onClick={() => openShare(d)}>المستخلص</Button>
               <Button size="sm" variant="danger" onClick={() => setDelId(d.id)}>حذف</Button>
             </div>
           </div>
@@ -131,6 +179,15 @@ export default function DoctorsPage() {
             <div><label className="field-label">مدة الكشف (دقيقة)</label>
               <input className="inp" type="number" min={5} max={480} value={form.slotMinutes ?? 20}
                 onChange={e => setForm({ ...form, slotMinutes: Number(e.target.value) })} /></div>
+            <div><label className="field-label">نسبة الطبيب من المحصل (%)</label>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0"
+                value={form.sharePercent ?? ''} onChange={e => setForm({ ...form, sharePercent: e.target.value })} /></div>
+            <div><label className="field-label">رسم لكل زيارة</label>
+              <input className="inp" dir="ltr" inputMode="decimal" placeholder="0.00"
+                value={form.visitFee ?? ''} onChange={e => setForm({ ...form, visitFee: e.target.value })} /></div>
+          </div>
+          <div className="mt-2 text-[11px] text-slate-500">
+            المستخلص = النسبة من الكاش المتحصل + الرسم × الزيارات المكتملة. سيبه صفر لو الطبيب على راتب.
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
@@ -217,6 +274,42 @@ export default function DoctorsPage() {
             <Button variant="danger" onClick={() => addTimeOff(true)}>سجّل الإجازة برضه</Button>
             <Button onClick={() => setOffConflict(null)} autoFocus>رجوع</Button>
           </div>
+        </Modal>
+      )}
+
+      {shareFor && (
+        <Modal title={`مستخلص ${shareFor.name}`} onClose={() => { setShareFor(null); setShareData(null); }} width={560}>
+          {!shareData ? <div className="text-sm text-slate-500">جاري الحساب...</div> : (
+            <>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div><div className="text-xs text-slate-500">متحصل الشهر</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.baseMinor)}</div></div>
+                <div><div className="text-xs text-slate-500">زيارات مكتملة</div><div className="font-mono font-bold">{shareData.summary.visits}</div></div>
+                <div><div className="text-xs text-slate-500">النسبة</div><div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div></div>
+                <div><div className="text-xs text-slate-500">رسم لكل زيارة</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div></div>
+              </div>
+              <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                المستحق: <span className="font-mono font-bold">{fmtEGP(shareData.summary.shareMinor)}</span>
+                <span className="ms-2 text-xs text-slate-500">
+                  ({(shareData.summary.shareBp / 100).toFixed(0)}% من {fmtEGP(shareData.summary.baseMinor)} + {fmtEGP(shareData.summary.visitFeeMinor)} × {shareData.summary.visits})
+                </span>
+              </div>
+              <div className="mt-3 flex justify-end">
+                <Button size="sm" onClick={raisePayout}>اعمل مستخلص الشهر</Button>
+              </div>
+              <div className="mt-4">
+                <div className="mb-1 text-xs font-bold text-slate-600">المستخلصات</div>
+                {!(shareData.payouts ?? []).length && <div className="text-xs text-slate-400">مفيش مستخلصات لسه</div>}
+                {(shareData.payouts ?? []).map((p: any) => (
+                  <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
+                    <span className="font-mono">{fmtDate(p.periodStart)} → {fmtDate(p.periodEnd)}</span>
+                    <span className="font-mono font-bold">{fmtEGP(p.totalMinor)}</span>
+                    <span className={p.status === 'paid' ? 'text-slate-500' : 'text-amber-700'}>{p.status === 'paid' ? 'مصروف' : 'غير مصروف'}</span>
+                    {p.status !== 'paid' && <Button size="sm" variant="outline" onClick={() => payOut(p.id)}>تم الصرف</Button>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </Modal>
       )}
 
