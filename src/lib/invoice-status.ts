@@ -1,3 +1,4 @@
+import { addDaysToDateKey, dateKeyInZone, zonedWallClockToUtc } from './time';
 /**
  * Whether an invoice is paid, in one place.
  *
@@ -26,8 +27,53 @@ export function outstandingOf(invoice: InvoiceCoverage): number {
   return Math.max(0, invoice.totalMinor - coveredMinor(invoice));
 }
 
+/** The date an invoice falls due: the end of the issue day plus the clinic's
+ * payment term, in the clinic's own calendar. 0 means due at the end of the day
+ * it was issued, so a bill raised this morning is not late this morning. */
+export function dueDateFor(issuedAt: Date, termDays: number, timeZone: string): Date {
+  const key = addDaysToDateKey(dateKeyInZone(issuedAt, timeZone), Math.max(0, Math.round(termDays) || 0));
+  return zonedWallClockToUtc(key, 23 * 60 + 59, timeZone);
+}
+
+/** Late means: something is still owed and the due date has passed. Nothing
+ * else in the product may decide this on its own, so red keeps meaning one
+ * thing — this is the only function that answers «is it late». */
+export function isOverdue(invoice: InvoiceCoverage & { dueAt?: Date | string | null }, now: Date = new Date()): boolean {
+  if (!invoice.dueAt) return false;
+  if (outstandingOf(invoice) <= 0) return false;
+  const due = invoice.dueAt instanceof Date ? invoice.dueAt : new Date(invoice.dueAt);
+  return due.getTime() < now.getTime();
+}
+
 export function statusOf(invoice: InvoiceCoverage): InvoiceStatusValue {
   const covered = coveredMinor(invoice);
   if (covered >= invoice.totalMinor) return 'PAID';
   return covered > 0 ? 'PARTIAL' : 'UNPAID';
+}
+
+/**
+ * Which verb removing an invoice needs.
+ *
+ * `delete` is right only for an invoice that was never reported and never took
+ * money: it disappears and its number stays spent, because numbers are never
+ * reused. Once an invoice has been reported to the tax authority its serial is
+ * part of a sequence the authority holds, so removing it would break that
+ * match — it has to be voided or credited instead, and the row stays. Nothing
+ * in this product reports to an authority yet, so `reportedAt` is always absent
+ * today; the branch exists so the two meanings never collapse into one delete.
+ */
+export type InvoiceRemoval = 'delete' | 'void' | 'none';
+
+export function invoiceRemoval(invoice: {
+  voidedAt?: Date | string | null;
+  reportedAt?: Date | string | null;
+  totalMinor: number;
+  paidMinor: number;
+  payerPaidMinor?: number;
+}): InvoiceRemoval {
+  if (invoice.voidedAt) return 'none';
+  if (invoice.reportedAt) return 'void';
+  const covered = Math.round(Number(invoice.paidMinor) || 0) + Math.round(Number(invoice.payerPaidMinor) || 0);
+  if (covered > 0) return 'none';
+  return 'delete';
 }

@@ -375,6 +375,13 @@ export default function SettingsPage() {
               <input className="inp" dir="ltr" value={clinicForm.phone} onChange={e => setClinicForm({ ...clinicForm, phone: e.target.value })} /></div>
             <div className="col-span-2"><label className="field-label">العنوان</label>
               <input className="inp" value={clinicForm.address} onChange={e => setClinicForm({ ...clinicForm, address: e.target.value })} /></div>
+            {/* the term decides when an invoice falls due, so «فات ميعادها» is a
+                fact the system can state rather than a guess */}
+            <div className="col-span-2"><label className="field-label">مدة السداد (بالأيام)</label>
+              <input className="inp" inputMode="numeric" dir="ltr" value={clinicForm.paymentTermDays ?? 0}
+                onChange={e => setClinicForm({ ...clinicForm, paymentTermDays: e.target.value })} />
+              <p className="mt-1 text-[11px] text-slate-500">0 يعني الفاتورة مستحقة في نفس يوم إصدارها — ومتتأخرش غير بعد نهاية اليوم.</p>
+            </div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setClinicForm(null)}>إلغاء</Button>

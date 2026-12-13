@@ -48,7 +48,8 @@ export default function ReportsPage() {
         <StatCard label="فواتير اليوم" value={fmtEGP(daily?.invoicedMinor ?? 0)} />
         <StatCard label="مدفوع على فواتير اليوم" value={fmtEGP(daily?.coveredMinor ?? 0)} />
         {/* a receivable is ordinary business, not a fault: plain ink, no red */}
-        <StatCard label="مستحق على فواتير اليوم" value={fmtEGP(daily?.outstandingMinor ?? 0)} />
+        <StatCard label="مستحق على فواتير اليوم" value={fmtEGP(daily?.outstandingMinor ?? 0)}
+          sub={(daily?.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(daily.overdueMinor)} فات ميعادها` : undefined} />
         <StatCard label="عدد المرضى" value={d.patients} />
       </div>
 

@@ -9,6 +9,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { SearchBox } from '@/components/ui/SearchBox';
 import { DateField } from '@/components/ui/DateField';
 import { useToast } from '@/components/ui/Toast';
+import { isOverdue } from '@/lib/invoice-status';
 import { fmtDrawerDiff, fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
@@ -130,7 +131,8 @@ export default function BillingPage() {
         {/* collected and outstanding are ordinary figures, not good news and a
             fault: an unpaid invoice is a receivable, so neither is coloured */}
         <StatCard label="محصّل من الفواتير" value={fmtEGP(summary.paidMinor ?? 0)} />
-        <StatCard label="مستحق على الفواتير" value={fmtEGP(summary.outstandingMinor ?? 0)} />
+        <StatCard label="مستحق على الفواتير" value={fmtEGP(summary.outstandingMinor ?? 0)}
+          sub={(summary.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(summary.overdueMinor)} فات ميعادها` : 'مفيش حاجة فات ميعادها'} />
         <StatCard label="عدد الفواتير" value={total} />
       </div>
 
@@ -152,6 +154,8 @@ export default function BillingPage() {
         <Table cols={['الرقم', 'المريض', 'الطبيب', 'التاريخ', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
           render={inv => {
             const s = statusBadge(inv.status);
+            // red means one thing on this screen: the money is past its due date
+            const late = isOverdue(inv);
             return [
               <td key="n" className="td whitespace-nowrap font-mono text-xs">{inv.number}</td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
@@ -160,7 +164,9 @@ export default function BillingPage() {
               <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td whitespace-nowrap font-mono text-xs">{fmtEGP(inv.paidMinor)}</td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
-              <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
+              <td key="s" className="td">
+                <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>
+              </td>,
               <td key="a" className="td whitespace-nowrap">
                 {inv.balanceMinor > 0 && (
                   <Button size="sm" onClick={() => setPayFor(inv)}>تحصيل</Button>

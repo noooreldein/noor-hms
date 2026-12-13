@@ -19,6 +19,7 @@ export async function GET() {
   return ok({
     clinic: {
       name: clinic.name, specialty: clinic.specialty, phone: clinic.phone,
+      timezone: clinic.timezone, paymentTermDays: clinic.paymentTermDays,
       address: clinic.address, whatsapp: {
         phone: clinic.waPhone, connected: !!clinic.waConnectedAt,
       },
@@ -38,6 +39,9 @@ export async function PATCH(req: NextRequest) {
     data: {
       ...(body.name != null && { name: body.name }),
       ...(body.specialty !== undefined && { specialty: body.specialty || null }),
+      ...(body.paymentTermDays !== undefined && {
+        paymentTermDays: Math.max(0, Math.min(365, Math.round(Number(body.paymentTermDays) || 0))),
+      }),
       ...(body.phone !== undefined && { phone: body.phone || null }),
       ...(body.address !== undefined && { address: body.address || null }),
     },

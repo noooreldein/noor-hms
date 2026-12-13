@@ -6,6 +6,7 @@ import { NOT_DELETED } from '@/lib/soft-delete';
 import { changedFields, pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { ASSISTANT_DELETE_MESSAGE, canDelete } from '@/lib/permissions';
 import { invoiceInclude, parseInvoiceBody, serializeInvoice } from '@/lib/invoices';
+import { invoiceRemoval } from '@/lib/invoice-status';
 
 /** One invoice with its lines, totals and balance. */
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -122,7 +123,13 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     where: { id: params.id, clinicId: session.clinicId!, ...NOT_DELETED },
   });
   if (!existing) return bad('الفاتورة غير موجودة', 404);
-  if (existing.paidMinor > 0) return bad('الفاتورة عليها دفعات — الغِ الدفعات الأول', 409);
+  // the verb is decided in one place, so «delete» can never quietly grow to
+  // mean «void» as well once invoices are reported to the authority
+  const verb = invoiceRemoval(existing);
+  if (verb === 'void') {
+    return bad('الفاتورة اتقدمت للضرائب — بتتلغي بقيد عكسي ورقمها بيفضل في التسلسل، مش بتتمسح', 409);
+  }
+  if (verb === 'none') return bad('الفاتورة عليها دفعات — الغِ الدفعات الأول', 409);
 
   const now = new Date();
   await prisma.invoice.update({ where: { id: params.id }, data: { deletedAt: now } });

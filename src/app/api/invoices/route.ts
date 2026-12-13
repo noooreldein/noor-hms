@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { dueDateFor, isOverdue, outstandingOf } from '@/lib/invoice-status';
 import { requireSession } from '@/lib/auth';
 import { bad, ok, pageEnvelope, readPage } from '@/lib/api';
 import { required } from '@/lib/validation';
@@ -51,12 +52,20 @@ export async function GET(req: NextRequest) {
   const invoicedMinor = sums._sum.totalMinor ?? 0;
   const paidMinor = (sums._sum.paidMinor ?? 0) + (sums._sum.payerPaidMinor ?? 0);
 
+  // how much of the receivable is late, decided by the same function the rows
+  // and the report call, so red can only ever mean «past due»
+  const openRows = await prisma.invoice.findMany({
+    where, select: { totalMinor: true, paidMinor: true, payerPaidMinor: true, dueAt: true },
+  });
+  const overdueMinor = openRows.reduce((sum, i) => sum + (isOverdue(i) ? outstandingOf(i) : 0), 0);
+
   return ok({
     ...pageEnvelope(rows.map(serializeInvoice), total, page),
     summary: {
       invoicedMinor,
       paidMinor,
       outstandingMinor: Math.max(0, invoicedMinor - paidMinor),
+      overdueMinor,
     },
   });
 }
@@ -130,6 +139,12 @@ export async function POST(req: NextRequest) {
   }
   const patientShareMinor = totals.totalMinor - payerShareMinor;
 
+  const clinicRow = await prisma.clinic.findUnique({
+    where: { id: cid }, select: { timezone: true, paymentTermDays: true },
+  });
+  const clinicTz = clinicRow?.timezone || 'Africa/Cairo';
+  const clinicTermDays = clinicRow?.paymentTermDays ?? 0;
+
   const invoice = await prisma.$transaction(async tx => {
     const number = await nextInvoiceNumber(tx, cid);
     return tx.invoice.create({
@@ -149,7 +164,9 @@ export async function POST(req: NextRequest) {
         payerId,
         payerShareMinor,
         patientShareMinor,
-        dueAt: body.dueAt ? new Date(body.dueAt) : null,
+        // a typed date wins; otherwise the clinic's term decides, in the
+        // clinic's own calendar, so «due» is a fact rather than a blank
+        dueAt: body.dueAt ? new Date(body.dueAt) : dueDateFor(new Date(), clinicTermDays, clinicTz),
         lines: {
           create: lines.map(l => ({
             description: l.description, qty: l.qty, unitMinor: l.unitMinor,

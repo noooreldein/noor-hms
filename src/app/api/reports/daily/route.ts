@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { summarizePayments } from '@/lib/reports';
-import { outstandingOf } from '@/lib/invoice-status';
+import { isOverdue, outstandingOf } from '@/lib/invoice-status';
 import { fmtDate } from '@/lib/format';
 import { dateKeyInZone, zonedWallClockToUtc, addDaysToDateKey } from '@/lib/time';
 
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     }),
     prisma.invoice.findMany({
       where: { clinicId: cid, deletedAt: null, issuedAt: { gte: start, lt: end } },
-      select: { id: true, totalMinor: true, paidMinor: true, payerPaidMinor: true },
+      select: { id: true, totalMinor: true, paidMinor: true, payerPaidMinor: true, dueAt: true },
     }),
     prisma.appointment.findMany({
       where: { clinicId: cid, deletedAt: null, date: { gte: start, lt: end } },
@@ -85,6 +85,8 @@ export async function GET(req: NextRequest) {
     invoicedMinor: invoices.reduce((s, i) => s + i.totalMinor, 0),
     coveredMinor: invoices.reduce((s, i) => s + (i.totalMinor - outstandingOf(i)), 0),
     outstandingMinor: invoices.reduce((s, i) => s + outstandingOf(i), 0),
+    // the late part of the receivable, decided by the same function the rows use
+    overdueMinor: invoices.reduce((s, i) => s + (isOverdue(i) ? outstandingOf(i) : 0), 0),
     appointments: appointments.length,
     completed: appointments.filter(a => a.status === 'COMPLETED').length,
     handovers: handovers.map(h => {

@@ -56,6 +56,9 @@ model Clinic {
   /// IANA zone the clinic works in. Every stored instant is UTC; this only
   /// turns wall-clock working hours into instants and back.
   timezone             String          @default("Africa/Cairo")
+  /// Days between issuing an invoice and the day it is due. 0 means «due on the
+  /// day it was issued»: the invoice is late only once that day has ended.
+  paymentTermDays      Int             @default(0)
   users                User[]
   patients             Patient[]
   doctors              Doctor[]
