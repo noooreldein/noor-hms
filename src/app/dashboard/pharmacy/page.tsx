@@ -315,6 +315,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
   const [patients, setPatients] = useState<any[]>([]);
   const [scripts, setScripts] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
+  const [unmatched, setUnmatched] = useState(0);
   const { toast } = useToast();
 
   useEffect(() => { api<any>('/api/patients').then(r => setPatients(Array.isArray(r) ? r : r.items ?? [])).catch(() => {}); }, []);
@@ -324,6 +325,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
   }, [draft.patientId]);
 
   const byId = useMemo(() => new Map(medicines.map(m => [m.id, m])), [medicines]);
+  const byIdMap = byId;
   // Expired stock is not offerable at the counter at all; the server refuses it
   // too, this just keeps the list honest.
   const dispensable = useMemo(() => medicines.filter(m => m.expiryState !== 'expired'), [medicines]);
@@ -338,12 +340,15 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
   const pickPrescription = (id: string) => {
     const rx = scripts.find(s => s.id === id);
     if (!rx) { onChange({ ...draft, prescriptionId: id }); return; }
-    // Match each prescribed medicine to something on the shelf by name, so the
-    // desk only confirms quantities instead of retyping the prescription.
-    const lines = (rx.medications as { name: string }[]).map(med => {
-      const hit = medicines.find(m => m.name && med.name && (m.name.includes(med.name) || med.name.includes(m.name)));
+    // Each line carries the medicine the doctor picked, so the desk confirms
+    // quantities instead of guessing which box the prescription meant. A line
+    // typed from outside the clinic still falls back to a name match.
+    const lines = (rx.medications as { name: string; medicineId?: string | null }[]).map(med => {
+      const byId = med.medicineId ? byIdMap.get(med.medicineId) : undefined;
+      const hit = byId ?? medicines.find(m => m.name && med.name && (m.name.includes(med.name) || med.name.includes(m.name)));
       return { medicineId: hit?.id ?? '', qty: 1 };
     });
+    setUnmatched(lines.filter((l: any) => !l.medicineId).length);
     onChange({ ...draft, prescriptionId: id, lines: lines.length ? lines : draft.lines });
   };
 
@@ -405,6 +410,11 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
         </div>
         <Button size="sm" variant="outline" className="mt-2"
           onClick={() => onChange({ ...draft, lines: [...draft.lines, { medicineId: '', qty: 1 }] })}>+ بند</Button>
+        {unmatched > 0 && (
+          <div className="mt-2 text-xs text-amber-700">
+            {fmtInt(unmatched)} صنف في الروشتة مش في المخزون — المريض هيجيبه من برة.
+          </div>
+        )}
         {dispensable.length < medicines.length && (
           <div className="mt-2 text-xs text-amber-700">
             {fmtInt(medicines.length - dispensable.length)} دواء منتهي الصلاحية مش ظاهر هنا — لازم يتشطب من المخزون.

@@ -7,8 +7,17 @@ import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
+import { expiredMedicineMessage } from '@/lib/pharmacy-messages';
 
-interface MedLine { name: string; dose: string; duration: string }
+interface MedLine { name: string; dose: string; duration: string; medicineId?: string | null }
+
+/** The shelf line a typed name refers to, exact name first then a contains match. */
+function shelfMatch(meds: any[], name: string) {
+  const clean = name.replace(/\s+/g, ' ').trim();
+  if (!clean) return undefined;
+  return meds.find(m => m.name === clean)
+    ?? meds.find(m => m.name.includes(clean) || clean.includes(m.name));
+}
 
 export default function PrescriptionsPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -40,10 +49,20 @@ export default function PrescriptionsPage() {
 
   const save = async () => {
     try {
-      await api('/api/prescriptions', { method: 'POST', body: form });
-      toast('تم حفظ الروشتة ✓'); setForm(null); load();
+      const res = await api<any>('/api/prescriptions', { method: 'POST', body: form });
+      const warn = res?.warnings?.[0];
+      toast(warn ? `تم حفظ الروشتة ✓ — ${warn}` : 'تم حفظ الروشتة ✓');
+      setForm(null); load();
     } catch (e: any) { toast(e.message, 'err'); }
   };
+
+  // the same refusal the pharmacy counter gives, said in the room where the
+  // drug is chosen instead of after the patient is already at the window
+  const expiredLine = form?.medications.find((m: MedLine) => {
+    const hit = shelfMatch(meds, m.name);
+    return hit && hit.expiryState === 'expired';
+  });
+  const expiredName = expiredLine ? shelfMatch(meds, expiredLine.name)?.name : null;
 
   const setLine = (i: number, patch: Partial<MedLine>) =>
     setForm((f: any) => ({ ...f, medications: f.medications.map((m: MedLine, mi: number) => mi === i ? { ...m, ...patch } : m) }));
@@ -107,20 +126,40 @@ export default function PrescriptionsPage() {
               <input className="inp" value={form.diagnosis} onChange={e => setForm({ ...form, diagnosis: e.target.value })} /></div>
           </div>
           <label className="field-label mt-2">الأدوية</label>
-          {form.medications.map((m: MedLine, i: number) => (
-            <div key={i} className="mb-2 grid grid-cols-6 gap-2">
-              <input className="inp col-span-3" list="meds" placeholder="الدواء" value={m.name} onChange={e => setLine(i, { name: e.target.value })} />
-              <input className="inp col-span-2" placeholder="الجرعة (1×2...)" value={m.dose} onChange={e => setLine(i, { dose: e.target.value })} />
-              <input className="inp" placeholder="المدة" value={m.duration} onChange={e => setLine(i, { duration: e.target.value })} />
-            </div>
-          ))}
+          {form.medications.map((m: MedLine, i: number) => {
+            const hit = shelfMatch(meds, m.name);
+            const hint = !m.name.trim()
+              ? null
+              : !hit
+                ? <span className="text-slate-500">مش في مخزون العيادة — المريض هيجيبه من برة</span>
+                : hit.expiryState === 'expired'
+                  ? <span className="font-bold text-red-600">{expiredMedicineMessage(hit.name)}</span>
+                  : hit.stock <= 0
+                    ? <span className="text-amber-700">المخزون خلص</span>
+                    : <span className={hit.expiryState === 'expiring' ? 'text-amber-700' : 'text-emerald-700'}>
+                        متاح {hit.stock}
+                        {hit.expiryDate ? ` · ينتهي ${fmtDate(hit.expiryDate)}` : ''}
+                      </span>;
+            return (
+              <div key={i} className="mb-2">
+                <div className="grid grid-cols-6 gap-2">
+                  <input className="inp col-span-3" list="meds" placeholder="الدواء" value={m.name}
+                    onChange={e => setLine(i, { name: e.target.value, medicineId: shelfMatch(meds, e.target.value)?.id ?? null })} />
+                  <input className="inp col-span-2" placeholder="الجرعة (1×2...)" value={m.dose} onChange={e => setLine(i, { dose: e.target.value })} />
+                  <input className="inp" placeholder="المدة" value={m.duration} onChange={e => setLine(i, { duration: e.target.value })} />
+                </div>
+                {hint && <div className="mt-1 text-xs">{hint}</div>}
+              </div>
+            );
+          })}
           <datalist id="meds">{meds.map(m => <option key={m.id} value={m.name} />)}</datalist>
           <Button size="sm" variant="outline" onClick={() => setForm({ ...form, medications: [...form.medications, { name: '', dose: '', duration: '' }] })}>+ دواء</Button>
           <div className="mt-2"><label className="field-label">ملاحظات</label>
             <input className="inp" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="mt-4 flex items-center justify-end gap-2">
+            {expiredName && <span className="text-xs text-red-600">شيل الدواء المنتهي الأول.</span>}
             <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
-            <Button onClick={save}>حفظ الروشتة</Button>
+            <Button onClick={save} disabled={!!expiredName}>حفظ الروشتة</Button>
           </div>
         </Modal>
       )}

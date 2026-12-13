@@ -1,10 +1,12 @@
 import { NextRequest } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok, readPage, pageEnvelope } from '@/lib/api';
 import { required } from '@/lib/validation';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
+import { preparePrescription } from '@/lib/prescriptions';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
@@ -36,9 +38,10 @@ export async function POST(req: NextRequest) {
   if (!body || !required(body.patientId) || !required(body.doctorId) || !required(body.diagnosis)) {
     return bad('المريض والطبيب والتشخيص مطلوبون');
   }
-  if (!Array.isArray(body.medications) || !body.medications.length) {
-    return bad('أضف دواءً واحداً على الأقل');
-  }
+  // each line is resolved against the shelf before it is stored: an expired
+  // batch is refused here, in the same words the dispensing counter uses
+  const prepared = await preparePrescription(cid, body.medications);
+  if (!prepared.ok) return bad(prepared.error, prepared.code === 'EXPIRED' ? 409 : 400);
 
   const [p, d] = await Promise.all([
     prisma.patient.findFirst({ where: { id: body.patientId, clinicId: cid, ...NOT_DELETED } }),
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest) {
   const prescription = await prisma.prescription.create({
     data: {
       clinicId: cid, patientId: body.patientId, doctorId: body.doctorId,
-      diagnosis: body.diagnosis, medications: body.medications, notes: body.notes || null,
+      diagnosis: body.diagnosis, medications: prepared.medications as unknown as Prisma.InputJsonValue, notes: body.notes || null,
     },
   });
 
@@ -64,5 +67,5 @@ export async function POST(req: NextRequest) {
     ...requestMeta(req),
   });
 
-  return ok(prescription);
+  return ok({ ...prescription, warnings: prepared.warnings });
 }
