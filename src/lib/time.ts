@@ -123,7 +123,11 @@ export function labelToMinutes(label: string): number | null {
 export function formatInZone(
   instant: Date | string,
   timeZone: string,
-  options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' },
+  // dd/mm/yyyy by default: the one date order this product prints, on screen and
+  // on paper, so no caller has to remember to ask for it
+  options: Intl.DateTimeFormatOptions = {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  },
   locale = 'ar-EG',
 ): string {
   // Western digits on every screen: `ar-EG` alone renders ١:٠٠ م, which no

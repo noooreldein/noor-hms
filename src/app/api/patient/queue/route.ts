@@ -4,6 +4,7 @@ import { ok } from '@/lib/api';
 import { startOfDay } from '@/lib/dates';
 import { buildQueue, patientsAhead } from '@/lib/queue';
 import { getClinicTimezone } from '@/lib/scheduling-service';
+import { fmtDate } from '@/lib/format';
 import { dateKeyInZone, formatInZone, zonedWallClockToUtc } from '@/lib/time';
 import { NOT_DELETED } from '@/lib/soft-delete';
 
@@ -60,7 +61,7 @@ export async function GET() {
     appointment: {
       id: mine.id,
       date: mine.date,
-      dateLabel: formatInZone(mine.date, timeZone, { dateStyle: 'medium', timeStyle: 'short' }),
+      dateLabel: `${fmtDate(mine.date, timeZone)} · ${formatInZone(mine.date, timeZone, { timeStyle: 'short' })}`,
       doctor: mine.doctor.name,
       specialty: mine.doctor.specialty,
       clinic: mine.clinic.name,

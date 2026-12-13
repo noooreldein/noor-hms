@@ -7,6 +7,7 @@ import { required } from '@/lib/validation';
 import { decidePatientLink } from '@/lib/patient-link';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { patientActor, pickAuditFields, recordAudit, requestMeta } from '@/lib/audit';
+import { fmtDate } from '@/lib/format';
 import { checkSlot, getClinicTimezone } from '@/lib/scheduling-service';
 import { DEFAULT_TIMEZONE, formatInZone } from '@/lib/time';
 import { fmtDateLong, fmtTimeLatin, doctorName } from '@/lib/format';
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
   return ok(pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt, status: a.status, reason: a.reason,
     doctorId: a.doctorId,
-    dateLabel: formatInZone(a.date, timezone, { dateStyle: 'medium', timeStyle: 'short' }),
+    dateLabel: `${fmtDate(a.date, timezone)} · ${formatInZone(a.date, timezone, { timeStyle: 'short' })}`,
     checkedInAt: a.checkedInAt,
     doctor: a.doctor.name, specialty: a.doctor.specialty, clinic: a.clinic.name,
   })), total, page));

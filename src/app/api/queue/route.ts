@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
     noShows,
     dayClosedAt: dayClose?.createdAt ?? null,
     dayClosedBy: dayClose?.closedByName ?? null,
-    dayCloses: dayCloses.map(c => ({
+    dayCloses: dayCloses.filter(c => c.noShowCount > 0).map(c => ({
       at: formatInZone(c.createdAt, timeZone, { timeStyle: 'short' }),
       by: c.closedByName,
       noShowCount: c.noShowCount,

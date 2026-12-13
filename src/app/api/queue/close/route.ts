@@ -50,6 +50,13 @@ export async function POST(req: NextRequest) {
   });
   const passed = rows.filter(a => a.date.getTime() <= Date.now()).map(a => a.id);
 
+  // A close that changes nothing is not a record: pressing it all evening would
+  // fill the day with rows saying nothing happened, and the log is only worth
+  // reading if every line in it moved someone.
+  if (!passed.length) {
+    return ok({ closed: false, noShowCount: 0, stillLate: rows.length, closes: previous.length, closedByName: null });
+  }
+
   const me = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
   const closedByName = me?.name ?? 'الاستقبال';
 

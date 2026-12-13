@@ -337,6 +337,11 @@ export default function AppointmentsPage() {
 
       {closeDay && (
         <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
+          {passedLate.length === 0 && (
+            <div className="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              مفيش مواعيد فاتت من القفل اللي قبله — مفيش حاجة هتتغير.
+            </div>
+          )}
           {!!queue?.dayCloses?.length && (
             <div className="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
               {queue.dayCloses.map((c: any, i: number) => (
@@ -362,7 +367,7 @@ export default function AppointmentsPage() {
             {/* the safe way out is the primary one: closing the day writes to
                 every appointment that passed, so it is a deliberate second press */}
             <Button onClick={() => setCloseDay(false)}>رجوع</Button>
-            <Button variant="outline" onClick={closeTheDay}>اقفل اليوم</Button>
+            <Button variant="outline" disabled={passedLate.length === 0} onClick={closeTheDay}>اقفل اليوم</Button>
           </div>
         </Modal>
       )}
