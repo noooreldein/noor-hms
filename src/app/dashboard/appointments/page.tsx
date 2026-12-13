@@ -372,6 +372,7 @@ export default function AppointmentsPage() {
             هيتحول <b>{passedLate.length}</b> موعد لـ «مواعيد لم تحضر» — اللي فات ميعادهم ومحضروش.
             {stillLate.length > 0 && <> و<b>{stillLate.length}</b> موعد لسه جاي النهاردة هيفضل «متأخر».</>}
             {' '}ولو حد جه بعد كده، «جه متأخر» بيرجّعه للطابور ويسجل إن الغياب اترجع.
+            <div className="mt-2 font-bold text-slate-800">القفل مش بيتفتح تاني — الغياب بيتسجل النهاردة.</div>
           </div>
           {passedLate.length > 0 && (
             <div className="mt-2 max-h-40 overflow-auto rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
@@ -424,7 +425,7 @@ export default function AppointmentsPage() {
               )}
               {!!ctx?.noShows?.length && (
                 <div className="text-[11px] text-slate-500">
-                  لم يحضر {ctx.noShows.map((n: any) => n.label).join(' · ')}
+                  لم يحضر موعد {ctx.noShows.map((n: any) => `${n.time} — ${n.date}`).join(' · ')}
                 </div>
               )}
               <SlotPicker doctorId={form.doctorId} value={slot} onChange={setSlot} label="الموعد المتاح" />

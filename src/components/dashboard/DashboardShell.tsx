@@ -20,9 +20,9 @@ export function DashboardShell({ children, banner }: { children: React.ReactNode
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar clinicName={clinicName || 'عيادتك'} />
-      <main className="flex-1 p-6 md:p-8">
+      <main className="min-w-0 flex-1 p-3 sm:p-6 md:p-8">
         {banner}
         {children}
       </main>

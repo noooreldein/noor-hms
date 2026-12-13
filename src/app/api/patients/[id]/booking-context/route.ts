@@ -5,6 +5,7 @@ import { bad, ok } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { getClinicTimezone } from '@/lib/scheduling-service';
 import { dateKeyInZone, formatInZone, zonedWallClockToUtc } from '@/lib/time';
+import { fmtDate } from '@/lib/format';
 
 /**
  * What the desk should know before it books this patient again.
@@ -29,12 +30,24 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   });
   if (!patient) return bad('المريض غير موجود', 404);
 
-  const noShows = await prisma.appointment.findMany({
-    where: { clinicId: cid, patientId: params.id, status: 'NO_SHOW', ...NOT_DELETED },
-    orderBy: { date: 'desc' },
-    take: 3,
-    select: { date: true },
-  });
+  // A patient who missed the morning and came at eleven is not a no-show, they
+  // are late: a day they attended is not a day they failed to attend, so a
+  // no-show on that day is not shown. And the line names the slot, because
+  // «لم يحضر 13/12» beside an appointment they did attend reads as a contradiction.
+  const [noShowRows, attendedRows] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { clinicId: cid, patientId: params.id, status: 'NO_SHOW', ...NOT_DELETED },
+      orderBy: { date: 'desc' },
+      take: 5,
+      select: { date: true },
+    }),
+    prisma.appointment.findMany({
+      where: { clinicId: cid, patientId: params.id, checkedInAt: { not: null }, ...NOT_DELETED },
+      select: { date: true },
+    }),
+  ]);
+  const attendedDays = new Set(attendedRows.map(a => dateKeyInZone(a.date, timeZone)));
+  const noShows = noShowRows.filter(n => !attendedDays.has(dateKeyInZone(n.date, timeZone))).slice(0, 3);
 
   const sameDay = /^\d{4}-\d{2}-\d{2}$/.test(dateKey)
     ? await prisma.appointment.findMany({
@@ -52,7 +65,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     : [];
 
   return ok({
-    noShows: noShows.map(n => ({ label: formatInZone(n.date, timeZone, { dateStyle: 'short' }) })),
+    noShows: noShows.map(n => ({
+      time: formatInZone(n.date, timeZone, { timeStyle: 'short' }),
+      date: fmtDate(n.date, timeZone),
+    })),
     sameDay: sameDay.map(a => ({
       id: a.id,
       time: formatInZone(a.date, timeZone, { timeStyle: 'short' }),

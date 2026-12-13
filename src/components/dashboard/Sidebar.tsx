@@ -47,7 +47,9 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
     location.href = '/login';
   };
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-slate-900 text-slate-400">
+    // On a phone the same nav is a strip across the top: the desk works standing
+    // up with a tablet, and a 240px sidebar leaves 150px of screen for the queue.
+    <aside className="sticky top-0 z-30 flex w-full shrink-0 flex-col bg-slate-900 text-slate-400 md:h-screen md:w-60">
       <div className="flex items-center gap-2.5 px-4 py-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">M</div>
         <div className="min-w-0">
@@ -55,7 +57,7 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
           <div className="text-[10px]">مدار HMS</div>
         </div>
       </div>
-      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">
+      <nav className="flex flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0">
         {NAV.map(n => {
           const active = pathname === n.href;
           return (
