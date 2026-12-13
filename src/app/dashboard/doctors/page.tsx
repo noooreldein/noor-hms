@@ -18,7 +18,7 @@ export default function DoctorsPage() {
   const [hoursFor, setHoursFor] = useState<any>(null);
   const [ranges, setRanges] = useState<HourRange[]>([]);
   const [timeOff, setTimeOff] = useState<any[]>([]);
-  const [offConflict, setOffConflict] = useState<{ body: any; conflicts: { id: string; patient: string; time: string }[] } | null>(null);
+  const [offConflict, setOffConflict] = useState<{ body: any; conflicts: { id: string; patient: string; time: string; online?: boolean }[] } | null>(null);
   const [offForm, setOffForm] = useState<any>({ date: '', from: '', to: '', reason: '' });
   const { toast } = useToast();
 
@@ -183,7 +183,7 @@ export default function DoctorsPage() {
                       {t.stranded.length} موعد محتاج تأجيل في اليوم ده
                     </div>
                     <div className="mt-0.5 text-red-700/80">
-                      {t.stranded.map((a: any) => `${a.patient} ${a.time}`).join(' · ')}
+                      {t.stranded.map((a: any) => `${a.patient}${a.online ? ' (أونلاين)' : ''} ${a.time}`).join(' · ')}
                     </div>
                   </div>
                 )}
@@ -203,7 +203,10 @@ export default function DoctorsPage() {
           <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-slate-100">
             {offConflict?.conflicts.map(c => (
               <div key={c.id} className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-sm last:border-0">
-                <span className="font-semibold">{c.patient}</span>
+                <span className="font-semibold">
+                  {c.patient}
+                  {c.online && <span className="ms-2 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">أونلاين</span>}
+                </span>
                 <span className="font-mono text-xs text-slate-500">{c.time}</span>
               </div>
             ))}

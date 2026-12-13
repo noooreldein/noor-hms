@@ -28,7 +28,14 @@ async function strandedBy(
       const minute = wallClockInZone(a.date, timeZone).minuteOfDay;
       return minute >= from && minute < to;
     })
-    .map(a => ({ id: a.id, patient: a.patient.name, time: formatInZone(a.date, timeZone, { timeStyle: 'short' }) }));
+    .map(a => ({
+      id: a.id,
+      patient: a.patient.name,
+      time: formatInZone(a.date, timeZone, { timeStyle: 'short' }),
+      // a visit the patient booked themselves, through the portal: nobody at
+      // the desk has spoken to them yet, so the call is owed by the clinic
+      online: (a.notes ?? '').startsWith('حجز أونلاين'),
+    }));
 }
 
 /** Days (or part-days) the doctor is not available. */
