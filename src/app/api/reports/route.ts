@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { outstandingOf } from '@/lib/invoice-status';
 import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { monthKey } from '@/lib/dates';
@@ -23,7 +24,7 @@ export async function GET() {
     }),
     prisma.invoice.findMany({
       where: { clinicId: cid, deletedAt: null },
-      select: { totalMinor: true, paidMinor: true, status: true, issuedAt: true },
+      select: { totalMinor: true, paidMinor: true, payerPaidMinor: true, status: true, issuedAt: true },
     }),
     prisma.appointment.findMany({
       where: { clinicId: cid, deletedAt: null },
@@ -47,8 +48,9 @@ export async function GET() {
   });
 
   const invoicedMinor = invoices.reduce((s, i) => s + i.totalMinor, 0);
-  const collectedOnInvoices = invoices.reduce((s, i) => s + i.paidMinor, 0);
-  const outstandingMinor = invoices.reduce((s, i) => s + Math.max(0, i.totalMinor - i.paidMinor), 0);
+  const collectedOnInvoices = invoices.reduce((s, i) => s + i.paidMinor + i.payerPaidMinor, 0);
+  // the same rule the invoice list uses, so a report cannot disagree with it
+  const outstandingMinor = invoices.reduce((s, i) => s + outstandingOf(i), 0);
 
   const byDoctorAppointments = new Map<string, number>();
   appointments.forEach(a => byDoctorAppointments.set(a.doctorId, (byDoctorAppointments.get(a.doctorId) ?? 0) + 1));

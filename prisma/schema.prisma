@@ -418,6 +418,10 @@ model Invoice {
   payer            Payer?  @relation(fields: [payerId], references: [id], onDelete: SetNull)
   payerShareMinor   Int    @default(0)
   patientShareMinor Int    @default(0)
+  /// How much of the payer's share its transfers have settled. Written by the
+  /// payer reallocation, so `status` can mean «paid» including the company's
+  /// money rather than only the patient's.
+  payerPaidMinor    Int    @default(0)
   issuedAt      DateTime      @default(now())
   dueAt         DateTime?
   deletedAt     DateTime?

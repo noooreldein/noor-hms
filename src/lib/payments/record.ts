@@ -54,6 +54,8 @@ async function lockInvoice(tx: Prisma.TransactionClient, clinicId: string, invoi
   return invoice;
 }
 
+import { statusOf as invoiceStatusOf } from '@/lib/invoice-status';
+
 const statusOf = (totalMinor: number, paidMinor: number): InvoiceStatus =>
   paymentState(totalMinor, paidMinor) as InvoiceStatus;
 
@@ -64,7 +66,7 @@ export async function recomputeInvoice(
 ): Promise<{ paidMinor: number; status: InvoiceStatus }> {
   const invoice = await tx.invoice.findUnique({
     where: { id: invoiceId },
-    select: { totalMinor: true },
+    select: { totalMinor: true, payerPaidMinor: true },
   });
   if (!invoice) throw new PaymentError('الفاتورة غير موجودة', 404);
   const aggregate = await tx.payment.aggregate({
@@ -72,7 +74,8 @@ export async function recomputeInvoice(
     _sum: { amountMinor: true },
   });
   const paidMinor = aggregate._sum.amountMinor ?? 0;
-  const status = statusOf(invoice.totalMinor, paidMinor);
+  // a company's settled share counts toward «paid» as much as the patient's money
+  const status = invoiceStatusOf({ totalMinor: invoice.totalMinor, paidMinor, payerPaidMinor: invoice.payerPaidMinor }) as InvoiceStatus;
   await tx.invoice.update({ where: { id: invoiceId }, data: { paidMinor, status } });
   return { paidMinor, status };
 }

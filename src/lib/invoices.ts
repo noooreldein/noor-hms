@@ -99,6 +99,8 @@ export function serializeInvoice(invoice: InvoiceWithRelations) {
     payer: invoice.payer?.name ?? null,
     payerShareMinor: invoice.payerShareMinor,
     patientShareMinor: invoice.patientShareMinor,
+    // what the payer has actually settled, so a PAID invoice can explain itself
+    payerPaidMinor: invoice.payerPaidMinor,
     patientId: invoice.patientId,
     patient: invoice.patient?.name ?? '',
     patientPhone: invoice.patient?.phone ?? null,

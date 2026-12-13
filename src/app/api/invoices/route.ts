@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok, pageEnvelope, readPage } from '@/lib/api';
 import { required } from '@/lib/validation';
+import { reallocatePayer } from '@/lib/payers';
 import { nextInvoiceNumber } from '@/lib/invoice-number';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
@@ -44,11 +45,11 @@ export async function GET(req: NextRequest) {
     }),
     prisma.invoice.count({ where }),
     // totals over the whole filtered set, not just the page on screen
-    prisma.invoice.aggregate({ where, _sum: { totalMinor: true, paidMinor: true } }),
+    prisma.invoice.aggregate({ where, _sum: { totalMinor: true, paidMinor: true, payerPaidMinor: true } }),
   ]);
 
   const invoicedMinor = sums._sum.totalMinor ?? 0;
-  const paidMinor = sums._sum.paidMinor ?? 0;
+  const paidMinor = (sums._sum.paidMinor ?? 0) + (sums._sum.payerPaidMinor ?? 0);
 
   return ok({
     ...pageEnvelope(rows.map(serializeInvoice), total, page),
@@ -162,6 +163,9 @@ export async function POST(req: NextRequest) {
       include: invoiceInclude,
     });
   });
+
+  // a new invoice on a payer takes whatever of that payer's transfers is left
+  if (payerId) await reallocatePayer(cid, payerId);
 
   await recordAudit({
     clinicId: cid,

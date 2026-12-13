@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
+import { reallocatePayer } from '@/lib/payers';
 
 /** A payment from the company or insurer, recorded against the payer only. */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -25,5 +26,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       createdById: session.userId,
     },
   });
-  return ok({ payment });
+  // the transfer settles this payer's invoices oldest first, and each invoice's
+  // status follows the money that has actually arrived
+  const allocation = await reallocatePayer(clinicId, payer.id);
+  return ok({ payment, allocation });
 }
