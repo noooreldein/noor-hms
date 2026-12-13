@@ -12,6 +12,11 @@ import { fmtDate } from '@/lib/dates';
 
 const empty = { name: '', specialty: '', phone: '', fee: 0, slotMinutes: 20 };
 
+/** What each category is called on screen. */
+const CATEGORY_LABEL: Record<string, string> = {
+  CONSULTATION: 'كشف', PROCEDURE: 'إجراء', LAB: 'تحاليل', OTHER: 'أخرى',
+};
+
 export default function DoctorsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(null);
@@ -294,8 +299,11 @@ export default function DoctorsPage() {
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><div className="text-xs text-slate-500">متحصل الشهر</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.baseMinor)}</div></div>
                 <div><div className="text-xs text-slate-500">زيارات مكتملة</div><div className="font-mono font-bold">{shareData.summary.visits}</div></div>
-                <div><div className="text-xs text-slate-500">النسبة</div><div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div></div>
-                <div><div className="text-xs text-slate-500">رسم لكل زيارة</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div></div>
+                {/* these two are the doctor's default rule; a category with an
+                    override prices itself in the breakdown below, so the label
+                    has to say «افتراضي» or the top line contradicts the detail */}
+                <div><div className="text-xs text-slate-500">النسبة الافتراضية</div><div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div></div>
+                <div><div className="text-xs text-slate-500">رسم افتراضي لكل زيارة</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div></div>
               </div>
               <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
                 المستحق: <span className="font-mono font-bold">{fmtEGP(shareData.summary.shareMinor)}</span>
@@ -308,6 +316,26 @@ export default function DoctorsPage() {
                   الأساس هو الكاش المتحصل فعلاً على زيارات الطبيب، مش إجمالي الفواتير.
                 </div>
               </div>
+              {!!shareData.summary.breakdown?.length && (
+                <div className="mt-3">
+                  <div className="mb-1 text-xs font-bold text-slate-600">تفصيل الفئات</div>
+                  {shareData.summary.breakdown.map((row: any) => (
+                    <div key={row.category} className="flex items-center justify-between border-b border-slate-100 py-1 text-xs last:border-0">
+                      <span className="font-semibold">{CATEGORY_LABEL[row.category] ?? row.category}</span>
+                      <span className="font-mono text-slate-500">
+                        {(row.shareBp / 100).toFixed(0)}% + {fmtEGP(row.visitFeeMinor)} × {row.visits}
+                      </span>
+                      <span className="font-mono">{fmtEGP(row.baseMinor)}</span>
+                      <span className="font-mono font-bold">{fmtEGP(row.shareMinor)}</span>
+                    </div>
+                  ))}
+                  {/* pharmacy is out of the base by design, and the screen says so
+                      rather than leaving it to be discovered from a missing row */}
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    الصيدلية مش جزء من أساس الطبيب — الدواء مش إيراد الطبيب، ولو التعاقد بيقول غير كده لازم يتسجل كنسبة على فئة مستقلة.
+                  </div>
+                </div>
+              )}
               <div className="mt-2 flex items-center gap-2 text-xs">
                 <span className="text-slate-500">الفترة:</span>
                 <span className="font-mono">{fmtDate(shareData.summary.from)} → {fmtDate(shareData.summary.to)}</span>
