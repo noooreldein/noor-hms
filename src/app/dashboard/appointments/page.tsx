@@ -174,6 +174,7 @@ export default function AppointmentsPage() {
 
       <div className="card card-body mb-5 p-0">
         <Table cols={['الموعد', 'المريض', 'الطبيب', 'السبب', 'الحالة', '']} rows={rows}
+          headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={a => {
             const s = statusBadge(a.status);
             return [
@@ -182,24 +183,26 @@ export default function AppointmentsPage() {
                 {a.isWalkIn && <span className="ms-1 text-[10px] text-amber-600">بدون حجز</span>}
               </td>,
               <td key="p" className="td font-semibold">{a.patient}</td>,
-              <td key="dr" className="td text-slate-500">{a.doctor}</td>,
-              <td key="r" className="td text-xs text-slate-500">{a.reason || '—'}</td>,
+              <td key="dr" className="td hidden text-slate-500 sm:table-cell">{a.doctor}</td>,
+              <td key="r" className="td hidden text-xs text-slate-500 sm:table-cell">{a.reason || '—'}</td>,
               <td key="s" className="td">
                 <Badge tone={s.tone}>{s.label}</Badge>
                 {a.checkedInAt && <div className="mt-1 text-[10px] text-emerald-700">حضر ✓</div>}
               </td>,
               <td key="a" className="td whitespace-nowrap">
+                <div className="flex items-center justify-end gap-1.5">
                 {a.status === 'COMPLETED' && (a.invoiced
                   ? <span className="text-xs text-slate-500">فاتورة {a.invoiceNumber}</span>
                   : <Button size="sm" variant="outline" disabled={invBusy === a.id}
                       onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
                 {a.status === 'SCHEDULED' && <>
-                  {!a.checkedInAt && <><Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>{' '}</>}
-                  <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>{' '}
-                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>{' '}
-                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>{' '}
+                  {!a.checkedInAt && <Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>}
+                  <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>
+                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'COMPLETED')}>تم ✓</Button>
+                  <Button size="sm" variant="outline" onClick={() => setSt(a.id, 'NO_SHOW')}>لم يحضر</Button>
                   <Button size="sm" variant="danger" onClick={() => setSt(a.id, 'CANCELLED')}>إلغاء</Button>
                 </>}
+                </div>
               </td>,
             ];
           }} />

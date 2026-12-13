@@ -30,6 +30,8 @@ export default function MyAppointmentsPage() {
   }, [toast]);
   useEffect(load, [load]);
 
+  const upcoming = !!queue?.appointment?.date && new Date(queue.appointment.date).getTime() > Date.now();
+
   const cancel = async () => {
     try { await api(`/api/patient/appointments/${cancelId}`, { method: 'PATCH' }); toast('تم إلغاء الموعد'); setCancelId(null); load(); }
     catch (e: any) { toast(e.message, 'err'); setCancelId(null); }
@@ -60,11 +62,16 @@ export default function MyAppointmentsPage() {
         <div className="card mb-5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-500">زيارتك القادمة</div>
-              <div className="text-sm font-bold">
-                {doctorName(queue.appointment.doctor)} · {queue.appointment.dateLabel}
+              <div className="text-xs font-semibold text-slate-500">
+                {queue.checkedIn ? 'انت في الطابور دلوقتي' : upcoming ? 'زيارتك القادمة' : 'مفيش موعد جاي'}
               </div>
-              <div className="text-xs text-slate-500">{queue.appointment.clinic}</div>
+              <div className="text-sm font-bold">{doctorName(queue.appointment.doctor)}</div>
+              <div className="text-xs text-slate-500">
+                {/* a slot that has passed is not "the coming visit": while the
+                    patient is in the queue the card shows the place, not a
+                    clock time from eleven hours ago */}
+                {queue.checkedIn || !upcoming ? queue.appointment.clinic : `${queue.appointment.clinic} · ${queue.appointment.dateLabel}`}
+              </div>
             </div>
             {queue.checkedIn ? (
               <div className="text-center">
@@ -97,7 +104,7 @@ export default function MyAppointmentsPage() {
               <td key="a" className="td whitespace-nowrap">
                 {a.status === 'SCHEDULED' && <>
                   <Button size="sm" variant="outline" onClick={() => { setNewSlot(null); setReschedule(a); }}>تأجيل</Button>
-                  {' '}<Button size="sm" variant="danger" onClick={() => setCancelId(a.id)}>إلغاء</Button>
+                  {' '}<Button size="sm" variant="outline" onClick={() => setCancelId(a.id)}>إلغاء</Button>
                 </>}
                 {a.status === 'COMPLETED' && a.doctorId && (
                   <Button size="sm" variant="outline" onClick={() => { setStars(5); setComment(''); setRateDoc({ doctorId: a.doctorId, doctor: a.doctor }); }}>
@@ -123,6 +130,9 @@ export default function MyAppointmentsPage() {
         <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setNewSlot(null); }} width={480}>
           <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
             {doctorName(reschedule.doctor)} · {reschedule.clinic} — الموعد الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
+            <div className="mt-1 text-slate-500">
+              اختيار موعد جديد بينقل الموعد فعلاً ويفتح القديم لغيره — مش طلب بيتسجل ومستني.
+            </div>
           </div>
           <SlotPicker doctorId={reschedule.doctorId} value={newSlot} onChange={setNewSlot} label="الموعد الجديد" />
           <div className="mt-4 flex justify-end gap-2">
