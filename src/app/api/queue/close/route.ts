@@ -31,10 +31,15 @@ export async function POST(req: NextRequest) {
   const dayStart = zonedWallClockToUtc(dayKey, 0, timeZone);
   const dayEnd = dayStart.getTime() + 24 * 3600 * 1000;
 
-  const already = await prisma.queueDayClose.findUnique({
-    where: { clinicId_doctorId_dayKey: { clinicId: cid, doctorId, dayKey } },
+  // A day can be closed more than once. The first close is not special: each
+  // close takes only the slots that have passed and are still open, so a slot
+  // that was in the future at nine is picked up by the close at midnight
+  // instead of being stranded as «متأخر» forever.
+  const previous = await prisma.queueDayClose.findMany({
+    where: { clinicId: cid, doctorId, dayKey },
+    orderBy: { createdAt: 'asc' },
+    select: { createdAt: true, noShowCount: true },
   });
-  if (already) return bad(`يوم ${doctor.name} اتقفل الساعة ${already.createdAt.toISOString().slice(11, 16)} UTC — مفيش قفل تاني`, 409);
 
   const rows = await prisma.appointment.findMany({
     where: {
@@ -57,5 +62,11 @@ export async function POST(req: NextRequest) {
     });
   });
 
-  return ok({ closed: true, noShowCount: passed.length, stillLate: rows.length - passed.length, closedByName });
+  return ok({
+    closed: true,
+    noShowCount: passed.length,
+    stillLate: rows.length - passed.length,
+    closedByName,
+    closes: previous.length + 1,
+  });
 }

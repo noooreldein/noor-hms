@@ -6,6 +6,7 @@ import { required } from '@/lib/validation';
 import { startOfDay, endOfDay } from '@/lib/dates';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
+import { fmtDate } from '@/lib/format';
 import { getClinicTimezone, checkSlot } from '@/lib/scheduling-service';
 import { formatInZone } from '@/lib/time';
 import {
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
   return ok(pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt,
     // pre-rendered in the clinic timezone so the UI never guesses
-    dateLabel: formatInZone(a.date, timezone, { dateStyle: 'medium', timeStyle: 'short' }),
+    dateLabel: `${fmtDate(a.date, timezone)} · ${formatInZone(a.date, timezone, { timeStyle: 'short' })}`,
     timeLabel: formatInZone(a.date, timezone, { timeStyle: 'short' }),
     timezone,
     status: a.status, reason: a.reason,

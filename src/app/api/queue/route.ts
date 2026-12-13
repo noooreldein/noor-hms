@@ -71,9 +71,11 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  const dayClose = await prisma.queueDayClose.findUnique({
-    where: { clinicId_doctorId_dayKey: { clinicId: cid, doctorId, dayKey: dateKeyInZone(new Date(), timeZone) } },
+  const dayCloses = await prisma.queueDayClose.findMany({
+    where: { clinicId: cid, doctorId, dayKey: dateKeyInZone(new Date(), timeZone) },
+    orderBy: { createdAt: 'asc' },
   });
+  const dayClose = dayCloses[dayCloses.length - 1] ?? null;
 
   return ok({
     timezone: timeZone,
@@ -92,6 +94,11 @@ export async function GET(req: NextRequest) {
     noShows,
     dayClosedAt: dayClose?.createdAt ?? null,
     dayClosedBy: dayClose?.closedByName ?? null,
+    dayCloses: dayCloses.map(c => ({
+      at: formatInZone(c.createdAt, timeZone, { timeStyle: 'short' }),
+      by: c.closedByName,
+      noShowCount: c.noShowCount,
+    })),
     servingNow: queue[0] ?? null,
   });
 }

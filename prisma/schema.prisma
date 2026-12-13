@@ -962,7 +962,9 @@ model QueueDayClose {
   noShowCount  Int
   createdAt    DateTime @default(now())
 
-  @@unique([clinicId, doctorId, dayKey])
+  /// More than one close a day is normal: the second close takes the slots that
+  /// passed after the first, so nothing is stranded as «متأخر» forever.
+  @@index([clinicId, doctorId, dayKey, createdAt])
 }
 
 /// One reorder of a live queue.

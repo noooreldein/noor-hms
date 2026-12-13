@@ -136,8 +136,8 @@ export default function AppointmentsPage() {
     try {
       const res = await api<any>('/api/queue/close', { method: 'POST', body: { doctorId: queueDoctor } });
       toast(res.noShowCount
-        ? `اتقفل يوم الطبيب — ${res.noShowCount} موعد اتحول لـ «مش جاي»، و${res.stillLate} لسه متأخر`
-        : `اتقفل يوم الطبيب — مفيش مواعيد فاتت من غير حضور`);
+        ? `قفل رقم ${res.closes} — ${res.noShowCount} موعد اتحول لـ «مش جاي»، و${res.stillLate} لسه متأخر`
+        : `قفل رقم ${res.closes} — مفيش مواعيد فاتت من غير حضور`);
       setCloseDay(false); loadQueue(queueDoctor);
     } catch (e: any) { toast(e.message, 'err'); }
   };
@@ -273,9 +273,9 @@ export default function AppointmentsPage() {
                 <div className="text-[11px] font-bold text-amber-700">
                   متأخر عن ميعاده — {queue.waitingToArrive.length} (لسه في الطابور ومكانه محفوظ)
                 </div>
-                {!queue.dayClosedAt && (
-                  <Button size="sm" variant="outline" onClick={() => setCloseDay(true)}>اقفل يوم الطبيب</Button>
-                )}
+                <Button size="sm" variant="outline" onClick={() => setCloseDay(true)}>
+                  {queue.dayClosedAt ? 'قفل تاني' : 'اقفل يوم الطبيب'}
+                </Button>
               </div>
               {queue.waitingToArrive.map((w: any) => (
                 <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-slate-600">
@@ -337,6 +337,16 @@ export default function AppointmentsPage() {
 
       {closeDay && (
         <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
+          {!!queue?.dayCloses?.length && (
+            <div className="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              {queue.dayCloses.map((c: any, i: number) => (
+                <div key={i}>قفل {i + 1}: {c.at} — {c.by} — {c.noShowCount} موعد</div>
+              ))}
+              <div className="mt-1 font-bold text-slate-800">
+                قفل تاني — {passedLate.length} مواعيد فاتت بعد القفل الأول.
+              </div>
+            </div>
+          )}
           <div className="text-sm text-slate-600">
             هيتحول <b>{passedLate.length}</b> موعد لـ «مواعيد لم تحضر» — اللي فات ميعادهم ومحضروش.
             {stillLate.length > 0 && <> و<b>{stillLate.length}</b> موعد لسه جاي النهاردة هيفضل «متأخر».</>}
