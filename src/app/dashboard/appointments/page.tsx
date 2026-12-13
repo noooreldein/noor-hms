@@ -181,7 +181,15 @@ export default function AppointmentsPage() {
             const s = statusBadge(a.status);
             return [
               <td key="d" className="td max-w-[86px] font-mono text-[11px] !px-2 sm:!px-3">
-                {a.dateLabel ?? fmtDateTime(a.date)}
+                {(() => {
+                  const t = a.dateLabel ?? fmtDateTime(a.date);
+                  // the date and the time are each one unit: a value with a fixed
+                  // internal order must not be handed to a paragraph that can break it
+                  const m = t.match(/^(.*?)\s+(\S+\s+\S+)$/);
+                  return m
+                    ? <><span className="whitespace-nowrap">{m[1]}</span>{' '}<span className="whitespace-nowrap">{m[2]}</span></>
+                    : <span className="whitespace-nowrap">{t}</span>;
+                })()}
                 {a.isWalkIn && <span className="ms-1 text-[10px] text-amber-600">بدون حجز</span>}
               </td>,
               <td key="p" className="td !px-2 font-semibold sm:!px-3">{a.patient}</td>,
@@ -189,7 +197,7 @@ export default function AppointmentsPage() {
               <td key="r" className="td hidden text-xs text-slate-500 sm:table-cell">{a.reason || '—'}</td>,
               <td key="s" className="td !px-2 sm:!px-3">
                 <Badge tone={s.tone}>{s.label}</Badge>
-                {a.checkedInAt && <div className="mt-1 text-[10px] text-emerald-700">حضر ✓</div>}
+                {a.checkedInAt && <div className="mt-1 text-[10px] text-slate-500">حضر ✓</div>}
               </td>,
               <td key="a" className="td !px-2 sm:!px-3">
                 {/* desktop: every action inline */}
