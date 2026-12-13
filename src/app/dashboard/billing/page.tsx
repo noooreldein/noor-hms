@@ -629,7 +629,7 @@ function DrawerCard() {
         {(board?.points ?? []).length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <table className="table text-sm">
-              <thead><tr><th>نقطة الكاش</th><th>الحالة</th><th>افتتاحي</th><th>متحصل</th><th>المفروض</th><th>الجرد</th><th>الفرق</th></tr></thead>
+              <thead><tr><th>نقطة الكاش</th><th>الحالة</th><th>افتتاحي</th><th>متحصل</th><th>المفروض</th><th>الجرد</th><th>فرق الجرد</th><th>فرق التسليم</th></tr></thead>
               <tbody>
                 {(board.points ?? []).map((p: any) => (
                   <tr key={p.pointId ?? p.name}>
@@ -640,10 +640,12 @@ function DrawerCard() {
                     <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
                     <td className="font-mono">{p.status === 'none' ? '—' : fmtEGP(p.expectedMinor ?? 0)}</td>
                     <td className="font-mono">{p.countedMinor == null ? '—' : fmtEGP(p.countedMinor)}</td>
-                    <td className={`font-mono ${(board.handoverDiffs?.[p.pointId] ?? p.differenceMinor) ? 'text-rose-700' : ''}`}>
+                    <td className={`font-mono ${p.differenceMinor ? 'text-rose-700' : ''}`}>
+                      {p.countedMinor == null ? '—' : fmtDrawerDiff(p.countedMinor - p.expectedMinor)}</td>
+                    <td className={`font-mono ${board.handoverDiffs?.[p.pointId] ? 'text-rose-700' : ''}`}>
                       {p.status === 'awaiting_handover' ? 'مستني عدّ المستلم'
                         : board.handoverDiffs?.[p.pointId] != null ? fmtDrawerDiff(board.handoverDiffs[p.pointId])
-                        : p.differenceMinor == null ? '—' : fmtDrawerDiff(p.differenceMinor)}</td>
+                        : '—'}</td>
                   </tr>
                 ))}
               </tbody>

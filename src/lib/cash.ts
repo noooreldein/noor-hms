@@ -20,6 +20,11 @@ import { addDaysToDateKey, dateKeyInZone, zonedWallClockToUtc } from './time';
 export const DRAWER_CLOSED_MESSAGE =
   'افتح الدرج الأول قبل ما تقبض كاش — الكاش مش بيتقبض من غير وردية مفتوحة.';
 
+/** A drawer that was counted and is waiting for its receiver says so: it is not
+ *  a drawer nobody opened, and the person at the desk needs to know who to ask. */
+export const DRAWER_AWAITING_MESSAGE =
+  'الدرج اتعدّ ومستني المستلم يعدّ هو كمان — مفيش قبض كاش لحد ما يتقفل.';
+
 export class CashError extends Error {
   code: 'ALREADY_CLOSED' | 'NOT_OPEN' | 'NOT_FOUND';
   constructor(code: CashError['code'], message: string) {
@@ -123,14 +128,22 @@ export async function cashBoard(clinicId: string, dayKey?: string): Promise<{ da
   return { day, points: rows };
 }
 
-export async function drawerOpen(clinicId: string, userId: string): Promise<boolean> {
+/** What state this person's drawer is in right now, so the refusal can say why. */
+export async function drawerState(
+  clinicId: string,
+  userId: string,
+): Promise<'open' | 'awaiting_handover' | 'closed' | 'none'> {
   const point = await userPoint(clinicId, userId, '');
   const day = await businessDayKey(clinicId);
   const row = await prisma.cashDay.findUnique({
     where: { pointId_businessDay: { pointId: point.id, businessDay: dayRow(day) } },
     select: { status: true },
   });
-  return row?.status === 'open';
+  return (row?.status as 'open' | 'awaiting_handover' | 'closed') ?? 'none';
+}
+
+export async function drawerOpen(clinicId: string, userId: string): Promise<boolean> {
+  return (await drawerState(clinicId, userId)) === 'open';
 }
 
 export async function openDrawer(params: {
