@@ -1,5 +1,6 @@
 'use client';
 import { doctorName } from '@/lib/format';
+import { fmtEGP } from '@/lib/money';
 import { useCallback, useEffect, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
@@ -20,6 +21,7 @@ const STATUSES = [
 
 export default function AppointmentsPage() {
   const [rows, setRows] = useState<any[]>([]);
+  const [invBusy, setInvBusy] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
@@ -80,6 +82,18 @@ export default function AppointmentsPage() {
     catch (e: any) { toast(e.message, 'err'); }
   };
 
+  // the visit already knows the patient, the doctor and the service; the price
+  // comes from the price list, so the desk never types money
+  const invoiceVisit = async (id: string) => {
+    setInvBusy(id);
+    try {
+      const res = await api<any>(`/api/appointments/${id}/invoice`, { method: 'POST', body: {} });
+      toast(`اتعملت فاتورة ${res.invoice.number} بمبلغ ${fmtEGP(res.invoice.totalMinor)} ✓`);
+      load();
+    } catch (e: any) { toast(e.message, 'err'); }
+    finally { setInvBusy(null); }
+  };
+
   const checkIn = async (id: string) => {
     try {
       const res = await api<any>(`/api/appointments/${id}/checkin`, { method: 'POST' });
@@ -135,6 +149,10 @@ export default function AppointmentsPage() {
                 {a.checkedInAt && <div className="mt-1 text-[10px] text-emerald-700">حضر ✓</div>}
               </td>,
               <td key="a" className="td whitespace-nowrap">
+                {a.status === 'COMPLETED' && (a.invoiced
+                  ? <span className="text-xs text-slate-500">فاتورة {a.invoiceNumber}</span>
+                  : <Button size="sm" variant="outline" disabled={invBusy === a.id}
+                      onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
                 {a.status === 'SCHEDULED' && <>
                   {!a.checkedInAt && <><Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>{' '}</>}
                   <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>{' '}

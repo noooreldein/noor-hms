@@ -180,6 +180,7 @@ model Appointment {
   @@index([patientId, deletedAt])
   @@index([doctorId, date])
   @@index([doctorId, checkedInAt])
+  invoice        Invoice?
 }
 
 enum AppointmentStatus {
@@ -238,6 +239,11 @@ model Invoice {
   /// The doctor whose visit this invoice bills; null for a clinic-level sale.
   doctorId      String?
   doctor        Doctor?       @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  /// The visit this invoice bills. One invoice per appointment: a visit cannot
+  /// be billed twice, and the day list can tell a finished visit that has been
+  /// paid for from one reception still has to raise.
+  appointmentId String?       @unique
+  appointment   Appointment?  @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
   number        String
   /// Money is whole piastres everywhere; these four are the printed parts of
   /// one total computed by invoiceTotals() and never re-derived per screen.

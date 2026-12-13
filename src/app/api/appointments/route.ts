@@ -27,7 +27,8 @@ export async function GET(req: NextRequest) {
   const [timezone, appointments, total] = await Promise.all([
     getClinicTimezone(cid),
     prisma.appointment.findMany({
-      where, include: { patient: true, doctor: true }, orderBy: { date: 'desc' },
+      where, include: { patient: true, doctor: true, invoice: { select: { id: true, number: true, status: true } } },
+      orderBy: { date: 'desc' },
       skip: page.skip, take: page.take,
     }),
     prisma.appointment.count({ where }),
@@ -42,6 +43,10 @@ export async function GET(req: NextRequest) {
     patientId: a.patientId, patient: a.patient.name,
     doctorId: a.doctorId, doctor: a.doctor.name,
     isWalkIn: a.isWalkIn, checkedInAt: a.checkedInAt,
+    // whether this visit has been billed yet: the day list shows the ones that
+    // are finished but still owe money
+    invoiced: !!a.invoice, invoiceId: a.invoice?.id ?? null,
+    invoiceNumber: a.invoice?.number ?? null, invoiceStatus: a.invoice?.status ?? null,
   })), total, page));
 }
 
