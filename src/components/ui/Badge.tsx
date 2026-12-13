@@ -23,8 +23,8 @@ export const statusBadge = (s: string): { tone: keyof typeof tones; label: strin
   NO_SHOW: { tone: 'amber', label: 'لم يحضر' },
   // paid in full is closed, like a completed visit — plain ink
   PAID: { tone: 'gray', label: 'مدفوعة' },
-  // an invoice that is not fully paid is a receivable, not a fault: with no
-  // due date on invoices nothing here can be late, so neither earns a colour
-  PARTIAL: { tone: 'gray', label: 'مدفوعة جزئياً' },
-  UNPAID: { tone: 'gray', label: 'غير مدفوعة' },
+  // money still owed is work to do, so both of these carry amber while the
+  // closed state above stays grey; red is kept for a date that has passed
+  PARTIAL: { tone: 'amber', label: 'مدفوعة جزئياً' },
+  UNPAID: { tone: 'amber', label: 'غير مدفوعة' },
 }[s] ?? { tone: 'gray', label: s });

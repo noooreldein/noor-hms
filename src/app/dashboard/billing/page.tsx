@@ -164,12 +164,17 @@ export default function BillingPage() {
               <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
               <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-slate-500 sm:table-cell">{fmtDate(inv.issuedAt)}</td>,
               <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
-              <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">{fmtEGP(inv.paidMinor)}</td>,
+              <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
+                {/* money received on this invoice, from whoever sent it: the
+                    row has to add up against الإجمالي and المتبقي */}
+                {fmtEGP(inv.paidMinor + (inv.payerPaidMinor ?? 0))}
+                {inv.payerPaidMinor ? <div className="text-[10px] font-sans text-slate-500">{(inv.payerPaidMinor / 100).toFixed(2)} من جهة</div> : null}
+              </td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
               <td key="s" className="td">
                 <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>
               </td>,
-              <td key="a" className="td">
+              <td key="a" className="td !px-1">
                 <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
                   {inv.balanceMinor > 0 && <Button size="sm" onClick={() => setPayFor(inv)}>تحصيل</Button>}{' '}
                   <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
