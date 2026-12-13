@@ -16,7 +16,7 @@ export async function GET() {
   if (error) return error;
   const cid = session.clinicId!;
 
-  const [patients, todayAppts, invoices, meds, upcoming, monthPayments] = await Promise.all([
+  const [patients, todayAppts, invoices, meds, upcoming, monthPayments, unbilled, services] = await Promise.all([
     prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
     prisma.appointment.findMany({
       where: { clinicId: cid, deletedAt: null, date: { gte: startOfDay(), lte: endOfDay() } },
@@ -33,6 +33,13 @@ export async function GET() {
       where: { clinicId: cid, voidedAt: null, receivedAt: { gte: startOfMonth() } },
       select: { amountMinor: true },
     }),
+    // visits that are finished and still owe money: the number the owner acts on
+    prisma.appointment.count({
+      where: { clinicId: cid, status: 'COMPLETED', deletedAt: null, invoice: { is: null } },
+    }),
+    // a service with no price is a refusal waiting for the desk, so it is shown
+    // before a patient is standing at it
+    prisma.service.findMany({ where: { clinicId: cid }, select: { id: true, name: true, priceMinor: true } }),
   ]);
 
   const revenueMonthMinor = monthPayments.reduce((s, p) => s + p.amountMinor, 0);
@@ -59,7 +66,7 @@ export async function GET() {
     })),
     kpis: {
       patients, todayAppointments: todayAppts.length,
-      revenueMonthMinor, unpaid, outstandingMinor,
+      revenueMonthMinor, unpaid, outstandingMinor, unbilled,
     },
     today: todayAppts.map(a => ({
       id: a.id, date: a.date, status: a.status,
@@ -69,5 +76,6 @@ export async function GET() {
       id: a.id, date: a.date, patient: a.patient.name, doctor: a.doctor.name,
     })),
     lowStock: lowStock.map(m => ({ id: m.id, name: m.name, stock: m.stock })),
+    servicesNoPrice: services.filter(s => s.priceMinor <= 0).map(s => ({ id: s.id, name: s.name })),
   });
 }

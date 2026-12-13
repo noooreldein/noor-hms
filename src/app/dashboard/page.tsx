@@ -19,6 +19,27 @@ export default function OverviewPage() {
   return (
     <>
       <h1 className="mb-6 text-xl font-extrabold">نظرة عامة</h1>
+      {(k.unbilled > 0 || (data.servicesNoPrice?.length ?? 0) > 0) && (
+        <div className="mb-4 grid gap-2">
+          {k.unbilled > 0 && (
+            <Link href="/dashboard/appointments?status=COMPLETED"
+              className="flex items-center justify-between rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              <span className="font-bold">
+                {k.unbilled} زيارة تمت ولسه بدون فاتورة
+              </span>
+              <span className="text-xs font-bold">اعمل الفواتير من صفحة المواعيد ←</span>
+            </Link>
+          )}
+          {(data.servicesNoPrice?.length ?? 0) > 0 && (
+            <div className="flex items-center justify-between rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <span className="font-bold">
+                {data.servicesNoPrice.length} خدمة من غير سعر — الفاتورة مش هتتعمل لها
+              </span>
+              <span className="text-xs">{data.servicesNoPrice.map((s: any) => s.name).join(' · ')}</span>
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="إجمالي المرضى" value={k.patients} />
         <StatCard label="مواعيد اليوم" value={k.todayAppointments} tone="text-brand-600" />
