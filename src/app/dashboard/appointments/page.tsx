@@ -34,6 +34,7 @@ export default function AppointmentsPage() {
   const [move, setMove] = useState<{ id: string; name: string; direction: 'up' | 'down' } | null>(null);
   const [moveReason, setMoveReason] = useState('');
   const [closeDay, setCloseDay] = useState(false);
+  const [ctx, setCtx] = useState<any>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -117,6 +118,19 @@ export default function AppointmentsPage() {
       setMove(null); setMoveReason(''); loadQueue(queueDoctor);
     } catch (e: any) { toast(e.message, 'err'); }
   };
+
+  const passedLate = (queue?.waitingToArrive ?? []).filter((w: any) => w.slotPassed);
+  const stillLate = (queue?.waitingToArrive ?? []).filter((w: any) => !w.slotPassed);
+
+  // what the desk should know before it books this patient again: no-shows on
+  // their record and an appointment they already hold on the day being booked
+  useEffect(() => {
+    const pid = form?.patientId;
+    const date = slot;
+    if (!pid) { setCtx(null); return; }
+    api(`/api/patients/${pid}/booking-context${date ? `?date=${date}` : ''}`)
+      .then(setCtx).catch(() => setCtx(null));
+  }, [form?.patientId, slot]);
 
   const closeTheDay = async () => {
     try {
@@ -355,12 +369,20 @@ export default function AppointmentsPage() {
       {closeDay && (
         <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
           <div className="text-sm text-slate-600">
-            المواعيد اللي فات ميعادها واللي محضرش هتتحول لـ «مواعيد لم تحضر»، وتخرج من الطابور ومن عدد المنتظرين.
-            المواعيد اللي لسه جاية النهاردة هتفضل «متأخر». ولو حد جه بعد كده، «جه متأخر» بيرجّعه.
+            هيتحول <b>{passedLate.length}</b> موعد لـ «مواعيد لم تحضر» — اللي فات ميعادهم ومحضروش.
+            {stillLate.length > 0 && <> و<b>{stillLate.length}</b> موعد لسه جاي النهاردة هيفضل «متأخر».</>}
+            {' '}ولو حد جه بعد كده، «جه متأخر» بيرجّعه للطابور ويسجل إن الغياب اترجع.
           </div>
+          {passedLate.length > 0 && (
+            <div className="mt-2 max-h-40 overflow-auto rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              {passedLate.map((w: any) => <div key={w.appointmentId}>{w.patient} · {w.scheduledFor}</div>)}
+            </div>
+          )}
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setCloseDay(false)}>رجوع</Button>
-            <Button onClick={closeTheDay}>اقفل اليوم</Button>
+            {/* the safe way out is the primary one: closing the day writes to
+                every appointment that passed, so it is a deliberate second press */}
+            <Button onClick={() => setCloseDay(false)}>رجوع</Button>
+            <Button variant="outline" onClick={closeTheDay}>اقفل اليوم</Button>
           </div>
         </Modal>
       )}
@@ -395,6 +417,16 @@ export default function AppointmentsPage() {
                 {doctors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select></div>
             <div className="col-span-2">
+              {!!ctx?.sameDay?.length && (
+                <div className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                  عنده موعد نفس اليوم: {ctx.sameDay.map((a: any) => `${a.time} (${a.doctor})`).join(' · ')} — عادي، بس اعرف.
+                </div>
+              )}
+              {!!ctx?.noShows?.length && (
+                <div className="text-[11px] text-slate-500">
+                  لم يحضر {ctx.noShows.map((n: any) => n.label).join(' · ')}
+                </div>
+              )}
               <SlotPicker doctorId={form.doctorId} value={slot} onChange={setSlot} label="الموعد المتاح" />
             </div>
             <div className="col-span-2"><label className="field-label">سبب الزيارة</label>
