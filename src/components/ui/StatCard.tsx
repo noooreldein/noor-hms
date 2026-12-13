@@ -10,7 +10,7 @@ export function StatCard({ label, value, sub, icon, tone = 'text-slate-900' }: {
       )}
       <div className="min-w-0">
         <div className="text-xs font-semibold text-slate-500">{label}</div>
-        <div className={`mt-1 text-2xl font-extrabold ${tone}`}>{value}</div>
+        <div className={`mt-1 whitespace-nowrap text-lg font-extrabold sm:text-2xl ${tone}`}>{value}</div>
         {sub && <div className="mt-0.5 text-[11.5px] text-slate-500">{sub}</div>}
       </div>
     </div>

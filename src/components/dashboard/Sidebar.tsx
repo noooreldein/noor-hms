@@ -50,12 +50,14 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
     // On a phone the same nav is a strip across the top: the desk works standing
     // up with a tablet, and a 240px sidebar leaves 150px of screen for the queue.
     <aside className="sticky top-0 z-30 flex w-full shrink-0 flex-col bg-slate-900 text-slate-400 md:h-screen md:w-60">
-      <div className="flex items-center gap-2.5 px-4 py-5">
+      <div className="flex items-center gap-2.5 px-4 py-3 md:py-5">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">M</div>
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-white">{clinicName}</div>
           <div className="text-[10px]">مدار HMS</div>
         </div>
+        <button onClick={logout} aria-label="تسجيل الخروج"
+          className="ms-auto rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 md:hidden">⏻</button>
       </div>
       <nav className="flex flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0">
         {NAV.map(n => {
@@ -72,7 +74,7 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
           );
         })}
       </nav>
-      <div className="mx-3 mb-4 rounded-xl border border-white/10 bg-white/5 p-3">
+      <div className="mx-3 mb-4 hidden rounded-xl border border-white/10 bg-white/5 p-3 md:block">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500/30 text-sm font-bold text-white">م</div>
           <div className="min-w-0 grow">

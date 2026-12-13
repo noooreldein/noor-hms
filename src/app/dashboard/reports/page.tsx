@@ -92,19 +92,19 @@ export default function ReportsPage() {
                         <span className="font-bold text-slate-700">نقطة الكاش: {h.point}</span>
                         <span>{fmtDate(h.at)}</span>
                       </div>
-                      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] sm:grid-cols-4">
-                        <div><dt className="text-slate-500">من سلّم</dt><dd className="font-semibold text-slate-700">{h.giver}</dd></div>
-                        <div><dt className="text-slate-500">استلم</dt><dd className="font-semibold text-slate-700">{h.receiver}</dd></div>
-                        <div><dt className="text-slate-500">افتتاحي</dt><dd className="font-mono">{fmtEGP(h.openingMinor)}</dd></div>
-                        <div><dt className="text-slate-500">متحصل</dt><dd className="font-mono">{fmtEGP(h.takenMinor)}</dd></div>
-                        <div><dt className="text-slate-500">المفروض</dt><dd className="font-mono">{fmtEGP(h.expectedMinor)}</dd></div>
-                        <div><dt className="text-slate-500">العدّ (اللي سلّم)</dt><dd className="font-mono">{fmtEGP(h.countedMinor)}</dd></div>
-                        <div><dt className="text-slate-500">عدّ المستلم</dt><dd className="font-mono">{fmtEGP(h.receivedMinor)}</dd></div>
+                      <dl className="grid grid-cols-1 gap-y-1 text-[11px] sm:grid-cols-4 sm:gap-x-4">
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">من سلّم</dt><dd className="font-semibold text-slate-700">{h.giver}</dd></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">استلم</dt><dd className="font-semibold text-slate-700">{h.receiver}</dd></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">افتتاحي</dt><dd className="font-mono">{fmtEGP(h.openingMinor)}</dd></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">متحصل</dt><dd className="font-mono">{fmtEGP(h.takenMinor)}</dd></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">المفروض</dt><dd className="font-mono">{fmtEGP(h.expectedMinor)}</dd></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">العدّ (اللي سلّم)</dt><dd className="font-mono">{fmtEGP(h.countedMinor)}</dd></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">عدّ المستلم</dt><dd className="font-mono">{fmtEGP(h.receivedMinor)}</dd></div>
                         {/* the two differences close the flow, side by side, so the
                             eye compares them by meaning and not by position */}
-                        <div><dt className="text-slate-500">فرق الجرد</dt>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">فرق الجرد</dt>
                           <dd className={`font-mono font-bold ${h.countDiffMinor === 0 ? 'text-slate-500' : h.countDiffMinor < 0 ? 'text-red-600' : 'text-amber-600'}`}>{fmtDrawerDiff(h.countDiffMinor)}</dd></div>
-                        <div><dt className="text-slate-500">فرق التسليم</dt>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><dt className="text-slate-500">فرق التسليم</dt>
                           <dd className={`font-mono font-bold ${h.handoverDiffMinor === 0 ? 'text-slate-500' : 'text-red-600'}`}>{fmtDrawerDiff(h.handoverDiffMinor)}</dd></div>
                       </dl>
                     </div>
@@ -116,7 +116,7 @@ export default function ReportsPage() {
                   <table className="w-full">
                     <thead><tr>
                       <th className="th hidden sm:table-cell">الإيصال</th><th className="th">المريض</th><th className="th hidden sm:table-cell">الطبيب</th>
-                      <th className="th hidden sm:table-cell">الفاتورة</th><th className="th">الطريقة</th><th className="th">المبلغ</th><th className="th"></th>
+                      <th className="th hidden sm:table-cell">الفاتورة</th><th className="th hidden sm:table-cell">الطريقة</th><th className="th">المبلغ</th><th className="th"></th>
                     </tr></thead>
                     <tbody>
                       {daily.rows.map((r: any) => (
@@ -125,8 +125,8 @@ export default function ReportsPage() {
                           <td className="td font-semibold">{r.patient}</td>
                           <td className="td hidden text-xs text-slate-500 sm:table-cell">{r.doctor ? doctorName(r.doctor) : '—'}</td>
                           <td className="td hidden font-mono text-xs sm:table-cell">{r.invoiceNumber}</td>
-                          <td className="td text-xs">{METHOD_LABEL[r.method] ?? r.method}</td>
-                          <td className="td font-mono text-xs font-bold">{fmtEGP(r.amountMinor)}</td>
+                          <td className="td hidden text-xs sm:table-cell">{METHOD_LABEL[r.method] ?? r.method}</td>
+                          <td className="td whitespace-nowrap font-mono text-xs font-bold">{fmtEGP(r.amountMinor)}</td>
                           <td className="td">
                             <a href={`/api/payments/${r.id}/receipt`} target="_blank" rel="noreferrer"
                               className="text-[11px] font-bold text-brand-600">إيصال</a>
