@@ -20,7 +20,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 export default function DoctorsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(null);
-  const [delId, setDelId] = useState<string | null>(null);
+  const [delId, setDelId] = useState<any>(null);
   const [hoursFor, setHoursFor] = useState<any>(null);
   const [ranges, setRanges] = useState<HourRange[]>([]);
   const [timeOff, setTimeOff] = useState<any[]>([]);
@@ -172,7 +172,7 @@ export default function DoctorsPage() {
                 onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
               <Button size="sm" variant="outline" onClick={() => openHours(d)}>مواعيد العمل</Button>
               <Button size="sm" variant="outline" onClick={() => openShare(d)}>المستخلص</Button>
-              <Button size="sm" variant="danger" onClick={() => setDelId(d.id)}>حذف</Button>
+              <Button size="sm" variant="outline" onClick={() => setDelId(d)}>حذف</Button>
             </div>
           </div>
         ))}
@@ -363,13 +363,18 @@ export default function DoctorsPage() {
 
       {delId && (
         <Modal title="حذف الطبيب" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">سيتم حذف الطبيب ومواعيده. هل أنت متأكد؟</p>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
-            <Button variant="danger" onClick={async () => {
-              try { await api(`/api/doctors/${delId}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
+          <p className="text-sm leading-6">
+            هتحذف <b>{delId?.name}</b> — {delId?.specialty ? `${delId.specialty}، ` : ''}مواعيده هتتشال معاه.
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            المواعيد المحجوزة عنده مش هتتمسح، بس مش هتظهر في جدول اليوم. لو عايز توقفه فترة، «إجازة» أنسب من الحذف.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setDelId(null)}>سيب الطبيب زي ما هو</Button>
+            <Button variant="outline" onClick={async () => {
+              try { await api(`/api/doctors/${delId.id}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
               catch (e: any) { toast(e.message, 'err'); }
-            }}>تأكيد</Button>
+            }}>أيوه، احذف الطبيب</Button>
           </div>
         </Modal>
       )}
