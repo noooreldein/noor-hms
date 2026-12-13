@@ -105,6 +105,20 @@ async function main() {
     }));
   }
 
+  // A patient who can actually sign in. The portal is half the product, and a
+  // demo nobody can open it from is a demo with a hole in it — so this account
+  // is attached to the first seeded patient and shares their history, invoice
+  // balance and prescription, which is what a patient sees on their own screen.
+  const patientHash = await bcrypt.hash('patient-demo-2026', 10);
+  const patientUser = await prisma.patientUser.create({
+    data: {
+      email: 'ahmed.samir@example.eg', passwordHash: patientHash, name: patients[0].name,
+      phone: patients[0].phone, gender: patients[0].gender, birthDate: patients[0].birthDate,
+      emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.patient.update({ where: { id: patients[0].id }, data: { patientUserId: patientUser.id } });
+
   const appts = [];
   const add = async (data) => appts.push(await prisma.appointment.create({ data: { clinicId: clinic.id, ...data } }));
 
@@ -207,6 +221,9 @@ async function main() {
   // invoices + payments
   const invSpecs = [
     [patients[0].id, doctorA.id, 'INV-2026-0001', 150, 0, 150, 'PAID'],
+    // the demo patient who can sign in carries a real balance as well as a
+    // settled visit, so the portal shows what a patient owes and what they paid
+    [patients[0].id, doctorA.id, 'INV-2026-0014', 120, 40, 80, 'PARTIAL'],
     [patients[1].id, doctorB.id, 'INV-2026-0002', 80, 0, 80, 'PAID'],
     [patients[2].id, doctorA.id, 'INV-2026-0003', 100, 40, 60, 'PARTIAL'],
     [patients[3].id, doctorA.id, 'INV-2026-0004', 150, 0, 0, 'UNPAID'],

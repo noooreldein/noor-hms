@@ -64,13 +64,16 @@ export function PortalSidebar({ name }: { name: string }) {
 export function PortalMobileNav() {
   const pathname = usePathname();
   return (
-    <div className="sticky top-0 z-20 flex gap-1 overflow-x-auto bg-slate-900 px-2 py-2 text-slate-400 md:hidden">
+    <div className="sticky top-0 z-20 flex gap-0.5 overflow-x-auto bg-slate-900 px-1.5 py-2 text-slate-400 md:hidden">
+      {/* seven destinations do not fit as seven labels at 390, and a strip that
+          cuts the last one in half reads as broken: the active item shows its
+          name, the rest show their mark, and every one keeps an accessible name */}
       {NAV.map(n => {
         const active = pathname === n.href;
         return (
-          <Link key={n.href} href={n.href}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition ${active ? 'bg-emerald-600 font-semibold text-white' : 'hover:bg-white/5'}`}>
-            <span>{n.icon}</span>{n.label}
+          <Link key={n.href} href={n.href} aria-label={n.label}
+            className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-[11px] transition ${active ? 'bg-emerald-600 px-2.5 font-semibold text-white' : 'hover:bg-white/5'}`}>
+            <span aria-hidden>{n.icon}</span>{active && <span>{n.label}</span>}
           </Link>
         );
       })}

@@ -12,11 +12,13 @@ export default function PatientHome() {
   const [rx, setRx] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   const [queue, setQueue] = useState<any>({ active: false });
+  const [me, setMe] = useState<any>(null);
 
   useEffect(() => {
     api('/api/patient/appointments').then(r => setAppts(listOf(r))).catch(() => {});
     api('/api/patient/prescriptions').then(r => setRx(listOf(r))).catch(() => {});
     api('/api/chat/unread').then(d => setUnread(d.unread)).catch(() => {});
+    api('/api/patient/me').then(setMe).catch(() => {});
     // live queue — refreshes every 5s so the position updates in real time
     const pollQueue = () => api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
     pollQueue();
@@ -28,7 +30,11 @@ export default function PatientHome() {
 
   return (
     <>
-      <h1 className="mb-6 text-xl font-extrabold">مرحباً بك 👋</h1>
+      {/* a patient who just signed in is greeted by name, not by a wave: the
+          emoji also depended on a font the device may not have */}
+      <h1 className="mb-6 text-xl font-extrabold">
+        {me?.name ? `أهلاً، ${String(me.name).split(' ')[0]}` : 'أهلاً بيك'}
+      </h1>
 
       {/* Live queue card */}
       {queue.active ? (

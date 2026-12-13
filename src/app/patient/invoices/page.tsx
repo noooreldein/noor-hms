@@ -16,20 +16,28 @@ export default function MyInvoicesPage() {
 
   return (
     <>
-      <div className="mb-5 grid gap-4 sm:grid-cols-2">
-        <StatCard label="مطلوب سداده" value={fmtEGP(due)} tone={due ? 'text-red-600' : 'text-emerald-600'} />
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4">
+        {/* money still owed is a queue and takes red while it is there; a zero
+            is a fact and reads in plain ink, like every other closed figure */}
+        <StatCard label="مطلوب سداده" value={due ? fmtEGP(due) : '—'} tone={due ? 'text-red-600' : undefined} />
         <StatCard label="عدد الفواتير" value={rows.length} />
       </div>
       <h1 className="mb-6 text-xl font-extrabold">فواتيري</h1>
       <div className="card card-body p-0">
         <Table cols={['الرقم', 'العيادة', 'التاريخ', 'الإجمالي', 'الحالة']} rows={rows}
+          headClasses={['', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={i => {
             const s = statusBadge(i.status);
             return [
-              <td key="n" className="td font-mono text-xs"><Ident>{i.number}</Ident></td>,
-              <td key="c" className="td font-semibold">{i.clinic}</td>,
-              <td key="d" className="td text-xs text-slate-500">{fmtDate(i.issuedAt)}</td>,
-              <td key="t" className="td font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
+              <td key="n" className="td font-mono text-xs">
+                <Ident>{i.number}</Ident>
+                {/* the phone keeps the date under the number rather than a whole
+                    column: three columns fit 390, four push the state off the edge */}
+                <div className="mt-0.5 font-sans text-[10px] text-slate-500 sm:hidden">{fmtDate(i.issuedAt)}</div>
+              </td>,
+              <td key="c" className="td hidden font-semibold sm:table-cell">{i.clinic}</td>,
+              <td key="d" className="td hidden whitespace-nowrap text-xs text-slate-500 sm:table-cell">{fmtDate(i.issuedAt)}</td>,
+              <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
             ];
           }} />

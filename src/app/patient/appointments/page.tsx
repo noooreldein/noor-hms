@@ -93,15 +93,29 @@ export default function MyAppointmentsPage() {
 
       <div className="card card-body p-0">
         <Table cols={['الموعد', 'الطبيب', 'العيادة', 'الحالة', '']} rows={rows}
+          headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', '']}
           render={a => {
             const s = statusBadge(a.status);
             return [
-              <td key="d" className="td whitespace-nowrap font-mono text-xs">{a.dateLabel ?? fmtDateTime(a.date)}</td>,
+              <td key="d" className="td font-mono text-xs">
+                {/* two units, each whole: a stacked date and time keeps the column
+                    narrow enough that the row's actions stay on a 390 screen */}
+                {(() => {
+                  const raw = a.dateLabel ?? fmtDateTime(a.date);
+                  const m = raw.match(/^(.*?)[\s·]+(\S+\s+\S+)$/);
+                  return m
+                    ? <><div className="whitespace-nowrap">{m[1]}</div><div className="whitespace-nowrap text-slate-500">{m[2]}</div></>
+                    : <span className="whitespace-nowrap">{raw}</span>;
+                })()}
+              </td>,
               <td key="dr" className="td font-semibold">{doctorName(a.doctor)}
-                <div className="text-[11px] font-normal text-slate-500">{a.specialty}</div></td>,
-              <td key="c" className="td text-slate-500">{a.clinic}</td>,
-              <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
-              <td key="a" className="td whitespace-nowrap">
+                <div className="hidden text-[11px] font-normal text-slate-500 sm:block">{a.specialty}</div></td>,
+              <td key="c" className="td hidden text-slate-500 sm:table-cell">{a.clinic}</td>,
+              // the phone drops the chip rather than the buttons: the actions a row
+              // offers already say what state it is in, and a row with no way to
+              // postpone or cancel is worse than one without a label
+              <td key="s" className="td hidden sm:table-cell"><Badge tone={s.tone}>{s.label}</Badge></td>,
+              <td key="a" className="td !px-1.5 whitespace-nowrap">
                 {a.status === 'SCHEDULED' && <>
                   <Button size="sm" variant="outline" onClick={() => { setNewSlot(null); setReschedule(a); }}>تأجيل</Button>
                   {' '}<Button size="sm" variant="outline" onClick={() => setCancelId(a.id)}>إلغاء</Button>
