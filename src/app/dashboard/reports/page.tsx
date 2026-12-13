@@ -93,7 +93,7 @@ export default function ReportsPage() {
                         <span className="font-bold text-slate-700">نقطة الكاش: {h.point}</span>
                         <span>{fmtDate(h.at)}</span>
                       </div>
-                      <div className="grid grid-cols-1 gap-y-1 text-[11px] sm:grid-cols-4 sm:gap-x-4">
+                      <div className="grid grid-cols-1 gap-y-1 text-[11px] sm:grid-cols-3 sm:gap-x-4">
                         <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">من سلّم</span><span className="block font-semibold text-slate-700">{h.giver}</span></div>
                         <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">استلم</span><span className="block font-semibold text-slate-700">{h.receiver}</span></div>
                         <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">افتتاحي</span><span className="block font-mono">{fmtEGP(h.openingMinor)}</span></div>
@@ -101,14 +101,10 @@ export default function ReportsPage() {
                         <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">المفروض</span><span className="block font-mono">{fmtEGP(h.expectedMinor)}</span></div>
                         <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">العدّ (اللي سلّم)</span><span className="block font-mono">{fmtEGP(h.countedMinor)}</span></div>
                         <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">عدّ المستلم</span><span className="block font-mono">{fmtEGP(h.receivedMinor)}</span></div>
-                        {/* the two differences close the flow on their own line,
-                            adjacent, so the eye compares them by meaning */}
-                        <div className="grid grid-cols-1 gap-y-1 sm:col-span-4 sm:grid-cols-2 sm:gap-x-4">
-                          <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">فرق الجرد</span>
-                            <span className={`block font-mono font-bold ${h.countDiffMinor === 0 ? 'text-slate-500' : h.countDiffMinor < 0 ? 'text-red-600' : 'text-amber-600'}`}>{fmtDrawerDiff(h.countDiffMinor)}</span></div>
-                          <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">فرق التسليم</span>
-                            <span className={`block font-mono font-bold ${h.handoverDiffMinor === 0 ? 'text-slate-500' : 'text-red-600'}`}>{fmtDrawerDiff(h.handoverDiffMinor)}</span></div>
-                        </div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">فرق الجرد</span>
+                          <span className={`block font-mono font-bold ${h.countDiffMinor === 0 ? 'text-slate-500' : h.countDiffMinor < 0 ? 'text-red-600' : 'text-amber-600'}`}>{fmtDrawerDiff(h.countDiffMinor)}</span></div>
+                        <div className="flex items-baseline justify-between gap-2 sm:block"><span className="text-slate-500">فرق التسليم</span>
+                          <span className={`block font-mono font-bold ${h.handoverDiffMinor === 0 ? 'text-slate-500' : 'text-red-600'}`}>{fmtDrawerDiff(h.handoverDiffMinor)}</span></div>
                       </div>
                     </div>
                   ))}

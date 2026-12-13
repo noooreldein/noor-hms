@@ -66,6 +66,7 @@ export default function BillingPage() {
   const [draft, setDraft] = useState<any>(null);
   const [payFor, setPayFor] = useState<any>(null);
   const [delId, setDelId] = useState<any>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -152,31 +153,50 @@ export default function BillingPage() {
 
       <div className="card card-body p-0">
         <Table cols={['الرقم', 'المريض', 'الطبيب', 'التاريخ', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
+          headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '', '']}
           render={inv => {
             const s = statusBadge(inv.status);
             // red means one thing on this screen: the money is past its due date
             const late = isOverdue(inv);
             return [
-              <td key="n" className="td whitespace-nowrap font-mono text-xs">{inv.number}</td>,
+              <td key="n" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">{inv.number}</td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
-              <td key="dr" className="td text-xs text-slate-500">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
-              <td key="d" className="td whitespace-nowrap font-mono text-xs text-slate-500">{fmtDate(inv.issuedAt)}</td>,
-              <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(inv.totalMinor)}</td>,
-              <td key="pd" className="td whitespace-nowrap font-mono text-xs">{fmtEGP(inv.paidMinor)}</td>,
+              <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
+              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-slate-500 sm:table-cell">{fmtDate(inv.issuedAt)}</td>,
+              <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
+              <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">{fmtEGP(inv.paidMinor)}</td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
               <td key="s" className="td">
                 <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>
               </td>,
-              <td key="a" className="td whitespace-nowrap">
-                {inv.balanceMinor > 0 && (
-                  <Button size="sm" onClick={() => setPayFor(inv)}>تحصيل</Button>
-                )}{' '}
-                <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
-                <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
-                  className="btn-outline btn-sm inline-block">طباعة</a>{' '}
-                {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                  ? <span className="text-[11px] text-slate-400">عليها دفعات</span>
-                  : <Button size="sm" variant="outline" onClick={() => setDelId(inv)}>حذف</Button>}
+              <td key="a" className="td">
+                <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
+                  {inv.balanceMinor > 0 && <Button size="sm" onClick={() => setPayFor(inv)}>تحصيل</Button>}{' '}
+                  <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
+                  <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
+                    className="btn-outline btn-sm inline-block">طباعة</a>{' '}
+                  {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
+                    ? <span className="text-[11px] text-slate-400">عليها دفعات</span>
+                    : <Button size="sm" variant="outline" onClick={() => setDelId(inv)}>حذف</Button>}
+                </div>
+                <div className="flex items-center justify-end sm:hidden">
+                  <div className="relative">
+                    <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600">⋯</button>
+                    {menuFor === inv.id && (<>
+                      <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                      <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                        {inv.balanceMinor > 0 && <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-slate-50" onClick={() => { setMenuFor(null); setPayFor(inv); }}>تحصيل</button>}
+                        <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setPayFor(inv); }}>الدفعات</button>
+                        <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
+                          className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50">طباعة</a>
+                        {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
+                          ? <span className="block w-full px-3 py-2 text-start text-[11px] text-slate-400">عليها دفعات</span>
+                          : <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف</button>}
+                      </div>
+                    </>)}
+                  </div>
+                </div>
               </td>,
             ];
           }} />

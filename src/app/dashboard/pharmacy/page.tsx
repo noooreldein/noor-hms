@@ -179,9 +179,9 @@ export default function PharmacyPage() {
         <div className="card-body p-0">
           <Table cols={['التاريخ', 'المريض', 'الطبيب', 'التشخيص', 'الأصناف', 'الإجمالي', 'الحالة', '']} rows={dispenses}
             empty="لا عمليات صرف بعد"
-            headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '', '']}
+            headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '', '']}
             render={(d: any) => [
-              <td key="d" className="td whitespace-nowrap text-xs">{fmtDateTime(d.createdAt)}</td>,
+              <td key="d" className="td hidden whitespace-nowrap text-xs sm:table-cell">{fmtDateTime(d.createdAt)}</td>,
               <td key="p" className="td font-semibold">{d.patient}</td>,
               <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{d.doctor ?? '—'}</td>,
               <td key="dx" className="td hidden text-xs text-slate-500 sm:table-cell">{d.diagnosis ?? '—'}</td>,
@@ -331,14 +331,15 @@ function MovementsModal({ medicine, onClose }: { medicine: any; onClose: () => v
           </div>
           <Table cols={['التاريخ', 'السبب', 'التغير', 'الرصيد بعد', 'ملاحظة']} rows={data.items}
             empty="لا حركات مسجلة"
+            headClasses={['', 'hidden sm:table-cell', '', '', 'hidden sm:table-cell']}
             render={(m: any) => [
               <td key="d" className="td whitespace-nowrap text-xs">{fmtDateTime(m.createdAt)}</td>,
-              <td key="r" className="td text-xs">{REASON_LABEL[m.reason] ?? m.reason}</td>,
+              <td key="r" className="td hidden text-xs sm:table-cell">{REASON_LABEL[m.reason] ?? m.reason}</td>,
               <td key="c" className={`td font-mono text-xs font-bold ${m.delta < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                 {m.delta > 0 ? `+${fmtInt(m.delta)}` : fmtInt(m.delta)}
               </td>,
               <td key="b" className="td font-mono text-xs">{fmtInt(m.balanceAfter)}</td>,
-              <td key="n" className="td text-xs text-slate-500">{m.note ?? '—'}</td>,
+              <td key="n" className="td hidden text-xs text-slate-500 sm:table-cell">{m.note ?? '—'}</td>,
             ]} />
         </>
       )}

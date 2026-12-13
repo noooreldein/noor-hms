@@ -68,15 +68,16 @@ export default function PatientsPage() {
       </div>
       <div className="card card-body p-0">
         <Table cols={['الاسم', 'الهاتف', 'النوع', 'تاريخ الميلاد', 'ملاحظات', '']} rows={rows}
+          headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '']}
           render={p => [
             <td key="n" className="td font-semibold">
               {p.name}
               {p.deletedAt && <Badge tone="red">محذوف</Badge>}
             </td>,
             <td key="p" className="td font-mono text-xs">{p.phone}</td>,
-            <td key="g" className="td">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
-            <td key="b" className="td text-xs text-slate-500">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
-            <td key="no" className="td max-w-48 truncate text-xs text-slate-500">{p.notes || '—'}</td>,
+            <td key="g" className="td hidden sm:table-cell">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
+            <td key="b" className="td hidden text-xs text-slate-500 sm:table-cell">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
+            <td key="no" className="td hidden max-w-48 truncate text-xs text-slate-500 sm:table-cell">{p.notes || '—'}</td>,
             <td key="a" className="td whitespace-nowrap">
               {p.deletedAt ? (
                 <Button size="sm" variant="outline" onClick={() => restore(p.id)}>استرجاع</Button>

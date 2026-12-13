@@ -79,11 +79,12 @@ export default function PrescriptionsPage() {
       </div>
       <div className="card card-body p-0">
         <Table cols={['التاريخ', 'المريض', 'الطبيب', 'التشخيص', 'الأدوية', '']} rows={rows}
+          headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={p => [
-            <td key="d" className="td font-mono text-xs">{fmtDate(p.createdAt)}</td>,
+            <td key="d" className="td hidden font-mono text-xs sm:table-cell">{fmtDate(p.createdAt)}</td>,
             <td key="p" className="td font-semibold">{p.patient}</td>,
-            <td key="dr" className="td text-slate-500">{p.doctor}</td>,
-            <td key="dg" className="td">{p.diagnosis}</td>,
+            <td key="dr" className="td hidden text-slate-500 sm:table-cell">{p.doctor}</td>,
+            <td key="dg" className="td hidden sm:table-cell">{p.diagnosis}</td>,
             <td key="m" className="td">{(p.medications as MedLine[]).length} دواء</td>,
             <td key="a" className="td whitespace-nowrap">
               <Button size="sm" variant="outline" onClick={() => setView(p)}>عرض</Button>
