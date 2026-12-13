@@ -16,7 +16,9 @@ export function Badge({ tone = 'gray', children }: { tone?: keyof typeof tones; 
 export const statusBadge = (s: string): { tone: keyof typeof tones; label: string } => ({
   SCHEDULED: { tone: 'blue', label: 'محجوز' },
   COMPLETED: { tone: 'green', label: 'تم' },
-  CANCELLED: { tone: 'red', label: 'ملغي' },
+  // a cancellation is closed — nobody has to act on it, so it earns neutral ink;
+  // a no-show still needs a phone call and a new slot, which is what amber is for
+  CANCELLED: { tone: 'gray', label: 'ملغي' },
   NO_SHOW: { tone: 'amber', label: 'لم يحضر' },
   PAID: { tone: 'green', label: 'مدفوعة' },
   PARTIAL: { tone: 'amber', label: 'مدفوعة جزئياً' },

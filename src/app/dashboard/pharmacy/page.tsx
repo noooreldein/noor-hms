@@ -38,6 +38,7 @@ export default function PharmacyPage() {
   const [dispensing, setDispensing] = useState<any>(null);
   const [dispenses, setDispenses] = useState<any[]>([]);
   const [voidId, setVoidId] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -120,22 +121,50 @@ export default function PharmacyPage() {
       <div className="card card-body p-0">
         <Table cols={['الدواء', 'التصنيف', 'السعر', 'المخزون', 'الصلاحية', 'حد الطلب', '']} rows={rows}
           empty="لا أدوية في هذا العرض"
+          headClasses={['', 'hidden sm:table-cell', '', '', 'hidden sm:table-cell', 'hidden sm:table-cell', '']}
           render={m => [
-            <td key="n" className="td font-semibold">{m.name}</td>,
-            <td key="c" className="td"><Badge tone="primary">{m.category}</Badge></td>,
-            <td key="p" className="td whitespace-nowrap font-mono text-xs">{fmtEGP(m.priceMinor)}</td>,
-            <td key="s" className="td">{stockBadge(m)}</td>,
-            <td key="e" className="td whitespace-nowrap">{expiryBadge(m)}</td>,
-            <td key="m" className="td text-slate-500">{fmtInt(m.minStock)}</td>,
-            <td key="a" className="td whitespace-nowrap">
-              <Button size="sm" variant="outline" onClick={() => setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' })}>استلام</Button>
-              {' '}<Button size="sm" variant="outline" onClick={() => setMoveFor(m)}>الحركة</Button>
-              {' '}<Button size="sm" variant="outline" onClick={() => setForm({
-                id: m.id, name: m.name, category: m.category,
-                price: (m.priceMinor / 100).toFixed(2), minStock: m.minStock,
-                expiryDate: m.expiryDate ? String(m.expiryDate).slice(0, 10) : '',
-              })}>تعديل</Button>
-              {' '}<Button size="sm" variant="danger" onClick={() => setDelId(m.id)}>حذف</Button>
+            <td key="n" className="td !px-1.5 text-xs font-semibold sm:!px-3 sm:text-sm">{m.name}</td>,
+            <td key="c" className="td hidden sm:table-cell"><Badge tone="primary">{m.category}</Badge></td>,
+            <td key="p" className="td whitespace-nowrap !px-1.5 font-mono text-[11px] sm:!px-3 sm:text-xs">{fmtEGP(m.priceMinor)}</td>,
+            // the stock number is what the shelf is checked against: it never
+            // leaves the row on a phone, and never sits where a column edge can
+            // cut a digit off it
+            <td key="s" className="td whitespace-nowrap !px-1.5 sm:!px-3">{stockBadge(m)}</td>,
+            <td key="e" className="td hidden whitespace-nowrap sm:table-cell">{expiryBadge(m)}</td>,
+            <td key="m" className="td hidden text-slate-500 sm:table-cell">{fmtInt(m.minStock)}</td>,
+            <td key="a" className="td !px-1.5 sm:!px-3">
+              <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
+                <Button size="sm" variant="outline" onClick={() => setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' })}>استلام</Button>
+                <Button size="sm" variant="outline" onClick={() => setMoveFor(m)}>الحركة</Button>
+                <Button size="sm" variant="outline" onClick={() => setForm({
+                  id: m.id, name: m.name, category: m.category,
+                  price: (m.priceMinor / 100).toFixed(2), minStock: m.minStock,
+                  expiryDate: m.expiryDate ? String(m.expiryDate).slice(0, 10) : '',
+                })}>تعديل</Button>
+                <Button size="sm" variant="danger" onClick={() => setDelId(m.id)}>حذف</Button>
+              </div>
+              {/* on a phone the row is the shelf check — name, price, stock — and
+                  every action lives behind one trigger, so nothing can push the
+                  stock number off the edge and cut a digit off it */}
+              <div className="flex items-center justify-end sm:hidden">
+                <div className="relative">
+                  <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600">⋯</button>
+                  {menuFor === m.id && (<>
+                    <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                    <div className="absolute end-0 top-full z-50 mt-1 w-32 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' }); }}>استلام</button>
+                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setMoveFor(m); }}>الحركة</button>
+                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setForm({
+                        id: m.id, name: m.name, category: m.category,
+                        price: (m.priceMinor / 100).toFixed(2), minStock: m.minStock,
+                        expiryDate: m.expiryDate ? String(m.expiryDate).slice(0, 10) : '',
+                      }); }}>تعديل</button>
+                      <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setDelId(m.id); }}>حذف</button>
+                    </div>
+                  </>)}
+                </div>
+              </div>
             </td>,
           ]} />
       </div>
@@ -148,12 +177,13 @@ export default function PharmacyPage() {
         <div className="card-body p-0">
           <Table cols={['التاريخ', 'المريض', 'الطبيب', 'التشخيص', 'الأصناف', 'الإجمالي', 'الحالة', '']} rows={dispenses}
             empty="لا عمليات صرف بعد"
+            headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '', '']}
             render={(d: any) => [
               <td key="d" className="td whitespace-nowrap text-xs">{fmtDateTime(d.createdAt)}</td>,
               <td key="p" className="td font-semibold">{d.patient}</td>,
-              <td key="dr" className="td text-xs text-slate-500">{d.doctor ?? '—'}</td>,
-              <td key="dx" className="td text-xs text-slate-500">{d.diagnosis ?? '—'}</td>,
-              <td key="l" className="td text-xs">
+              <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{d.doctor ?? '—'}</td>,
+              <td key="dx" className="td hidden text-xs text-slate-500 sm:table-cell">{d.diagnosis ?? '—'}</td>,
+              <td key="l" className="td hidden text-xs sm:table-cell">
                 {d.lines.map((l: any) => `${l.name} ×${l.qty}`).join(' · ')}
               </td>,
               <td key="t" className="td whitespace-nowrap font-mono text-xs font-bold">{fmtEGP(d.totalMinor)}</td>,
