@@ -124,6 +124,19 @@ export function fmtTime(value: Date | string | null | undefined, timeZone?: stri
 }
 
 /** dd/mm/yyyy for a date input, from the yyyy-mm-dd the API speaks. */
+const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/**
+ * ASCII digits to the Arabic-Indic ones the screens read.
+ *
+ * The clinic reads dates and times in ٠١٢٣ across every list it prints, so a
+ * field that showed 14/12/2026 next to a list showing ١٤/١٢/٢٠٢٦ made the same
+ * day look like two. Display only: the parser folds both back to ASCII.
+ */
+export function toArabicDigits(value: string | number | null | undefined): string {
+  return String(value ?? '').replace(/[0-9]/g, d => ARABIC_INDIC_DIGITS[Number(d)]);
+}
+
 export function isoToDdMmYyyy(iso: string | null | undefined): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? '').trim());
   return match ? `${match[3]}/${match[2]}/${match[1]}` : '';

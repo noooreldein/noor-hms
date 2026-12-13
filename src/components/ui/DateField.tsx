@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ddMmYyyyToIso, isoToDdMmYyyy } from '@/lib/format';
+import { ddMmYyyyToIso, isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+
+/** The field shows the day the way the rest of the clinic reads it. */
+const display = (iso: string | null | undefined) => toArabicDigits(isoToDdMmYyyy(iso));
 
 /**
  * A date field that shows its format.
@@ -23,17 +26,17 @@ export function DateField({
   placeholder?: string;
   className?: string;
 }) {
-  const [text, setText] = useState(isoToDdMmYyyy(value));
+  const [text, setText] = useState(display(value));
   const [invalid, setInvalid] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { setText(isoToDdMmYyyy(value)); setInvalid(false); }, [value]);
+  useEffect(() => { setText(display(value)); setInvalid(false); }, [value]);
 
   const commit = (raw: string) => {
     const iso = ddMmYyyyToIso(raw);
     if (iso === null) { setInvalid(true); return; }
     setInvalid(false);
-    setText(iso ? isoToDdMmYyyy(iso) : '');
+    setText(iso ? display(iso) : '');
     onChange(iso);
   };
 
