@@ -15,9 +15,15 @@ import { join } from 'node:path';
 
 const ROOTS = ['src'];
 const AR = '\\u0600-\\u06FF';
+// The separator may have spaces around it. It did not, and that was the gate's whole defect:
+// «12- عيادة» — the form a person actually types, with a space after the dash — passed the check
+// while «12-عيادة» failed it. Both render as a minus in a right-to-left line, so the space is not
+// a fix; it is the same defect with more room around it. Spaces only, never newlines: a line
+// break between a figure and a word is not a separator.
+const GAP = '[ \\t]*';
 const PATTERNS = [
-  { re: new RegExp(`[0-9][-/\\u2013\\u2014#][${AR}]`, 'u'), what: 'digit, separator, Arabic' },
-  { re: new RegExp(`[${AR}][-/\\u2013\\u2014#][0-9]`, 'u'), what: 'Arabic, separator, digit' },
+  { re: new RegExp(`[0-9]${GAP}[-/\\u2013\\u2014#]${GAP}[${AR}]`, 'u'), what: 'digit, separator, Arabic' },
+  { re: new RegExp(`[${AR}]${GAP}[-/\\u2013\\u2014#]${GAP}[0-9]`, 'u'), what: 'Arabic, separator, digit' },
 ];
 
 function walk(dir) {

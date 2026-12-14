@@ -9,7 +9,9 @@
 -- FORCE ROW LEVEL SECURITY is deliberately not set: it would lock the app out and need owner
 -- policies, a second mechanism saying what the grants already say.
 --
--- The same statements live in src/lib/rls.ts, where the database test runs them.
+-- The database test reads THIS file and runs it, so the thing tested is the thing shipped;
+-- there is no second copy to drift. PROVE=1 in that test rolls the database back to the
+-- pre-migration state and skips this file, and every assertion below must then fail.
 
 DO $$
 DECLARE t record;

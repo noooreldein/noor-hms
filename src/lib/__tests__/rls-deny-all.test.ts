@@ -4,15 +4,31 @@
  *
  * The distinction that matters: an anon read must FAIL with a permission error, not return
  * zero rows. Zero would mean a filter is doing the work and the grants are still open — the
- * migration would be decorative. That is the same lesson as the surface audit and the payer
- * statement: prove the mechanism, not the appearance.
+ * migration would be decorative.
+ *
+ * Two things make this a proof rather than a posture:
+ *
+ * 1. The SQL under test is read from the migration file that ships. An earlier version of this
+ *    test imported a TypeScript copy of the same statements, which meant it proved the copy:
+ *    if the migration and the copy drifted, the test would stay green and the deployed database
+ *    would stay open. There is no copy now.
+ * 2. `PROVE=1` rolls the database back to its pre-migration state (RLS off, grants restored)
+ *    and applies nothing, so every assertion about the migration must fail. A test that cannot
+ *    fail is not a guard, so the guard is proved by feeding it the defect:
+ *
+ *      DATABASE_URL=… npx vitest run src/lib/__tests__/rls-deny-all.test.ts            # green
+ *      PROVE=1 DATABASE_URL=… npx vitest run src/lib/__tests__/rls-deny-all.test.ts    # red
+ *
+ *    A normal run re-applies the migration, so a PROVE run heals itself.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { applyDenyAllRls } from '../rls';
 import './db-gate';
+
+const MIGRATION = resolve(process.cwd(), 'prisma/migrations/20261214090000_enable_rls_deny_all/migration.sql');
+const PROVE = process.env.PROVE === '1';
 
 function databaseUrl(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -21,6 +37,26 @@ function databaseUrl(): string | null {
       .split('\n').find(l => l.trim().startsWith('DATABASE_URL='));
     return line ? line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '') : null;
   } catch { return null; }
+}
+
+/**
+ * The migration file as statements. A plain split on `;` would cut the DO blocks in half — their
+ * bodies are full of semicolons — so the splitter tracks `$$` quoting, which is the only thing in
+ * the file that can hold one.
+ */
+export function splitStatements(sql: string): string[] {
+  const withoutComments = sql.split('\n').filter(l => !l.trim().startsWith('--')).join('\n');
+  const out: string[] = [];
+  let current = '';
+  let inDollar = false;
+  for (let i = 0; i < withoutComments.length; i += 1) {
+    if (withoutComments.startsWith('$$', i)) { inDollar = !inDollar; current += '$$'; i += 1; continue; }
+    const ch = withoutComments[i];
+    if (ch === ';' && !inDollar) { if (current.trim()) out.push(current.trim()); current = ''; continue; }
+    current += ch;
+  }
+  if (current.trim()) out.push(current.trim());
+  return out;
 }
 
 const url = databaseUrl();
@@ -44,6 +80,21 @@ async function asRole(role: string, sql: string): Promise<string | null> {
   });
 }
 
+/** Undo what the migration did, so PROVE=1 tests the migration and not the last run of it. */
+async function rollBackToPreMigration(): Promise<void> {
+  await prisma!.$executeRawUnsafe(`DO $$
+    DECLARE t record;
+    BEGIN
+      FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+        EXECUTE format('ALTER TABLE public.%I DISABLE ROW LEVEL SECURITY', t.tablename);
+        EXECUTE format('GRANT ALL ON public.%I TO anon', t.tablename);
+      END LOOP;
+    END $$`);
+  await prisma!.$executeRawUnsafe('GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon');
+  await prisma!.$executeRawUnsafe('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon');
+  await prisma!.$executeRawUnsafe('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon');
+}
+
 beforeAll(async () => {
   if (!prisma) return;
   try {
@@ -60,6 +111,13 @@ beforeAll(async () => {
     const rows = await prisma.$queryRaw<{ n: bigint }[]>`
       SELECT count(*) AS n FROM information_schema.tables WHERE table_name = 'Patient'`;
     if (Number(rows[0]?.n ?? 0) === 0) return;
+    if (PROVE) {
+      await rollBackToPreMigration();
+    } else {
+      for (const statement of splitStatements(readFileSync(MIGRATION, 'utf8'))) {
+        await prisma.$executeRawUnsafe(statement);
+      }
+    }
     const clinic = await prisma.clinic.create({ data: { name: `rls-test-${Date.now()}` } });
     clinicId = clinic.id;
     await prisma.patient.create({ data: { clinicId, name: 'مريض اختبار', phone: '01000000003' } });
@@ -76,6 +134,12 @@ afterAll(async () => {
 });
 
 describe('deny-all RLS', () => {
+  itDb('the shipped migration parses into statements, none of them a fragment', async () => {
+    const statements = splitStatements(readFileSync(MIGRATION, 'utf8'));
+    expect(statements.length).toBeGreaterThan(0);
+    for (const s of statements) expect(s.length).toBeGreaterThan(20);
+  });
+
   itDb('has RLS enabled on the tables that existed when the migration ran', async () => {
     const rows = await prisma!.$queryRaw<{ relname: string; relrowsecurity: boolean }[]>`
       SELECT relname, relrowsecurity FROM pg_class
@@ -95,18 +159,20 @@ describe('deny-all RLS', () => {
     expect(count).toBe(1);
   });
 
-  itDb('covers a table created after the migration, because the list comes from pg_tables', async () => {
-    await prisma!.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS rls_probe_late (id int)');
-    await applyDenyAllRls(prisma!);
-    const rows = await prisma!.$queryRaw<{ relrowsecurity: boolean }[]>`
-      SELECT relrowsecurity FROM pg_class WHERE relname = 'rls_probe_late'`;
-    expect(rows[0]?.relrowsecurity).toBe(true);
-  });
-
   itDb('default privileges keep a later table closed without running the migration again', async () => {
     await prisma!.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS rls_probe_after (id int)');
     const error = await asRole('anon', 'SELECT count(*) FROM public.rls_probe_after');
     expect(error).toBeTruthy();
     expect(error!.toLowerCase()).toContain('permission denied');
+  });
+
+  itDb('covers a table created after the migration, because the list comes from pg_tables', async () => {
+    await prisma!.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS rls_probe_late (id int)');
+    for (const statement of splitStatements(readFileSync(MIGRATION, 'utf8'))) {
+      await prisma!.$executeRawUnsafe(statement);
+    }
+    const rows = await prisma!.$queryRaw<{ relrowsecurity: boolean }[]>`
+      SELECT relrowsecurity FROM pg_class WHERE relname = 'rls_probe_late'`;
+    expect(rows[0]?.relrowsecurity).toBe(true);
   });
 });
