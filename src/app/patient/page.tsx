@@ -81,7 +81,7 @@ export default function PatientHome() {
                 </>
               )}
             </div>
-            <span className="badge bg-primary-soft text-primary-text">يتحدث كل 5 ثواني ●</span>
+            <span className="badge bg-primary-soft text-primary-text">يتحدث كل 5 ثواني <span className="inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" /></span>
           </div>
         </div>
       ) : (

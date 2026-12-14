@@ -1,5 +1,6 @@
 'use client';
 import { fmtDate, fmtTime } from '@/lib/format';
+import { Ico } from '@/components/ui/Icon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { useToast } from '@/components/ui/Toast';
@@ -75,7 +76,7 @@ export function ChatWindow({ threadId, meSide, title, subtitle, onBack }: {
             {subtitle && <div className="text-[11px] text-soft">{subtitle}</div>}
           </div>
         </div>
-        <span className="badge bg-ok-fill text-ok-ink">● متصل</span>
+        <span className="badge bg-ok-fill text-ok-ink"><span className="inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" /> متصل</span>
       </div>
       <div ref={boxRef} className="flex-1 space-y-2 overflow-y-auto bg-canvas/60 p-4">
         {messages.map(m => {

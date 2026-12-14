@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api } from '@/lib/client';
 import { addDaysToDateKey } from '@/lib/time';
 import { useToast } from '@/components/ui/Toast';
@@ -70,9 +71,9 @@ export function SlotPicker({
     <div>
       <label className="field-label">{label}</label>
       <div className="flex items-center gap-2">
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, -1), value)} disabled={!date}>‹</button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, -1), value)} disabled={!date}><Ico name="chevronRight" className="h-4 w-4" /></button>
         <DateField value={date} onChange={iso => load(iso, value)} />
-        <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, 1), value)} disabled={!date}>›</button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, 1), value)} disabled={!date}><Ico name="chevronLeft" className="h-4 w-4" /></button>
       </div>
 
       {loading && <div className="mt-2 text-xs text-soft">جاري تحميل المواعيد المتاحة...</div>}
