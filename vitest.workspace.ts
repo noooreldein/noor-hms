@@ -49,7 +49,15 @@ const dbTest = {
   environment: 'node',
   include: DB_TESTS,
   setupFiles: ['src/lib/__tests__/db-gate.ts'],
-  // one database, one file at a time
+  // One database, one file at a time.
+  //
+  // `fileParallelism: false` here was silently ignored — vitest 2 does not list it on a
+  // project config and does not apply it either, which is why the deadlock survived the
+  // first fix: the RLS test's `ALTER TABLE … ENABLE ROW LEVEL SECURITY` over every table
+  // (an AccessExclusiveLock per table) ran while a dispense INSERT held a RowShareLock.
+  // A single fork is what actually serialises the files.
+  pool: 'forks' as const,
+  poolOptions: { forks: { singleFork: true } },
   fileParallelism: false,
 };
 
