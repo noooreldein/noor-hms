@@ -60,5 +60,17 @@ export function CountUp({ value, format = 'int', className = '' }: {
     return () => cancelAnimationFrame(frame);
   }, [value]);
 
+  // The unit is a step down from the figure, the way money is set everywhere else: at the
+  // figure's own size the م's baseline reads as a line through the amount, and «15,660.00 ج.م»
+  // at 32px does not fit a 212px card — it ran 18px past the card's edge into the one beside it.
+  if (format === 'money') {
+    const [amount, unit] = fmtEGP(shown).split('\u00a0');
+    return (
+      <span className={className}>
+        <span style={{ unicodeBidi: 'isolate' }}>{amount}</span>{' '}
+        <span className="text-[0.62em] font-bold text-soft" style={{ unicodeBidi: 'isolate' }}>{unit}</span>
+      </span>
+    );
+  }
   return <span className={className}>{formatCount(shown, format)}</span>;
 }
