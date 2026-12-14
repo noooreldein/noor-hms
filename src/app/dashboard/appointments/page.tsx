@@ -197,6 +197,7 @@ export default function AppointmentsPage() {
               </td>,
               <td key="p" className="td !px-2 font-semibold sm:!px-3">{a.patient}</td>,
               <td key="dr" className="td hidden text-soft sm:table-cell">{a.doctor}</td>,
+              // latin-cells-ignore: Appointment.reason is a sentence the desk typed, not a code
               <td key="r" className="td hidden text-xs text-soft sm:table-cell">{a.reason || '—'}</td>,
               <td key="s" className="td !px-2 sm:!px-3">
                 <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>

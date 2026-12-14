@@ -295,6 +295,7 @@ export default function DoctorsPage() {
                     <span className="ms-2 text-soft">
                       {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} إلى ${fromMin(t.endMinute)}`}
                     </span>
+                    {/* latin-cells-ignore: a time-off reason is a sentence the doctor typed */}
                     {t.reason && <span className="ms-2 text-soft">{t.reason}</span>}
                   </span>
                   <button className="text-soft hover:text-bad-ink" onClick={() => removeTimeOff(t.id)}>✕</button>

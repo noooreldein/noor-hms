@@ -29,15 +29,45 @@ import { join, relative } from 'node:path';
 
 const ROOT = 'src';
 
-/** Field names whose values are stored codes rather than words a person reads. */
-const ENUM_FIELDS = new Set([
-  'status', 'state', 'gender', 'sex', 'kind', 'role', 'type', 'method',
-  'priority', 'channel', 'provider', 'senderType', 'paymentMethod', 'stockReason',
-  'appointmentStatus', 'invoiceStatus', 'vitalType',
-  // not `reason`: in this product a reason is a note a person typed («السبب (اختياري)»),
-  // so it is a word already. The stock reason is an enum and is in the list as
-  // `stockReason`, which is the field the pharmacy screen reads.
-]);
+/**
+ * Field names whose values are stored codes rather than words a person reads.
+ *
+ * The enum-typed half comes from prisma/schema.prisma, not from a list: a list a person
+ * maintains is one field behind, which is how the pharmacy screen shipped «M» in a column whose
+ * header was Arabic. Any model field whose declared type is an enum in the schema is a stored
+ * code by construction, so a new enum field is covered the moment it is added.
+ *
+ * A name is not a type, so this is a name match: `reason` is an enum on CreditNote and
+ * StockMovement and a typed sentence on Appointment and doctor time-off. The enum use is listed,
+ * which means the two free-text uses carry `latin-cells-ignore` with their reason. That is the
+ * blind spot of this gate: it cannot tell which object a field came from, only what it is called.
+ *
+ * The rest are fields the schema types as `String` but that hold a code: the schema cannot tell
+ * `gender: String?` from `name: String`, so these are named here, each with the reason it is a
+ * code and not a word somebody typed.
+ */
+const STRING_CODE_FIELDS = [
+  'gender', 'sex',            // «M» / «F» from the old import, and a select whose values are codes
+  'senderType', 'provider',   // whatsapp channel metadata, never printed raw
+  'channel', 'method',        // delivery and payment method codes
+  'priority',                 // queue priority code
+];
+
+function enumFieldNames(schemaPath = 'prisma/schema.prisma') {
+  let text;
+  try { text = readFileSync(schemaPath, 'utf8'); }
+  catch { throw new Error(`${schemaPath} is not readable: the enum half of this check comes from the schema, and an empty list here would make the whole gate pass everything`); }
+  const enums = new Set([...text.matchAll(/^enum\s+(\w+)/gm)].map(m => m[1]));
+  if (!enums.size) throw new Error(`${schemaPath} declares no enums: refusing to run with an empty set`);
+  const fields = new Set();
+  for (const m of text.matchAll(/^\s{2,}(\w+)\s+(\w+)(\[\])?\??/gm)) {
+    if (enums.has(m[2])) fields.add(m[1]);
+  }
+  return { fields, enums: enums.size };
+}
+
+const { fields: ENUM_TYPED_FIELDS, enums: ENUM_COUNT } = enumFieldNames();
+const ENUM_FIELDS = new Set([...ENUM_TYPED_FIELDS, ...STRING_CODE_FIELDS]);
 
 const files = [];
 const walk = (dir) => {
@@ -88,4 +118,4 @@ or a Record<Enum, string> typed by the enum so a new member cannot be forgotten.
 A field that is already a word carries \`latin-cells-ignore\` with the reason.`);
   process.exit(1);
 }
-console.log('latin cells: every state field goes through a label');
+console.log(`latin cells: every state field goes through a label (${ENUM_TYPED_FIELDS.size} fields typed by ${ENUM_COUNT} schema enums, ${STRING_CODE_FIELDS.length} string codes named by hand)`);
