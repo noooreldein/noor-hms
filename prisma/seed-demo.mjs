@@ -70,14 +70,36 @@ async function main() {
   });
 
   const doctorA = await prisma.doctor.create({
-    data: { clinicId: clinic.id, name: 'د. هدى الشافعي', specialty: 'باطنة', phone: '01001234567', feeMinor: EGP(150), slotMinutes: 20 },
+    data: { clinicId: clinic.id, name: 'د. هدى الشافعي', specialty: 'باطنة', phone: '01001234567', feeMinor: EGP(150), slotMinutes: 20, shareBp: 3000, visitFeeMinor: EGP(20) },
   });
   const doctorB = await prisma.doctor.create({
-    data: { clinicId: clinic.id, name: 'د. كريم عبد الله', specialty: 'أطفال', phone: '01122334455', feeMinor: EGP(120), slotMinutes: 20 },
+    data: { clinicId: clinic.id, name: 'د. كريم عبد الله', specialty: 'أطفال', phone: '01122334455', feeMinor: EGP(120), slotMinutes: 20, shareBp: 3000, visitFeeMinor: EGP(20) },
   });
   await prisma.doctor.create({
     data: { clinicId: clinic.id, name: 'د. منى سليم', specialty: 'جلدية', phone: '01233445566', feeMinor: EGP(180), slotMinutes: 30 },
   });
+  // A roster, not a demo row: a directory of three people cannot fill a table,
+  // and a clinic owner reading it wants to see that the clinic has doctors on
+  // different contracts, not that the software can hold three records.
+  const roster = [
+    ['د. أحمد فتحي', 'عيون', '01005551234', 200, 15],
+    ['د. سارة الجندي', 'نساء وتوليد', '01115552345', 250, 30],
+    ['د. محمود عبد الرحمن', 'عظام', '01225553456', 220, 20],
+    ['د. نهى الشربيني', 'أنف وأذن', '01035554567', 175, 15],
+    ['د. خالد منصور', 'قلب', '01145555678', 300, 25],
+    ['د. ياسمين رشاد', 'أسنان', '01255556789', 160, 30],
+    ['د. طارق عبد العزيز', 'جهاز هضمي', '01065557890', 240, 20],
+    ['د. هالة كامل', 'تغذية علاجية', '01175558901', 140, 30],
+  ];
+  // each doctor is on a contract, because a roster where every row reads
+  // «افتراضي» tells a manager nothing about the clinic's actual deals
+  for (const [i, [name, specialty, phone, fee, slot]] of roster.entries()) {
+    const shareBp = [3000, 2500, 3500][i % 3];
+    const visitFeeMinor = i % 2 === 0 ? EGP(20) : 0;
+    await prisma.doctor.create({
+      data: { clinicId: clinic.id, name, specialty, phone, feeMinor: EGP(fee), slotMinutes: slot, shareBp, visitFeeMinor },
+    });
+  }
 
   for (const [weekday, start, end] of [[6, 540, 1260], [0, 540, 1260], [1, 540, 1260], [2, 540, 1260], [3, 540, 1260], [4, 540, 900]]) {
     await prisma.workingHours.create({ data: { clinicId: clinic.id, doctorId: doctorA.id, weekday, startMinute: start, endMinute: end } });

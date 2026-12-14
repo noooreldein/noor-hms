@@ -165,6 +165,7 @@ export default function DoctorsPage() {
               <th className="th text-start">التخصص</th>
               <th className="th text-start">الكشف</th>
               <th className="th text-start">مدة الكشف</th>
+              <th className="th text-start">الاتفاق</th>
               <th className="th text-start">الهاتف</th>
               <th className="th text-start"> </th>
             </tr></thead>
@@ -182,6 +183,13 @@ export default function DoctorsPage() {
                   <td className="td"><Badge tone="primary">{d.specialty}</Badge></td>
                   <td className="td font-mono text-xs whitespace-nowrap">{fmtEGP(d.feeMinor)}</td>
                   <td className="td whitespace-nowrap text-soft">{d.slotMinutes ?? 20} دقيقة</td>
+                  <td className="td whitespace-nowrap text-xs text-soft">
+                    {/* the contract at a glance: a manager reading a roster wants
+                        to know what each doctor is on, not only their fee */}
+                    {d.shareBp || d.visitFeeMinor
+                      ? <span className="font-mono">{[d.shareBp ? `${(d.shareBp / 100).toFixed(0)}%` : null, d.visitFeeMinor ? `${fmtEGP(d.visitFeeMinor)}/زيارة` : null].filter(Boolean).join(' + ')}</span>
+                      : <span className="text-soft">افتراضي</span>}
+                  </td>
                   <td className="td font-mono text-xs whitespace-nowrap text-soft" dir="ltr">{d.phone || '—'}</td>
                   <td className="td">
                     <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
