@@ -207,7 +207,7 @@ export default function PatientFilePage() {
               </div>
             ))}
             {!(data.visitNotes ?? []).length && (
-              <div className="py-6 text-center text-sm text-soft">لا زيارات مسجلة — اضغط «+ زيارة جديدة»</div>
+              <div className="py-6 text-center text-sm text-soft">لا ملاحظات مسجلة — سجّلها من «+ زيارة جديدة»</div>
             )}
           </div>
         </div>
