@@ -46,7 +46,7 @@ const ROUTES = [
   '/dashboard/prescriptions', '/dashboard/pharmacy', '/dashboard/billing',
   '/dashboard/messages', '/dashboard/reports', '/dashboard/settings',
 ];
-const PORTAL = ['/patient', '/patient/invoices', '/patient/file'];
+const PORTAL = ['/patient', '/patient/invoices', '/patient/file', '/patient/doctors', '/patient/appointments', '/patient/prescriptions', '/patient/messages'];
 const PUBLIC = ['/login', '/register'];
 
 /** The client's own message when it has no answer for a route. It must never ship. */

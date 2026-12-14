@@ -124,7 +124,10 @@ await s(1200);
 // the portal's own screens, not just the invoices one: /patient/file sat on
 // «جاري تحميل ملفك الطبي...» because its endpoint was never captured
 for (const p of ['/api/patient/me', '/api/patient/invoices', '/api/patient/file',
-  '/api/patient/appointments', '/api/patient/prescriptions', '/api/patient/queue']) await capture(p);
+  '/api/patient/appointments', '/api/patient/prescriptions', '/api/patient/queue',
+  // the public doctor list the portal's «ابحث عن دكتور» opens; without it that screen
+  // showed «مفيش بيانات للشاشة دي في النسخة التجريبية (GET /api/public/doctors)»
+  '/api/public/doctors']) await capture(p);
 
 await browser.close();
 stop();
