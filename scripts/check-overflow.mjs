@@ -22,6 +22,16 @@
  *   BASE_URL=http://127.0.0.1:3000 node scripts/check-overflow.mjs
  */
 import puppeteer from 'puppeteer-core';
+import { existsSync } from 'node:fs';
+
+/**
+ * Where the browser is. CI's runner and this machine keep it in different places, and a gate
+ * that fails because it looked in one directory is a gate that gets deleted. CHROME overrides.
+ */
+const BROWSER = process.env.CHROME
+  || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync)
+  || 'google-chrome';
+
 import { discoverRoutes } from './lib/discover-routes.mjs';
 
 const B = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -34,7 +44,7 @@ const s = ms => new Promise(r => setTimeout(r, ms));
 const { routes: ROUTES, dynamic: DYNAMIC } = discoverRoutes();
 
 const b = await puppeteer.launch({
-  executablePath: process.env.CHROME || '/usr/bin/google-chrome',
+  executablePath: BROWSER,
   args: ['--no-sandbox', '--disable-dev-shm-usage'],
 });
 const p = await b.newPage();
