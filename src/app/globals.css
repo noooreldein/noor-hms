@@ -148,3 +148,13 @@ body tr:hover { }
     transition: opacity var(--dur-reveal) var(--reveal-ease);
   }
 }
+
+/* A horizontally scrolling strip on a phone must look scrollable: without a hint
+   the cut-off item reads as a missing destination rather than one further along.
+   The fade only appears on the edge that still has content. */
+.nav-strip {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to left, transparent 0, black 18px, black calc(100% - 18px), transparent 100%);
+}
+.nav-strip::-webkit-scrollbar { display: none; }

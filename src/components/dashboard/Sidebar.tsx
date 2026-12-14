@@ -57,7 +57,7 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
         <button onClick={logout} aria-label="تسجيل الخروج"
           className="ms-auto rounded-lg border border-line/10 px-2.5 py-1.5 text-xs text-inverse-muted md:hidden">⏻</button>
       </div>
-      <nav className="flex w-full min-w-0 flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0">
+      <nav className="nav-strip flex w-full min-w-0 flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0 md:[mask-image:none]">
         {NAV.map(n => {
           const active = pathname === n.href;
           return (
