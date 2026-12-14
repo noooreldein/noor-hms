@@ -125,14 +125,10 @@ export default function OverviewPage() {
       )}
 
       <div className="card mt-5">
-        <div className="card-head"><h3 className="font-bold">نشاط العيادة</h3></div>
+        <div className="card-head"><h3 className="font-bold">المواعيد — آخر 7 أيام</h3>
+          <span className="text-xs text-soft">عدد المواعيد في اليوم، من غير الملغي</span></div>
         <div className="card-body">
-          <BarChart data={[
-            { label: 'مرضى', value: k.patients },
-            { label: 'مواعيد اليوم', value: k.todayAppointments },
-            { label: 'غير مدفوعة', value: k.unpaid },
-            { label: 'مخزون منخفض', value: data.lowStock.length },
-          ]} height={150} />
+          <BarChart data={data.week} height={150} />
         </div>
       </div></Reveal>
     </>

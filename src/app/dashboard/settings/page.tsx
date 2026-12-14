@@ -197,10 +197,12 @@ export default function SettingsPage() {
 
             {isOwner && (
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant={tab === 'BAILEYS' ? 'primary' : 'outline'} onClick={() => setTab('BAILEYS')}>
+                <Button size="sm" variant="outline" onClick={() => setTab('BAILEYS')}
+                  className={tab === 'BAILEYS' ? 'border-primary-600 bg-primary-50 text-primary-700' : ''}>
                   رقم العيادة (ربط مباشر)
                 </Button>
-                <Button size="sm" variant={tab === 'META' ? 'primary' : 'outline'} onClick={() => setTab('META')}>
+                <Button size="sm" variant="outline" onClick={() => setTab('META')}
+                  className={tab === 'META' ? 'border-primary-600 bg-primary-50 text-primary-700' : ''}>
                   Meta Cloud API
                 </Button>
                 {waStatus?.provider !== 'NONE' && (

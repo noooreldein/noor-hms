@@ -674,7 +674,7 @@ const closedToday = board?.myClosed ?? null;
                 <input className="inp" inputMode="decimal" value={counted} onChange={e => setCounted(e.target.value)} /></div>
               <div><label className="field-label">ملاحظة</label>
                 <input className="inp" value={note} onChange={e => setNote(e.target.value)} /></div>
-              <div className="flex items-end"><Button disabled={busy} onClick={close}>اقفل الدرج</Button></div>
+              <div className="flex items-end"><Button variant="outline" disabled={busy} onClick={close}>اقفل الدرج</Button></div>
             </div>
             <div className="mt-2 text-xs text-soft">
               الكاش مش بيتقبض من غير درج مفتوح، والمفروض محسوب من الدفعات مش مكتوب بإيدك. عدّك لوحده مش بيقفل الدرج —

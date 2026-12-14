@@ -184,7 +184,11 @@ async function main() {
   await prisma.patient.update({ where: { id: patients[0].id }, data: { patientUserId: patientUser.id } });
 
   const appts = [];
-  const add = async (data) => appts.push(await prisma.appointment.create({ data: { clinicId: clinic.id, ...data } }));
+  const add = async (data) => {
+    const created = await prisma.appointment.create({ data: { clinicId: clinic.id, ...data } });
+    appts.push(created);
+    return created;
+  };
 
   // finished visits (morning)
   await add({ patientId: patients[0].id, doctorId: doctorA.id, serviceId: services[0].id, date: at(0, 9), endsAt: at(0, 9, 20), status: 'COMPLETED', reason: 'متابعة ضغط الدم', checkedInAt: at(0, 8, 52) });
@@ -218,6 +222,7 @@ async function main() {
   // column that told a reader the product was half-filled rather than that the clinic was
   // quiet. A handful of finished visits each, spread across the last two weeks.
   const otherDoctors = rosterDoctors;
+  let rosterInvoiceNo = 10;
   for (const [i, d] of otherDoctors.entries()) {
     const visits = 3 + (i % 5); // 3 to 7, so the column reads as a distribution
     for (let k = 0; k < visits; k++) {
@@ -226,7 +231,7 @@ async function main() {
       // (Appointment_no_overlap) and a seed that trips its own constraint is a seed
       // that half-runs
       const day = -(2 + ((i * 7 + k * 3) % 13));
-      await add({
+      const appt = await add({
         patientId: patients[(i + k) % patients.length].id,
         doctorId: d.id,
         serviceId: services[k % services.length].id,
@@ -236,6 +241,44 @@ async function main() {
         reason: ['متابعة دورية', 'كشف جديد', 'متابعة نتائج تحاليل', 'إعادة تقييم'][k % 4],
         checkedInAt: at(day, 9 + (k % 6), -6),
       });
+      // A finished visit with no invoice is money the clinic earned and never asked for.
+      // These visits used to be left unbilled, and the overview's alert strip counted
+      // forty-one of them — an alert that is always forty-one is wallpaper, not a signal.
+      // Every visit the roster creates is billed here, at the doctor's own fee; what stays
+      // unbilled is only the handful that finished today, which is the real state of a
+      // desk that bills at the end of the day.
+      const fee = d.feeMinor;
+      const suffix = String(rosterInvoiceNo++).padStart(2, '0');
+      const paid = (i + k) % 5 !== 0;
+      const inv = await prisma.invoice.create({
+        data: {
+          clinicId: clinic.id, patientId: appt.patientId, doctorId: d.id,
+          // the link is what makes the visit billed: the overview counts finished visits
+          // whose invoice is null, so an invoice that does not name its appointment leaves
+          // the visit looking unbilled however much money was taken for it
+          appointmentId: appt.id,
+          number: `INV-2026-03${suffix}`,
+          subtotalMinor: fee, totalMinor: fee, paidMinor: paid ? fee : 0,
+          status: paid ? 'PAID' : 'UNPAID',
+          // thirty days, not seven: an unpaid roster invoice should read as a balance the
+          // patient still has time to settle, so the one genuinely late invoice on the
+          // billing screen stays the story it was written to be
+          issuedAt: appt.date, dueAt: new Date(appt.date.getTime() + 30 * 86400000),
+        },
+      });
+      await prisma.invoiceLine.create({
+        data: { invoiceId: inv.id, description: 'كشف واستشارة', qty: 1, unitMinor: fee, lineTotalMinor: fee, position: 0 },
+      });
+      if (paid) {
+        await prisma.payment.create({
+          data: {
+            clinicId: clinic.id, invoiceId: inv.id, patientId: appt.patientId, doctorId: d.id,
+            receiptNumber: `RCP-2026-03${suffix}`, method: 'CASH',
+            amountMinor: fee, tenderedMinor: fee, changeMinor: 0, provider: 'manual-cash',
+            receivedById: owner.id, receivedAt: appt.date,
+          },
+        });
+      }
     }
   }
 

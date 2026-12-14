@@ -162,6 +162,19 @@ const stagger = await p.evaluate(() => {
 });
 info(`row stagger: ${stagger.rows} rows, count ${stagger.counts.join(',')}, delays ${stagger.delays.join(' ')}`);
 
+// the overview's alert strip and its one-series chart
+const overview = await p.evaluate(() => {
+  const body = document.body.innerText;
+  const strip = (body.match(/\d+ زيارة تمت ولسه بدون فاتورة/) || [])[0] || 'no strip';
+  const head = Array.from(document.querySelectorAll('.card-head h3')).map(h => h.textContent.trim());
+  const card = Array.from(document.querySelectorAll('.card')).find(c => /آخر 7 أيام/.test(c.textContent || ''));
+  const chart = card ? Array.from(card.querySelectorAll('span')).map(sp => sp.textContent.trim()).filter(Boolean).join(' | ') : '';
+  return { strip, heads: head, chartText: chart };
+});
+info(`alert strip: ${overview.strip}`);
+info(`overview cards: ${overview.heads.join(' · ')}`);
+info(`week chart: ${overview.chartText}`);
+
 // ---------------------------------------------------------------- 5. accent-filled buttons
 const routes = ['/dashboard', '/dashboard/patients', '/dashboard/appointments', '/dashboard/doctors',
   '/dashboard/prescriptions', '/dashboard/pharmacy', '/dashboard/billing', '/dashboard/messages',
