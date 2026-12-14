@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { recomputeInvoice } from '@/lib/payments/record';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
@@ -88,6 +89,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     ]);
   } else {
     await prisma.invoice.update({ where: { id: existing.id }, data });
+  }
+
+  // A money change must leave the cached status true: raising the total on a PAID invoice without
+  // this leaves the badge saying «مدفوعة» while the row's own balance says otherwise. The
+  // recompute reads the payments and rewrites paidMinor and status from them, under the row lock.
+  if (wantsMoneyChange) {
+    await prisma.$transaction(tx => recomputeInvoice(tx, existing.id));
   }
 
   const invoice = await prisma.invoice.findUniqueOrThrow({

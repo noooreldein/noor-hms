@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { outstandingOf } from '@/lib/invoice-status';
 import { requireSession } from '@/lib/auth';
 import { bad, minorFromBody, ok, pageEnvelope, readPage } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       invoice: {
         id: invoice.id, status: invoice.status,
         totalMinor: invoice.totalMinor, paidMinor: invoice.paidMinor,
-        balanceMinor: Math.max(0, invoice.totalMinor - invoice.paidMinor),
+        balanceMinor: outstandingOf(invoice),
       },
     });
   } catch (error) {

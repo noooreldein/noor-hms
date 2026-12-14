@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { outstandingOf } from '@/lib/invoice-status';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
@@ -48,7 +49,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
       invoice: {
         id: invoice.id, status: invoice.status,
         totalMinor: invoice.totalMinor, paidMinor: invoice.paidMinor,
-        balanceMinor: Math.max(0, invoice.totalMinor - invoice.paidMinor),
+        balanceMinor: outstandingOf(invoice),
       },
     });
   } catch (error) {

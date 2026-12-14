@@ -90,21 +90,13 @@ export function invoiceTotals(lines: InvoiceLine[], rules: InvoiceRules = {}): I
   return { subtotalMinor, discountMinor, taxableMinor, taxMinor, totalMinor: taxableMinor + taxMinor };
 }
 
-export type PaymentState = 'PAID' | 'PARTIAL' | 'UNPAID';
-
-/** A payment can be partial; the state says which, and never guesses. */
-export function paymentState(totalMinor: number, paidMinor: number): PaymentState {
-  const total = Math.round(Number(totalMinor) || 0);
-  const paid = Math.round(Number(paidMinor) || 0);
-  if (paid <= 0) return 'UNPAID';
-  if (paid >= total) return 'PAID';
-  return 'PARTIAL';
-}
-
-/** What is still owed, never below zero. */
-export function balanceMinor(totalMinor: number, paidMinor: number): number {
-  return Math.max(0, Math.round(Number(totalMinor) || 0) - Math.round(Number(paidMinor) || 0));
-}
+/**
+ * `paymentState()` and `balanceMinor()` lived here: a second definition of "is this paid" and
+ * "what is left", both ignoring the payer's share, both with no callers while three routes
+ * computed the balance inline and got it wrong the same way. They are gone rather than delegated:
+ * a function named balanceMinor that quietly means a different balance is a trap. The one
+ * definition is statusOf() and outstandingOf() in src/lib/invoice-status.ts.
+ */
 
 /** Change handed back when the patient pays cash over the total. */
 export function changeMinor(tenderedMinor: number, totalMinor: number): number {

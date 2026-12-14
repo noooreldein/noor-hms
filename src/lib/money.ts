@@ -8,20 +8,17 @@
 export {
   CURRENCY,
   MINOR_PER_UNIT,
-  balanceMinor,
   changeMinor,
   formatMinor,
   invoiceTotals,
   lineTotalMinor,
   parseAmount,
-  paymentState,
   rateMinor,
   sumMinor,
   type AmountResult,
   type InvoiceLine,
   type InvoiceRules,
   type InvoiceTotals,
-  type PaymentState,
 } from './money-units';
 
 import { formatMinor, parseAmount, type AmountResult } from './money-units';

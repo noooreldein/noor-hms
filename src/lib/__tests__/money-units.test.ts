@@ -1,7 +1,8 @@
+import { outstandingOf } from '../invoice-status';
 import { describe, expect, it } from 'vitest';
 import {
-  balanceMinor, changeMinor, formatMinor, invoiceTotals, lineTotalMinor, parseAmount,
-  paymentState, rateMinor, sumMinor,
+  changeMinor, formatMinor, invoiceTotals, lineTotalMinor, parseAmount,
+  rateMinor, sumMinor,
 } from '../money-units';
 
 describe('money is whole piastres', () => {
@@ -62,13 +63,9 @@ describe('money is whole piastres', () => {
     expect(totals.taxableMinor).toBe(36000);
   });
 
-  it('tracks a partial payment without pretending it is paid', () => {
-    expect(paymentState(45600, 0)).toBe('UNPAID');
-    expect(paymentState(45600, 20000)).toBe('PARTIAL');
-    expect(paymentState(45600, 45600)).toBe('PAID');
-    expect(paymentState(45600, 50000)).toBe('PAID');
-    expect(balanceMinor(45600, 20000)).toBe(25600);
-    expect(balanceMinor(45600, 50000)).toBe(0);
+  it('tracks a partial payment without pretending it is paid, through the one definition', () => {
+    expect(outstandingOf({ totalMinor: 45600, paidMinor: 20000 })).toBe(25600);
+    expect(outstandingOf({ totalMinor: 45600, paidMinor: 50000 })).toBe(0);
     expect(changeMinor(50000, 45600)).toBe(4400);
   });
 });
