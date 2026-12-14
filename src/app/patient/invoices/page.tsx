@@ -39,7 +39,7 @@ export default function MyInvoicesPage() {
               <td key="c" className="td hidden font-semibold sm:table-cell">{i.clinic}</td>,
               <td key="d" className="td hidden whitespace-nowrap text-xs text-slate-500 sm:table-cell"><DateText value={i.issuedAt} /></td>,
               <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
-              <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
+              <td key="s" className="td"><Badge tone={s.tone} shape={s.shape}>{s.label}</Badge></td>,
             ];
           }} />
       </div>

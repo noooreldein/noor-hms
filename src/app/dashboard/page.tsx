@@ -6,6 +6,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { BarChart } from '@/components/charts/Charts';
 import { fmtEGP } from '@/lib/money';
+import { fmtInt } from '@/lib/format';
 import { fmtDateTime } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
 import { DateText } from '@/components/Unit';
@@ -64,7 +65,7 @@ export default function OverviewPage() {
                       <td className="td font-mono text-xs"><DateText value={a.date} time /></td>
                       <td className="td font-semibold">{a.patient}</td>
                       <td className="td text-slate-500">{a.doctor}</td>
-                      <td className="td"><Badge tone={s.tone}>{s.label}</Badge></td>
+                      <td className="td"><Badge tone={s.tone} shape={s.shape}>{s.label}</Badge></td>
                     </tr>
                   );
                 })}
@@ -80,7 +81,10 @@ export default function OverviewPage() {
             <div className="card-body">
               {data.lowStock.length ? data.lowStock.map((m: any) => (
                 <div key={m.id} className="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
-                  <span>{m.name}</span><Badge tone="red">{m.stock} متبقي</Badge>
+                  <span>{m.name}</span>
+                  {m.stock <= 0
+                    ? <Badge tone="red">نفد</Badge>
+                    : <Badge tone="amber">{fmtInt(m.stock)} — أعد الطلب</Badge>}
                 </div>
               )) : <div className="py-2 text-center text-sm text-slate-500">المخزون سليم ✓</div>}
             </div>

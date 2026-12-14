@@ -100,7 +100,7 @@ export default function PatientHome() {
                 <div key={a.id} className="border-b border-slate-100 py-2.5 last:border-0">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold">{doctorName(a.doctor)}</span>
-                    <Badge tone={s.tone}>{s.label}</Badge>
+                    <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">{a.clinic} · <span className="font-mono"><DateText value={a.date} time /></span></div>
                 </div>

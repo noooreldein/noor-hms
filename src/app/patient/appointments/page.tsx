@@ -114,7 +114,7 @@ export default function MyAppointmentsPage() {
               // the phone drops the chip rather than the buttons: the actions a row
               // offers already say what state it is in, and a row with no way to
               // postpone or cancel is worse than one without a label
-              <td key="s" className="td hidden sm:table-cell"><Badge tone={s.tone}>{s.label}</Badge></td>,
+              <td key="s" className="td hidden sm:table-cell"><Badge tone={s.tone} shape={s.shape}>{s.label}</Badge></td>,
               <td key="a" className="td !px-1.5 whitespace-nowrap">
                 {a.status === 'SCHEDULED' && <>
                   <Button size="sm" variant="outline" onClick={() => { setNewSlot(null); setReschedule(a); }}>تأجيل</Button>

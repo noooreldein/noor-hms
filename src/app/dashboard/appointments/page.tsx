@@ -198,7 +198,7 @@ export default function AppointmentsPage() {
               <td key="dr" className="td hidden text-slate-500 sm:table-cell">{a.doctor}</td>,
               <td key="r" className="td hidden text-xs text-slate-500 sm:table-cell">{a.reason || '—'}</td>,
               <td key="s" className="td !px-2 sm:!px-3">
-                <Badge tone={s.tone}>{s.label}</Badge>
+                <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
                 {a.checkedInAt && <div className="mt-1 text-[10px] text-slate-500">حضر ✓</div>}
               </td>,
               <td key="a" className="td !px-2 sm:!px-3">

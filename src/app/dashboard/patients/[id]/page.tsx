@@ -144,7 +144,7 @@ export default function PatientFilePage() {
                     <div className="text-sm font-semibold">{doctorName(v.doctor.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor.specialty}</span></div>
                     <div className="text-[11px] text-slate-500"><DateText value={v.date} time />{v.reason ? ` · ${v.reason}` : ''}</div>
                   </div>
-                  <Badge tone={s.tone}>{s.label}</Badge>
+                  <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
                 </div>
               );
             })}

@@ -77,7 +77,10 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500/30 text-sm font-bold text-white">م</div>
           <div className="min-w-0 grow">
             <div className="truncate text-xs font-semibold text-white">{clinicName}</div>
-            <div className="text-[10px] text-slate-400">حساب مفعّل ✓</div>
+            {/* This line used to read «حساب مفعّل ✓» — a claim nothing computed.
+                The real licence state is rendered by LicenseBanner from the signed
+                header; until that state is passed down here, saying nothing is
+                better than asserting a state this component cannot see. */}
           </div>
         </div>
         <button onClick={logout} className="mt-2.5 w-full rounded-lg bg-white/5 px-3 py-1.5 text-[11px] text-slate-300 transition hover:bg-red-500/15 hover:text-red-300">
