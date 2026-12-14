@@ -295,6 +295,99 @@ async function main() {
   await prisma.invoiceCounter.create({ data: { clinicId: clinic.id, lastNumber: 5 } });
   await prisma.receiptCounter.create({ data: { clinicId: clinic.id, lastNumber: receipts.length } });
 
+  // ── Six cash collections today, so the drawer has something to count ──────
+  for (let i = 0; i < 6; i += 1) {
+    const patientId = patients[i % patients.length].id;
+    const fee = EGP(150);
+    const inv = await prisma.invoice.create({
+      data: {
+        clinicId: clinic.id, patientId, doctorId: doctorA.id, number: `INV-2026-02${String(i + 10).slice(-2)}`,
+        subtotalMinor: fee, totalMinor: fee, paidMinor: fee, status: 'PAID',
+        issuedAt: at(0, 10 + i), dueAt: at(7, 12),
+      },
+    });
+    await prisma.invoiceLine.create({ data: { invoiceId: inv.id, description: 'كشف واستشارة', qty: 1, unitMinor: fee, lineTotalMinor: fee, position: 0 } });
+    await prisma.payment.create({
+      data: {
+        clinicId: clinic.id, invoiceId: inv.id, patientId, doctorId: doctorA.id,
+        receiptNumber: `RCP-2026-02${String(i + 10).slice(-2)}`, method: 'CASH',
+        amountMinor: fee, tenderedMinor: fee, changeMinor: 0, provider: 'manual-cash',
+        receivedById: owner.id, receivedAt: at(0, 10 + i, 5),
+      },
+    });
+  }
+
+  // ── Pharmacy: three days of dispensing, and batches that need attention ───
+  // One batch is already expired and two are about to, which is what makes the
+  // pharmacy screen show a decision rather than a stock list.
+  for (let d = 0; d < 3; d += 1) {
+    for (let k = 0; k < 3; k += 1) {
+      if (d === 2 && k === 2) continue; // eight, not nine
+      const med = meds[(d * 3 + k) % meds.length];
+      const qty = 1 + ((d + k) % 2);
+      const disp = await prisma.dispense.create({
+        data: {
+          clinicId: clinic.id, patientId: patients[(d + k) % patients.length].id, doctorId: doctorA.id,
+          totalMinor: med.priceMinor * qty, dispensedById: owner.id, createdAt: at(-d, 12 + k, 10),
+        },
+      });
+      await prisma.dispenseLine.create({
+        data: { dispenseId: disp.id, medicineId: med.id, name: med.name, qty, unitPriceMinor: med.priceMinor, totalMinor: med.priceMinor * qty },
+      });
+      await prisma.stockMovement.create({
+        data: { clinicId: clinic.id, medicineId: med.id, delta: -qty, balanceAfter: Math.max(med.stock - qty, 0), reason: 'DISPENSE', dispenseId: disp.id, userId: owner.id },
+      });
+    }
+  }
+
+  // ── Messages: two conversations, one of them unread ──────────────────────
+  const secondPatientUser = await prisma.patientUser.create({
+    data: {
+      email: 'mona.hassan@example.eg', passwordHash: patientHash, name: patients[3].name,
+      phone: patients[3].phone, gender: patients[3].gender, birthDate: patients[3].birthDate,
+      emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.patient.update({ where: { id: patients[3].id }, data: { patientUserId: secondPatientUser.id } });
+  await prisma.chatThread.create({
+    data: {
+      clinicId: clinic.id, doctorId: doctorA.id, patientUserId: secondPatientUser.id,
+      lastMessageAt: at(0, 12, 20),
+      messages: {
+        create: [
+          { senderType: 'PATIENT', body: 'دكتور، التحاليل طلعت والكرياتينين ١.٤ — أعمل إيه؟', createdAt: at(0, 12, 4) },
+          { senderType: 'DOCTOR', body: 'ابعتلي صورة التحليل هنا، وقلل الملح لحد ما نتقابل بكرة.', createdAt: at(0, 12, 20) },
+          { senderType: 'PATIENT', body: 'تمام يا دكتور، شكراً 🙏', createdAt: at(0, 12, 21) },
+        ],
+      },
+    },
+  });
+  // two unread on the first thread
+  const firstThread = await prisma.chatThread.findFirst({ where: { clinicId: clinic.id, patientUserId: patientUser.id } });
+  if (firstThread) {
+    await prisma.chatMessage.createMany({
+      data: [
+        { threadId: firstThread.id, senderType: 'PATIENT', body: 'الضغط النهاردة ١٣٥ على ٨٥ — أحسن؟', createdAt: at(0, 14, 50) },
+        { threadId: firstThread.id, senderType: 'PATIENT', body: 'وممكن أجدد الروشتة بكرة؟', createdAt: at(0, 14, 52) },
+      ],
+    });
+    await prisma.chatThread.update({ where: { id: firstThread.id }, data: { lastMessageAt: at(0, 14, 52) } });
+  }
+
+  // ── Two reviews, one of them not perfect ─────────────────────────────────
+  await prisma.review.create({
+    data: {
+      clinicId: clinic.id, doctorId: doctorA.id, patientUserId: patientUser.id, stars: 5,
+      comment: 'دكتورة بتسمع وتشرح بالراحة، والعيادة منظمة والانتظار قصير.', createdAt: at(-3, 18),
+    },
+  });
+  await prisma.review.create({
+    data: {
+      clinicId: clinic.id, doctorId: doctorB.id, patientUserId: secondPatientUser.id, stars: 4,
+      comment: 'دكتور شاطر، بس الانتظار كان أطول من الموعد بشوية.', createdAt: at(-6, 19),
+    },
+  });
+
   // ── Insurance: a company owes part of the bill ───────────────────────────
   // The product can split an invoice between the patient and a payer, track what
   // the company has settled and report what it still owes. None of that shows on
@@ -453,6 +546,9 @@ async function main() {
     medicines: await prisma.medicine.count(),
     invoices: await prisma.invoice.count(),
     reviewToken: reviewAppt.reviewToken ? 'set' : 'missing',
+    dispenses: await prisma.dispense.count({ where: { clinicId: clinic.id } }),
+    messages: await prisma.chatMessage.count(),
+    reviews: await prisma.review.count({ where: { clinicId: clinic.id } }),
     payerInvoices: await prisma.invoice.count({ where: { clinicId: clinic.id, payerId: { not: null } } }),
     payouts: await prisma.doctorPayout.count({ where: { clinicId: clinic.id } }),
     cashDays: await prisma.cashDay.count({ where: { clinicId: clinic.id } }),

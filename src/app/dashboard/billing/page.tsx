@@ -177,14 +177,31 @@ export default function BillingPage() {
                 <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>
               </td>,
               <td key="a" className="td !px-1">
+                {/* Row actions are quiet: the one filled accent on this page is
+                    «+ فاتورة جديدة», so a receptionist's eye lands on starting an
+                    invoice rather than on thirty identical rows. Deleting lives
+                    behind the same overflow menu at every width — it is soft and
+                    audited, but it still should not sit in the open on a money
+                    table where a stray click costs an invoice number. */}
                 <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
-                  {inv.balanceMinor > 0 && <Button size="sm" onClick={() => setPayFor(inv)}>تحصيل</Button>}{' '}
+                  {inv.balanceMinor > 0 && <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>تحصيل</Button>}{' '}
                   <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
                   <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                     className="btn-outline btn-sm inline-block">طباعة</a>{' '}
                   {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
                     ? <span className="text-[11px] text-slate-400">عليها دفعات</span>
-                    : <Button size="sm" variant="outline" onClick={() => setDelId(inv)}>حذف</Button>}
+                    : (
+                      <div className="relative">
+                        <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
+                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
+                        {menuFor === inv.id && (<>
+                          <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                          <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
+                            <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف الفاتورة</button>
+                          </div>
+                        </>)}
+                      </div>
+                    )}
                 </div>
                 <div className="flex items-center justify-end sm:hidden">
                   <div className="relative">
