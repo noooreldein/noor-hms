@@ -27,6 +27,25 @@ export function outstandingOf(invoice: InvoiceCoverage): number {
   return Math.max(0, invoice.totalMinor - coveredMinor(invoice));
 }
 
+/**
+ * A set of invoices, as one number a desk can act on: how much is still owed, and how many of
+ * them still owe something.
+ *
+ * One function, because the appointments list, the billing summary and the patient file all ask
+ * this question and three implementations of "what is left" is how two screens start disagreeing
+ * about the same bill. An overpaid invoice contributes nothing rather than a negative: a credit
+ * on one visit does not cancel what another patient owes.
+ */
+export function sumOutstanding(invoices: InvoiceCoverage[]): { owedMinor: number; owingCount: number } {
+  let owedMinor = 0;
+  let owingCount = 0;
+  for (const invoice of invoices) {
+    const owed = outstandingOf(invoice);
+    if (owed > 0) { owedMinor += owed; owingCount += 1; }
+  }
+  return { owedMinor, owingCount };
+}
+
 /** The date an invoice falls due: the end of the issue day plus the clinic's
  * payment term, in the clinic's own calendar. 0 means due at the end of the day
  * it was issued, so a bill raised this morning is not late this morning. */

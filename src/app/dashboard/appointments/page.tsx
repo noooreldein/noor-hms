@@ -170,9 +170,11 @@ export default function AppointmentsPage() {
                 {/* the number a desk cannot work out by looking: what the people in the list
                     still owe between them. It says «في القائمة», not «اليوم», because the list
                     is whatever the filter shows and a total that claims a day it did not measure
-                    is the kind of label this product keeps getting wrong. */}
-                <span className="font-semibold text-bad-ink">
-                  متبقي على {owed.owingCount} زيارة في القائمة: <span className="font-mono">{fmtEGP(owed.owedMinor)}</span>
+                    is the kind of label this product keeps getting wrong. It is ink, not red:
+                    unpaid bills are a normal state of a clinic's list, and red is for the row
+                    where somebody has to act — the patient in front of the desk who still owes. */}
+                <span className="text-ink">
+                  متبقي على {owed.owingCount} زيارة في القائمة: <span className="font-mono font-semibold">{fmtEGP(owed.owedMinor)}</span>
                 </span>
               </>
             )}

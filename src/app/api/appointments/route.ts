@@ -12,7 +12,7 @@ import { formatInZone } from '@/lib/time';
 import {
   SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
 } from '@/lib/appointment-conflict';
-import { outstandingOf } from '@/lib/invoice-status';
+import { outstandingOf, sumOutstanding } from '@/lib/invoice-status';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
@@ -53,10 +53,7 @@ export async function GET(req: NextRequest) {
     },
     select: { totalMinor: true, paidMinor: true, payerPaidMinor: true },
   });
-  const summary = {
-    owedMinor: owing.reduce((sum, i) => sum + outstandingOf(i), 0),
-    owingCount: owing.filter(i => outstandingOf(i) > 0).length,
-  };
+  const summary = sumOutstanding(owing);
 
   const envelope = pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt,
