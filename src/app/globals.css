@@ -55,6 +55,10 @@
   --reveal-ease: cubic-bezier(.16, 1, .3, 1);
   --reveal-stagger: 40ms;
   --reveal-window: 400ms;
+  /* overlays: a dialog is a surface arriving over the page, a menu a small surface under
+     the control that opened it. Short, because both are in the way of what comes next. */
+  --dur-overlay: 200ms;
+  --dur-menu: 140ms;
 
   /* Motion */
   --dur-1: 150ms;  /* state change */
@@ -171,6 +175,31 @@ body tr:hover { }
 .chart-draw { stroke-dasharray: 1; animation: chart-draw 650ms cubic-bezier(.65, 0, .35, 1) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .chart-draw { animation: none; stroke-dasharray: none; }
+}
+
+/* An overlay arrives instead of appearing. A dialog that pops in at full size reads as a
+   paint glitch and gives the eye no line from the control that opened it; 200ms with a 6px
+   rise and a 1.5% scale is enough to read as arriving and is finished before a hand reaches
+   the first field. The backdrop only fades, so nothing behind it looks like it moved. */
+@keyframes overlay-in { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.overlay-panel { animation: overlay-in var(--dur-overlay) var(--reveal-ease) both; }
+.overlay-backdrop { animation: fade-in 160ms linear both; }
+
+/* A row menu is a small surface anchored under its trigger: 140ms and a 4px rise, no scale
+   (scaling text at 13px shimmers on the way in). */
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.menu-panel { animation: menu-in var(--dur-menu) var(--reveal-ease) both; }
+
+/* A toast comes from the bottom edge, where it will leave. */
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-in var(--dur-overlay) var(--reveal-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* the arrival stays, the movement goes: the surface still fades in, so it does not
+     appear as a hard cut, but nothing travels across the screen */
+  .overlay-panel, .menu-panel, .toast-in { animation: fade-in var(--dur-overlay) linear both; }
+  .overlay-backdrop { animation: none; }
 }
 
 /* A horizontally scrolling strip on a phone must look scrollable: without a hint

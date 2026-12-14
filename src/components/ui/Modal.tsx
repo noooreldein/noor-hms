@@ -53,10 +53,10 @@ export function Modal({ title, onClose, children, width = 520 }: {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+    <div className="overlay-backdrop fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
       onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-surface p-6 shadow-float outline-none"
+        className="overlay-panel max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-surface p-6 shadow-float outline-none"
         style={{ maxWidth: width }}>
         <div className="mb-3 flex items-center justify-between">
           <h3 id={titleId} className="text-base font-bold">{title}</h3>

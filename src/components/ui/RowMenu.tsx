@@ -67,7 +67,7 @@ export function RowMenu({ actions, label = 'إجراءات الصف', heading }:
           setOpen(o => !o);
         }} style={{ minWidth: 36 }}>⋯</button>
       {open && (
-        <div role="menu"
+        <div role="menu" className="menu-panel"
           style={{
             position: 'fixed', top: at?.top ?? 0, left: at?.left ?? 0, zIndex: 200,
             background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-2)',
