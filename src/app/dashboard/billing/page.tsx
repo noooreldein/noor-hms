@@ -136,7 +136,9 @@ export default function BillingPage() {
         <StatCard label="محصّل من الفواتير" value={fmtEGP(summary.paidMinor ?? 0)} />
         <StatCard label="مستحق على الفواتير" value={fmtEGP(summary.outstandingMinor ?? 0)}
           sub={(summary.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(summary.overdueMinor)} فات ميعادها` : 'مفيش حاجة فات ميعادها'} />
-        <StatCard label="عدد الفواتير" value={total} />
+        {/* every card on this row describes the period; the table below describes the
+            filter. A filtered list is a way of working, not a different month. */}
+        <StatCard label="عدد الفواتير" value={summary.count ?? total} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

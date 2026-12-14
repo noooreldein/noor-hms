@@ -25,6 +25,24 @@ export async function GET(req: NextRequest) {
   const to = params.get('to');
   const q = params.get('q')?.trim();
 
+  // The cards describe the period; the table describes the filter. A filter narrows the
+  // list a cashier is working through, it does not change what the month did: with
+  // «غير مدفوعة» selected, «إجمالي الفواتير» read 1,750 instead of 6,570 and «محصّل»
+  // read 0.00 while the month had collected 4,680 — a card that says the product is
+  // empty. So the search, the status and the patient narrow the rows, and only the date
+  // range narrows the totals.
+  const periodWhere = {
+    clinicId: cid,
+    ...NOT_DELETED,
+    patient: { deletedAt: null },
+    ...(from || to ? {
+      issuedAt: {
+        ...(from ? { gte: new Date(`${from}T00:00:00`) } : {}),
+        ...(to ? { lte: new Date(`${to}T23:59:59.999`) } : {}),
+      },
+    } : {}),
+  };
+
   const where = {
     clinicId: cid,
     ...NOT_DELETED,
@@ -45,8 +63,8 @@ export async function GET(req: NextRequest) {
       skip: page.skip, take: page.take,
     }),
     prisma.invoice.count({ where }),
-    // totals over the whole filtered set, not just the page on screen
-    prisma.invoice.aggregate({ where, _sum: { totalMinor: true, paidMinor: true, payerPaidMinor: true } }),
+    // totals over the whole period, not just the page and not the filter
+    prisma.invoice.aggregate({ where: periodWhere, _sum: { totalMinor: true, paidMinor: true, payerPaidMinor: true } }),
   ]);
 
   const invoicedMinor = sums._sum.totalMinor ?? 0;
@@ -55,13 +73,15 @@ export async function GET(req: NextRequest) {
   // how much of the receivable is late, decided by the same function the rows
   // and the report call, so red can only ever mean «past due»
   const openRows = await prisma.invoice.findMany({
-    where, select: { totalMinor: true, paidMinor: true, payerPaidMinor: true, dueAt: true },
+    where: periodWhere, select: { totalMinor: true, paidMinor: true, payerPaidMinor: true, dueAt: true },
   });
   const overdueMinor = openRows.reduce((sum, i) => sum + (isOverdue(i) ? outstandingOf(i) : 0), 0);
 
   return ok({
     ...pageEnvelope(rows.map(serializeInvoice), total, page),
     summary: {
+      // the period's count, so every card on the row answers the same question
+      count: openRows.length,
       invoicedMinor,
       paidMinor,
       outstandingMinor: Math.max(0, invoicedMinor - paidMinor),
