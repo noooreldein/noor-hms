@@ -1,4 +1,5 @@
 'use client';
+import { usePathname } from 'next/navigation';
 import { BUILD_SHA, DEMO_NOTICE, PUBLIC_DEMO } from '@/lib/demo';
 
 /**
@@ -10,6 +11,12 @@ import { BUILD_SHA, DEMO_NOTICE, PUBLIC_DEMO } from '@/lib/demo';
  */
 export function DemoChip() {
   if (!PUBLIC_DEMO) return null;
+  // Not inside the clinic: the floating chip sat over the last row of the pharmacy table —
+  // a notice that hides a medicine is an obstruction — and the sidebar card already carries
+  // the same sentence where a person looks for «what am I running». The portal and the public
+  // pages have no sidebar card, so there the chip stays.
+  const pathname = usePathname();
+  if (pathname?.startsWith('/dashboard')) return null;
   if (typeof window !== 'undefined') {
     const w = window as unknown as { __hmsDemoShaLogged?: boolean };
     if (!w.__hmsDemoShaLogged) {
