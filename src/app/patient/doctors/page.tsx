@@ -115,7 +115,14 @@ export default function BrowseDoctorsPage() {
             </div>
             <div className="flex items-center justify-between gap-3 border-line pt-3 sm:ms-auto sm:flex-col sm:items-end sm:border-s sm:border-s-slate-100 sm:pt-0 sm:pe-2">
               <div className="text-end">
-                <div className="text-lg font-extrabold text-ink">{d.feeMinor ? fmtEGP(d.feeMinor) : '—'}</div>
+                {/* the number carries the weight; the unit is a step down, because at the same
+                    size the م's baseline reads as a line through the figure */}
+                <div className="text-lg font-extrabold text-ink">
+                  {d.feeMinor
+                    ? <><span style={{ unicodeBidi: 'isolate' }}>{fmtEGP(d.feeMinor).split('\u00a0')[0]}</span>{' '}
+                        <span className="text-[11px] font-semibold text-soft" style={{ unicodeBidi: 'isolate' }}>ج.م</span></>
+                    : '—'}
+                </div>
                 {/* the unit belongs to the number above it; this line says what is being charged */}
                 <div className="text-[10px] text-soft">سعر الكشف</div>
               </div>
