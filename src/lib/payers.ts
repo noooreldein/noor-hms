@@ -19,7 +19,10 @@ export async function reallocatePayer(clinicId: string, payerId: string) {
   const [invoices, payments] = await Promise.all([
     prisma.invoice.findMany({
       where: { clinicId, payerId, ...NOT_DELETED },
-      orderBy: { issuedAt: 'asc' },
+      // oldest first, and when two invoices were issued the same day the number decides:
+      // an allocation that depends on row order is an allocation two readers can disagree
+      // about, which is how a statement and an invoice came to say different things
+      orderBy: [{ issuedAt: 'asc' }, { number: 'asc' }],
       select: { id: true, totalMinor: true, paidMinor: true, payerShareMinor: true, payerPaidMinor: true },
     }),
     prisma.payerPayment.findMany({ where: { clinicId, payerId }, select: { amountMinor: true } }),

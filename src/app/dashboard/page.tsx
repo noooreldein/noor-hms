@@ -85,7 +85,7 @@ export default function OverviewPage() {
                 <div key={m.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0">
                   <span>{m.name}</span>
                   {m.stock <= 0
-                    ? <Badge tone="red">نفد</Badge>
+                    ? <Badge tone="red">نفد من المخزون</Badge>
                     : <Badge tone="amber">أعد الطلب ({fmtInt(m.stock)})</Badge>}
                 </div>
               )) : <div className="py-2 text-center text-sm text-soft">المخزون سليم ✓</div>}

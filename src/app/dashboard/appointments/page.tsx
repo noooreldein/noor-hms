@@ -175,7 +175,7 @@ export default function AppointmentsPage() {
       </div>
 
       <div className="card card-body mb-5 p-0">
-        <Table cols={['الموعد', 'المريض', 'الطبيب', 'السبب', 'الحالة', '']} rows={rows}
+        <Table cols={['الموعد', 'المريض', 'الطبيب', 'السبب', 'الحالة', 'إجراءات']} rows={rows}
           headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={a => {
             const s = statusBadge(a.status);
@@ -200,14 +200,26 @@ export default function AppointmentsPage() {
               <td key="s" className="td !px-2 sm:!px-3">
                 <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
                 {a.checkedInAt && <div className="mt-1 text-[10px] text-soft">حضر ✓</div>}
+                {/* the invoice is what the visit produced, so it sits under the state that
+                    produced it — not in the actions column, where it read as a sixth column
+                    with no header */}
+                {a.status === 'COMPLETED' && a.invoiced && (
+                  // the number is a way in, not a label: an invoice a desk cannot open from
+                  // the visit that raised it is a dead end on the screen that mentions it
+                  <div className="mt-1 text-[10px]">
+                    <a href={`/api/invoices/${a.invoiceId}/pdf`} target="_blank" rel="noreferrer"
+                      className="text-primary-700 underline decoration-dotted underline-offset-2 hover:text-primary-600">
+                      فاتورة <span className="whitespace-nowrap">{a.invoiceNumber}</span>
+                    </a>
+                  </div>
+                )}
               </td>,
               <td key="a" className="td !px-2 sm:!px-3">
                 {/* desktop: every action inline */}
                 <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
-                  {a.status === 'COMPLETED' && (a.invoiced
-                    ? <span className="text-xs text-soft">فاتورة {a.invoiceNumber}</span>
-                    : <Button size="sm" variant="outline" disabled={invBusy === a.id}
-                        onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
+                  {a.status === 'COMPLETED' && !a.invoiced && (
+                    <Button size="sm" variant="outline" disabled={invBusy === a.id}
+                      onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
                   {a.status === 'SCHEDULED' && <>
                     {!a.checkedInAt && <Button size="sm" variant="outline" onClick={() => checkIn(a.id)}>حضور</Button>}
                     <Button size="sm" variant="outline" onClick={() => { setSlot(null); setReschedule(a); }}>تأجيل</Button>
@@ -227,8 +239,7 @@ export default function AppointmentsPage() {
                     <Button size="sm" variant="outline" disabled={invBusy === a.id} onClick={() => invoiceVisit(a.id)}>فاتورة</Button>}
                   {/* an invoiced visit keeps its number on the phone too — the desk
                       shows it, and without it the row looks like nothing happened */}
-                  {a.status === 'COMPLETED' && a.invoiced &&
-                    <span className="text-[11px] text-soft">فاتورة <span className="whitespace-nowrap">{a.invoiceNumber}</span></span>}
+
                   {a.status === 'SCHEDULED' && (
                     <div className="relative">
                       <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === a.id ? null : a.id)}

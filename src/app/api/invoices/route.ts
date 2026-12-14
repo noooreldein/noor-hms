@@ -59,7 +59,14 @@ export async function GET(req: NextRequest) {
 
   const [rows, total, sums] = await Promise.all([
     prisma.invoice.findMany({
-      where, include: invoiceInclude, orderBy: { issuedAt: 'desc' },
+      where, include: invoiceInclude,
+      // «due» is the order a billing desk works in: the money that has waited longest
+      // comes first, so a late invoice is at the top of the screen instead of the bottom.
+      // It sorts on the date itself, never on the printed string, so 29/10 and 12/11 order
+      // by time rather than by text.
+      orderBy: params.get('sort') === 'due' ? [{ dueAt: 'asc' }, { issuedAt: 'desc' }]
+        : params.get('sort') === 'due-desc' ? [{ dueAt: 'desc' }, { issuedAt: 'desc' }]
+        : { issuedAt: 'desc' },
       skip: page.skip, take: page.take,
     }),
     prisma.invoice.count({ where }),

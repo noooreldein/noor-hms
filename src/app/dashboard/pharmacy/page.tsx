@@ -76,7 +76,7 @@ export default function PharmacyPage() {
   // colour marks a problem and nothing else: a healthy count is plain ink, so
   // amber and red still mean something when they appear
   const stockBadge = (m: any) =>
-    m.stock === 0 ? <Badge tone="red">نفد</Badge>
+    m.stock === 0 ? <Badge tone="red">نفد من المخزون</Badge>
       : m.low ? <Badge tone="amber">أعد الطلب ({fmtInt(m.stock)})</Badge>
       : <span className="font-mono text-xs text-soft">{fmtInt(m.stock)}</span>;
 

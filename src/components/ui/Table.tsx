@@ -8,7 +8,9 @@ import React from 'react';
  * hides the ones it only reads.
  */
 export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانات بعد', headClasses = [], onRowClick }: {
-  cols: string[];
+  /** A column head is usually a word; a sortable one carries its own control, so a
+   *  header can be a node. Keys are positional, since a node has no stable key. */
+  cols: React.ReactNode[];
   rows: T[];
   render: (row: T) => React.ReactNode[];
   empty?: string;
@@ -20,7 +22,7 @@ export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانا
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
-        <thead><tr>{cols.map((c, i) => <th key={c} className={`th ${headClasses[i] ?? ''}`}>{c}</th>)}</tr></thead>
+        <thead><tr>{cols.map((c, i) => <th key={i} className={`th ${headClasses[i] ?? ''}`}>{c}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={i} className={`hover:bg-primary-50/60 ${onRowClick ? 'cursor-pointer' : ''}`}
             onClick={onRowClick ? (e) => {

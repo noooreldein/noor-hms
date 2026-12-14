@@ -355,7 +355,8 @@ export default function DoctorsPage() {
                     Labelled as such, because a 0% here above a payout built from
                     category rows reads as a broken calculation. */}
                 <div>
-                  <div className="text-xs text-soft">النسبة الافتراضية للفئات اللي مالهاش نسبة</div>
+                  <div className="text-xs text-soft">النسبة الافتراضية</div>
+                  <div className="text-[10px] text-soft">للفئات اللي مالهاش نسبة مسجّلة</div>
                   <div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div>
                 </div>
                 <div>
@@ -397,6 +398,15 @@ export default function DoctorsPage() {
               {!!shareData.summary.breakdown?.length && (
                 <div className="mt-3">
                   <div className="mb-1 text-xs font-bold text-soft">تفصيل الفئات</div>
+                  {/* three numbers a row, two of them added and one the base they were
+                      taken from: without headers «1,194 + 460 = 3,980» is the reading a
+                      person makes, and it is the wrong one */}
+                  <div className="flex items-center justify-between border-b border-line pb-1 text-[10px] text-soft">
+                    <span>الفئة</span>
+                    <span>النسبة + الرسم</span>
+                    <span>إجمالي الكشف</span>
+                    <span>المستحق</span>
+                  </div>
                   {shareData.summary.breakdown.map((row: any) => (
                     <div key={row.category} className="flex items-center justify-between border-b border-line py-1 text-xs last:border-0">
                       <span className="font-semibold">{CATEGORY_LABEL[row.category] ?? row.category}</span>

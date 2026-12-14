@@ -59,6 +59,10 @@ export default function BillingPage() {
   const [total, setTotal] = useState(0);
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  // The order the table is read in. Oldest due date first is the desk's order — the money
+  // that has waited longest is the money to chase — so the late invoice is the first row
+  // and the sort is a header you can click, not a hidden default.
+  const [order, setOrder] = useState<'due' | 'due-desc'>('due');
   const [patients, setPatients] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [payers, setPayers] = useState<any[]>([]);
@@ -75,10 +79,11 @@ export default function BillingPage() {
     const params = new URLSearchParams({ pageSize: '100' });
     if (q) params.set('q', q);
     if (status) params.set('status', status);
+    params.set('sort', order);
     api<any>(`/api/invoices?${params}`)
       .then(res => { setRows(res.items ?? []); setTotal(res.total ?? 0); setSummary(res.summary ?? {}); })
       .catch(e => toast(e.message, 'err'));
-  }, [q, status, toast]);
+  }, [q, status, order, toast]);
 
   useEffect(load, [load]);
   useEffect(() => {
@@ -156,8 +161,16 @@ export default function BillingPage() {
       </div>
 
       <div className="card card-body p-0">
-        <Table cols={['الرقم', 'المريض', 'التاريخ', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
-          headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
+        <Table cols={[
+          'الرقم', 'المريض', 'التاريخ',
+          <button key="due" onClick={() => setOrder(order === 'due' ? 'due-desc' : 'due')}
+            aria-label={order === 'due' ? 'ترتيب حسب تاريخ الاستحقاق، الأقدم أولاً' : 'ترتيب حسب تاريخ الاستحقاق، الأحدث أولاً'}
+            className="inline-flex items-center gap-1 transition hover:text-primary-700">
+            تستحق
+            <span className="text-[9px]" aria-hidden>{order === 'due' ? '▲' : '▼'}</span>
+          </button>,
+          'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
+          headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={inv => {
             const s = statusBadge(inv.status);
             // red means one thing on this screen: the money is past its due date
@@ -173,11 +186,13 @@ export default function BillingPage() {
               </td>,
               <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-soft sm:table-cell">
                 <DateText value={inv.issuedAt} />
-                {inv.dueAt && (
-                  <div className={`text-[10px] ${late ? 'font-bold text-bad-ink' : ''}`}>
-                    تستحق <DateText value={inv.dueAt} />
-                  </div>
-                )}
+              </td>,
+              // the due date has its own column because it is the order this screen is read
+              // in: as a sub-line under the issue date it was neither sortable nor scannable
+              <td key="due" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
+                {inv.dueAt
+                  ? <span className={late ? 'font-bold text-bad-ink' : 'text-soft'}><DateText value={inv.dueAt} /></span>
+                  : '—'}
               </td>,
               <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
@@ -187,7 +202,7 @@ export default function BillingPage() {
                 {inv.payerPaidMinor ? <div className="text-[10px] font-sans text-soft">{(inv.payerPaidMinor / 100).toFixed(2)} من جهة</div> : null}
               </td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
-              <td key="s" className="td">
+              <td key="s" className="td whitespace-nowrap">
                 <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>
               </td>,
               <td key="a" className="td !px-1">
@@ -200,14 +215,14 @@ export default function BillingPage() {
                 <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
                   {inv.balanceMinor > 0 && <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>تحصيل</Button>}{' '}
                   <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
-                  <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
-                    className="btn-outline btn-sm inline-block">طباعة</a>{' '}
                   <div className="relative">
                         <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
                           className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
                         {menuFor === inv.id && (<>
                           <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                           <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
+                            <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
+                              className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas">طباعة</a>
                             <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
                               title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
                               className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
