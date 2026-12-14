@@ -591,6 +591,45 @@ async function main() {
     });
   }
 
+  // One invoice on a patient who has a portal login, with the split the product's balance is
+  // about: a round total, a round insurer share, and the patient owing the rest. It exists so the
+  // demo can show the number the fixed formula produces — 500 total, 300 paid by the company, and
+  // 200 owed by the patient — instead of a screen where the old and new answers happen to agree.
+  // Its own payer, so the allocation is one invoice against one transfer and nothing else moves.
+  {
+    const insurer = await prisma.payer.create({
+      data: {
+        clinicId: clinic.id, name: 'شركة النيل للتأمين الطبي', kind: 'COMPANY',
+        contactPhone: '0100 999 1122', contractRef: 'NIL-2026-07', coverageBp: 6000,
+      },
+    });
+    const totalMinor = EGP(500);
+    const payerShareMinor = EGP(300);
+    const covered = await prisma.invoice.create({
+      data: {
+        clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, number: 'INV-2026-0011',
+        payerId: insurer.id, subtotalMinor: totalMinor, totalMinor,
+        payerShareMinor, patientShareMinor: totalMinor - payerShareMinor,
+        paidMinor: 0, payerPaidMinor: 0, status: 'UNPAID',
+        issuedAt: at(-1, 9), dueAt: at(9, 12),
+      },
+    });
+    await prisma.invoiceLine.create({
+      data: { invoiceId: covered.id, description: 'كشف واستشارة — تحمل شركة', qty: 1, unitMinor: totalMinor, lineTotalMinor: totalMinor, position: 0 },
+    });
+    await prisma.payerPayment.create({
+      data: {
+        clinicId: clinic.id, payerId: insurer.id, amountMinor: payerShareMinor, method: 'TRANSFER',
+        reference: 'TRF-90031', note: 'تسوية فاتورة ديسمبر', receivedAt: at(-1, 11), createdById: owner.id,
+      },
+    });
+    // the allocation the product itself would make: one invoice, one transfer, capped by the share
+    await prisma.invoice.update({
+      where: { id: covered.id },
+      data: { payerPaidMinor: payerShareMinor, status: 'PARTIAL' },
+    });
+  }
+
   // A visit that was billed and then called off: the state the desk has to resolve.
   // It sits on the payer so the statement's «محتاج قرار» block has something in it, and it
   // is seeded rather than made by hand because a state nobody can open on the demo cannot
