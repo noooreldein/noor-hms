@@ -10,15 +10,20 @@ import { useToast } from '@/components/ui/Toast';
 import { fmtEGP } from '@/lib/money';
 import { doctorName } from '@/lib/format';
 
-const Stars = ({ rating, count }: { rating: number; count: number }) => (
-  <span className="flex items-center gap-1" title={`${rating} من 5`}>
-    <span className="flex items-center text-warn-ink">
-      {[1, 2, 3, 4, 5].map(i => <Ico key={i} name="star" filled={i <= Math.round(rating)} className="h-3.5 w-3.5" />)}
+const Stars = ({ rating, count }: { rating: number; count: number }) => {
+  // no reviews is not a rating of zero: five hollow stars say «this doctor was rated and did
+  // badly», which is the opposite of what nobody having rated him means
+  if (!count) return <span className="text-[11px] font-semibold text-soft">جديد</span>;
+  return (
+    <span className="flex items-center gap-1" title={`${rating} من 5`}>
+      <span className="flex items-center text-warn-ink">
+        {[1, 2, 3, 4, 5].map(i => <Ico key={i} name="star" filled={i <= Math.round(rating)} className="h-3.5 w-3.5" />)}
+      </span>
+      <span className="text-[11px] font-semibold text-soft tabular-nums">{rating.toFixed(1)}</span>
+      <span className="text-[11px] text-soft">({count})</span>
     </span>
-    <span className="text-[11px] font-semibold text-soft tabular-nums">{rating > 0 ? rating.toFixed(1) : 'جديد'}</span>
-    <span className="text-[11px] text-soft">({count})</span>
-  </span>
-);
+  );
+};
 
 export default function BrowseDoctorsPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -111,7 +116,8 @@ export default function BrowseDoctorsPage() {
             <div className="flex items-center justify-between gap-3 border-line pt-3 sm:ms-auto sm:flex-col sm:items-end sm:border-s sm:border-s-slate-100 sm:pt-0 sm:pe-2">
               <div className="text-end">
                 <div className="text-lg font-extrabold text-ink">{d.feeMinor ? fmtEGP(d.feeMinor) : '—'}</div>
-                <div className="text-[10px] text-soft">ج.م / الكشف</div>
+                {/* the unit belongs to the number above it; this line says what is being charged */}
+                <div className="text-[10px] text-soft">سعر الكشف</div>
               </div>
               {/* one row of a list, not the screen's single primary action: eleven filled accent
                   buttons down a directory read as eleven equal primaries and none of them leads */}
