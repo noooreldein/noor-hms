@@ -16,17 +16,15 @@
  *   BASE_URL=http://127.0.0.1:3000 node scripts/check-surface.mjs
  */
 import puppeteer from 'puppeteer-core';
+import { discoverRoutes } from './lib/discover-routes.mjs';
 
 const B = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const EMAIL = process.env.STAFF_EMAIL || 'hoda@nileclinic.eg';
 const PASSWORD = process.env.STAFF_PASSWORD || 'clinic-demo-2026';
 const s = ms => new Promise(r => setTimeout(r, ms));
 
-const ROUTES = [
-  '/dashboard', '/dashboard/patients', '/dashboard/appointments', '/dashboard/doctors',
-  '/dashboard/prescriptions', '/dashboard/pharmacy', '/dashboard/billing',
-  '/dashboard/messages', '/dashboard/reports', '/dashboard/settings',
-];
+// the screens, discovered from src/app — see scripts/lib/discover-routes.mjs for why
+const { routes: ROUTES, dynamic: DYNAMIC } = discoverRoutes();
 
 const b = await puppeteer.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome',
@@ -66,6 +64,7 @@ for (const route of ROUTES) {
   console.log(`  ${route}: ${found.length}${found.length ? ' (' + found.join(', ') + ')' : ''}`);
 }
 
+if (DYNAMIC.length) console.log(`  not covered (dynamic route): ${DYNAMIC.join(', ')}`);
 await b.close();
 if (problems.length) {
   console.error('surface: FAILED — one filled accent per screen');

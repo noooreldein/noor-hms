@@ -32,7 +32,7 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link href="/patient/doctors" className="btn-outline hidden sm:inline-flex">احجز موعد</Link>
-            <Link href="/login" className="btn-primary">دخول الإدارة</Link>
+            <Link href="/login" className="btn-outline">دخول الإدارة</Link>
           </div>
         </div>
       </nav>

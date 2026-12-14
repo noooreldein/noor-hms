@@ -110,7 +110,9 @@ export default function BrowseDoctorsPage() {
                 <div className="text-lg font-extrabold text-ink">{d.feeMinor ? fmtEGP(d.feeMinor) : '—'}</div>
                 <div className="text-[10px] text-soft">ج.م / الكشف</div>
               </div>
-              <Button size="sm" className="shrink-0 !bg-primary hover:!bg-primary sm:px-6" onClick={() => {
+              {/* one row of a list, not the screen's single primary action: eleven filled accent
+                  buttons down a directory read as eleven equal primaries and none of them leads */}
+              <Button variant="outline" size="sm" className="shrink-0 sm:px-6" onClick={() => {
                 setSlot(null); setReason('');
                 setBook(d);
               }}>احجز الآن</Button>

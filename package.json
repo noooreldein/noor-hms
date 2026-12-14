@@ -21,7 +21,8 @@
     "check:tokens": "node scripts/check-design-tokens.mjs",
     "check:cells": "node scripts/check-latin-cells.mjs",
     "check:bidi": "node scripts/check-bidi-separators.mjs",
-    "check:surface": "node scripts/check-surface.mjs"
+    "check:surface": "node scripts/check-surface.mjs",
+    "check:overflow": "node scripts/check-overflow.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
