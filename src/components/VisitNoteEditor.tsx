@@ -32,24 +32,28 @@ function localToday(): string {
  * forward to start from, and the note records which one it came from.
  */
 export function VisitNoteEditor({
-  patientId, doctors, visits, onSaved, onCancel,
+  patientId, doctors, visits, onSaved, onCancel, appointmentId = null, presetDoctorId, presetDate,
 }: {
   patientId: string;
   doctors: { id: string; name: string; specialty?: string }[];
   visits: VisitRow[];
   onSaved: () => void;
   onCancel: () => void;
+  /** the appointment this note belongs to, when the note is written from a visit */
+  appointmentId?: string | null;
+  presetDoctorId?: string;
+  presetDate?: string;
 }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [copyFromId, setCopyFromId] = useState('');
   const [form, setForm] = useState({
-    doctorId: doctors[0]?.id ?? '',
+    doctorId: presetDoctorId ?? doctors[0]?.id ?? '',
     // the day the patient was seen, editable: a note written the morning after belongs
     // to yesterday, and without this the record is permanently dated when someone typed
     // the desk's own calendar day, not the UTC one: todayISO() slices an ISO string, which
     // is yesterday for anyone east of Greenwich between midnight and their offset
-    noteDate: localToday(),
+    noteDate: presetDate || localToday(),
     complaint: '',
     examination: '',
     plan: '',
@@ -95,6 +99,7 @@ export function VisitNoteEditor({
           followUpAt: form.followUpAt || null,
           diagnoses: form.diagnoses.filter(d => d.text.trim()).map(d => ({ code: d.code.trim() || undefined, text: d.text.trim() })),
           ...(copyFromId ? { copyFromId } : {}),
+          ...(appointmentId ? { appointmentId } : {}),
         },
       });
       toast('تم حفظ الزيارة ✓');
