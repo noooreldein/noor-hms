@@ -9,6 +9,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { SearchBox } from '@/components/ui/SearchBox';
 import { DateField } from '@/components/ui/DateField';
 import { useToast } from '@/components/ui/Toast';
+import { resolutionLabel } from '@/lib/invoice-status';
 import { isOverdue } from '@/lib/invoice-status';
 import { fmtDrawerDiff, fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
@@ -73,17 +74,22 @@ export default function BillingPage() {
   const [payFor, setPayFor] = useState<any>(null);
   const [delId, setDelId] = useState<any>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // the decision a cancelled visit left on an invoice
+  const [resolveFor, setResolveFor] = useState<any>(null);
+  const [resolveBusy, setResolveBusy] = useState(false);
+  const [resolutionFilter, setResolutionFilter] = useState('');
   const { toast } = useToast();
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ pageSize: '100' });
     if (q) params.set('q', q);
     if (status) params.set('status', status);
+    if (resolutionFilter) params.set('resolution', resolutionFilter);
     params.set('sort', order);
     api<any>(`/api/invoices?${params}`)
       .then(res => { setRows(res.items ?? []); setTotal(res.total ?? 0); setSummary(res.summary ?? {}); })
       .catch(e => toast(e.message, 'err'));
-  }, [q, status, order, toast]);
+  }, [q, status, order, resolutionFilter, toast]);
 
   useEffect(load, [load]);
   useEffect(() => {
@@ -91,6 +97,21 @@ export default function BillingPage() {
     api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {});
     api('/api/payers').then(r => setPayers(listOf(r))).catch(() => {});
   }, []);
+
+  const resolve = async (kind: 'VOID' | 'CREDIT_NOTE') => {
+    if (!resolveFor) return;
+    setResolveBusy(true);
+    try {
+      await api(`/api/invoices/${resolveFor.id}/resolve`, { method: 'POST', body: { kind } });
+      toast(kind === 'VOID' ? 'الفاتورة اتلغت' : 'اتسجلت إنها محتاجة إشعار دائن', 'ok');
+      setResolveFor(null);
+      load();
+    } catch (e: any) {
+      toast(e.message, 'err');
+    } finally {
+      setResolveBusy(false);
+    }
+  };
 
   const openForm = () => {
     if (!patients.length) return toast('أضف مريضاً أولاً', 'err');
@@ -150,11 +171,21 @@ export default function BillingPage() {
         <h1 className="text-xl font-extrabold">الفواتير</h1>
         <div className="grow" />
         <SearchBox value={q} onChange={setQ} placeholder="بحث باسم المريض..." />
-        <select className="inp max-w-40" value={status} onChange={e => setStatus(e.target.value)}>
+        <select className="inp max-w-48" value={resolutionFilter ? `__${resolutionFilter}` : status}
+          onChange={e => {
+            const v = e.target.value;
+            if (v.startsWith('__')) { setResolutionFilter(v.slice(2)); setStatus(''); }
+            else { setResolutionFilter(''); setStatus(v); }
+          }}>
           <option value="">كل الحالات</option>
           <option value="UNPAID">غير مدفوعة</option>
           <option value="PARTIAL">مدفوعة جزئياً</option>
           <option value="PAID">مدفوعة</option>
+          {/* a resolution is not a money status, so choosing one clears the other: a
+              screen that filtered by both at once would answer neither question */}
+          <option value="__pending">الزيارة اتلغت — محتاجة قرار</option>
+          <option value="__credit-note">محتاج إشعار دائن</option>
+          <option value="__void">ملغية</option>
         </select>
         <Button variant="outline" onClick={() => setPayersOpen(true)}>جهات التحمل</Button>
         <Button onClick={openForm}>+ فاتورة جديدة</Button>
@@ -175,6 +206,9 @@ export default function BillingPage() {
             const s = statusBadge(inv.status);
             // red means one thing on this screen: the money is past its due date
             const late = isOverdue(inv);
+            // an invoice whose visit was cancelled is not a debt: it is a decision, and the
+            // badge says which one is owed rather than showing a money state nobody acts on
+            const resolution = resolutionLabel(inv);
             return [
               <td key="n" className="td hidden font-mono text-xs sm:table-cell"><Ident>{inv.number}</Ident></td>,
               // the doctor moves under the patient: it repeats on every row of a filtered
@@ -203,7 +237,9 @@ export default function BillingPage() {
               </td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
               <td key="s" className="td whitespace-nowrap">
-                <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>
+                {resolution
+                  ? <Badge tone={inv.resolutionKind === 'VOID' ? 'gray' : 'amber'} shape={inv.resolutionKind === 'VOID' ? 'text' : 'outline'}>{resolution}</Badge>
+                  : <Badge tone={late ? 'red' : s.tone}>{late ? 'فات ميعادها' : s.label}</Badge>}
               </td>,
               <td key="a" className="td !px-1">
                 {/* Row actions are quiet: the one filled accent on this page is
@@ -223,6 +259,10 @@ export default function BillingPage() {
                           <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
                             <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                               className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas">طباعة</a>
+                            {inv.visitCancelledAt && !inv.resolutionKind && (
+                              <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-canvas"
+                                onClick={() => { setMenuFor(null); setResolveFor(inv); }}>قرار الفاتورة</button>
+                            )}
                             <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
                               title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
                               className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
@@ -255,6 +295,39 @@ export default function BillingPage() {
           }} />
       </div>
 
+      {resolveFor && (
+        <Modal title="قرار الفاتورة" onClose={() => setResolveFor(null)} width={460}>
+          <p className="text-sm leading-6">
+            الفاتورة <b className="font-mono">{resolveFor.number}</b> لزيارة اتلغت.
+            {' '}المبلغ <b className="font-mono">{fmtEGP(resolveFor.totalMinor)}</b>
+            {' '}— المتحصل عليها <b className="font-mono">{fmtEGP(resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0))}</b>.
+          </p>
+          <p className="mt-2 text-[11.5px] leading-6 text-soft">
+            القرار مش بيمسح الفاتورة: بيسجل اللي اتعمل فيها، والزيارة وسجلها بيفضلوا في النظام.
+          </p>
+          <div className="mt-4 grid gap-2">
+            <button
+              disabled={resolveBusy || resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0) > 0}
+              title={resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0) > 0
+                ? 'عليها مبلغ متحصل — الفاتورة محتاجة إشعار دائن' : undefined}
+              className="btn-outline btn-sm w-full disabled:opacity-45"
+              onClick={() => resolve('VOID')}>
+              إلغاء الفاتورة — مفيش مبلغ اتحصل عليها
+            </button>
+            <button
+              disabled={resolveBusy}
+              className="btn-outline btn-sm w-full text-start"
+              onClick={() => resolve('CREDIT_NOTE')}>
+              <span className="font-semibold">سجّل إنها محتاجة إشعار دائن</span>
+              <span className="mt-1 block text-[11px] font-normal text-soft">
+                الرصيد بيفضل مسجل على الفاتورة، وبتخرج من «مستحق على الفواتير» ومش بتبان كفلوس لازم تتحصل.
+                الإشعار الدائن نفسه لسه مش مبني — الفاتورة هتفضل في قائمة «محتاج إشعار دائن» لحد ما يتحل.
+              </span>
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {payersOpen && (
         <Modal title="جهات التحمل — شركات وتأمين" onClose={() => { setPayersOpen(false); setPayerStatement(null); }} width={640}>
           {payerStatement ? (
@@ -268,6 +341,23 @@ export default function BillingPage() {
                 <div><div className="text-xs text-soft">وارد من الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.paidMinor)}</div></div>
                 <div><div className="text-xs text-soft">الباقي</div><div className="font-mono font-bold">{fmtEGP(payerStatement.outstandingMinor)}</div></div>
               </div>
+              {(payerStatement.needsResolutionMinor ?? 0) > 0 && (
+                <div className="mt-3 rounded-lg bg-warn-fill px-3 py-2 text-xs text-warn-ink">
+                  <div className="flex items-center justify-between font-bold">
+                    <span>محتاج قرار</span>
+                    <span className="font-mono">{fmtEGP(payerStatement.needsResolutionMinor)}</span>
+                  </div>
+                  {(payerStatement.pendingResolution ?? []).map((i: any) => (
+                    <div key={i.id} className="mt-1 flex items-center justify-between text-[11px]">
+                      <Ident className="font-mono">{i.number}</Ident>
+                      <span>{i.patient}</span>
+                      <span className="font-mono">{fmtEGP(i.amountMinor)}</span>
+                    </div>
+                  ))}
+                  <div className="mt-1 text-[10.5px]">مش محسوبة في «الباقي» — الزيارة اتلغت والفاتورة محتاجة قرار من شاشة الفواتير.</div>
+                </div>
+              )}
+
               <div className="mt-3 max-h-56 overflow-y-auto">
                 {(payerStatement.invoices ?? []).map((i: any) => (
                   <div key={i.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">

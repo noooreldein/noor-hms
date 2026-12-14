@@ -126,5 +126,11 @@ export function serializeInvoice(invoice: InvoiceWithRelations) {
     balanceMinor: outstandingOf(invoice),
     issuedAt: invoice.issuedAt,
     dueAt: invoice.dueAt,
+    // the visit this billed was called off after the invoice was raised; the money is
+    // untouched and the resolution is a decision the desk still owes
+    visitCancelledAt: invoice.visitCancelledAt ?? null,
+    resolutionKind: invoice.resolutionKind ?? null,
+    resolvedAt: invoice.resolvedAt ?? null,
+    resolutionNote: invoice.resolutionNote ?? null,
   };
 }

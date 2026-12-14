@@ -585,6 +585,34 @@ async function main() {
     });
   }
 
+  // A visit that was billed and then called off: the state the desk has to resolve.
+  // It sits on the payer so the statement's «محتاج قرار» block has something in it, and it
+  // is seeded rather than made by hand because a state nobody can open on the demo cannot
+  // be reviewed. Nothing here is money that moved: the invoice keeps its balance and the
+  // decision (void or credit note) is the desk's.
+  {
+    const cancelledVisit = await add({
+      patientId: patients[7].id, doctorId: doctorA.id, serviceId: services[0].id,
+      date: at(-5, 12), endsAt: at(-5, 12, 20), status: 'CANCELLED', reason: 'كشف عام',
+    });
+    const totalMinor = EGP(300);
+    const payerShare = Math.round(totalMinor * 0.8);
+    const cancelledInvoice = await prisma.invoice.create({
+      data: {
+        clinicId: clinic.id, patientId: patients[7].id, doctorId: doctorA.id, payerId: payer.id,
+        appointmentId: cancelledVisit.id, number: 'INV-2026-0010',
+        subtotalMinor: totalMinor, totalMinor,
+        payerShareMinor: payerShare, patientShareMinor: totalMinor - payerShare,
+        payerPaidMinor: 0, paidMinor: 0, status: 'UNPAID',
+        issuedAt: at(-5, 12, 10), dueAt: at(2, 12),
+        visitCancelledAt: at(-4, 9),
+      },
+    });
+    await prisma.invoiceLine.create({
+      data: { invoiceId: cancelledInvoice.id, description: 'كشف واستشارة — تحمل شركة', qty: 1, unitMinor: totalMinor, lineTotalMinor: totalMinor, position: 0 },
+    });
+  }
+
   // ── The cash drawer: one point, a closed day with a difference, today open ──
   // A person's own drawer, because that is what the screen shows: the board reads
   // the signed-in user's point, not the desk's shared till.

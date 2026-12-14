@@ -77,3 +77,36 @@ export function invoiceRemoval(invoice: {
   if (covered > 0) return 'none';
   return 'delete';
 }
+
+/**
+ * What a cancelled visit did to its invoice.
+ *
+ * A cancellation is not a money state, so it never becomes an InvoiceStatus: `statusOf`
+ * above keeps answering «is this paid» from the money alone. These helpers answer the
+ * other question — «what does the desk still have to decide about this invoice» — and
+ * every screen asks them rather than testing a timestamp on its own.
+ */
+export type ResolutionKindValue = 'VOID' | 'CREDIT_NOTE';
+
+export interface ResolutionCoverage {
+  visitCancelledAt?: Date | string | null;
+  resolutionKind?: string | null;
+}
+
+/** The visit was called off and nobody has decided what happens to the money. */
+export function needsResolution(invoice: ResolutionCoverage): boolean {
+  return !!invoice.visitCancelledAt && !invoice.resolutionKind;
+}
+
+/** Money a cashier should chase: the visit happened and the invoice is not resolved away. */
+export function isChaseable(invoice: ResolutionCoverage): boolean {
+  return !invoice.visitCancelledAt;
+}
+
+/** The label a row shows instead of its money status, or null when it has none. */
+export function resolutionLabel(invoice: ResolutionCoverage): string | null {
+  if (!invoice.visitCancelledAt) return null;
+  if (invoice.resolutionKind === 'VOID') return 'ملغية — الزيارة اتلغت';
+  if (invoice.resolutionKind === 'CREDIT_NOTE') return 'محتاج إشعار دائن';
+  return 'الزيارة اتلغت — محتاجة قرار';
+}

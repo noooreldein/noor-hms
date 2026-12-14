@@ -466,6 +466,14 @@ model Invoice {
   payerPaidMinor    Int    @default(0)
   issuedAt      DateTime      @default(now())
   dueAt         DateTime?
+  /// The visit this invoice billed was cancelled after the invoice was raised. The
+  /// invoice is not voided and no money moves: it becomes a decision the desk has to
+  /// make, and until it does it is money to resolve rather than money to chase.
+  visitCancelledAt DateTime?
+  resolutionKind   ResolutionKind?
+  resolvedAt       DateTime?
+  resolvedById     String?
+  resolutionNote   String?
   deletedAt     DateTime?
   lines         InvoiceLine[]
   payments      Payment[]
@@ -516,6 +524,14 @@ enum InvoiceStatus {
   PAID
   PARTIAL
   UNPAID
+}
+
+/// What the desk decided about an invoice whose visit was cancelled. Deliberately not
+/// part of InvoiceStatus: that enum answers «is this paid» from the money, and a
+/// cancellation is not money.
+enum ResolutionKind {
+  VOID
+  CREDIT_NOTE
 }
 
 /// How the money arrived. A real gateway is deliberately not integrated: the

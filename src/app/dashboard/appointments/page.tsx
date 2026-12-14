@@ -10,6 +10,7 @@ import { Badge, statusBadge } from '@/components/ui/Badge';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDateTime } from '@/lib/dates';
+import { DateText } from '@/components/Unit';
 
 const STATUSES = [
   { key: '', label: 'الكل' },
@@ -199,7 +200,12 @@ export default function AppointmentsPage() {
               <td key="r" className="td hidden text-xs text-soft sm:table-cell">{a.reason || '—'}</td>,
               <td key="s" className="td !px-2 sm:!px-3">
                 <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
-                {a.checkedInAt && <div className="mt-1 text-[10px] text-soft">حضر ✓</div>}
+                {/* attendance is a moment on the way to «تم», so it reads as a time under
+                    the pill rather than spending a column on a cell that is empty on every
+                    visit that has not happened yet */}
+                {a.checkedInAt && (
+                  <div className="mt-1 text-[10px] text-soft">حضر ✓ <DateText value={a.checkedInAt} time /></div>
+                )}
                 {/* the invoice is what the visit produced, so it sits under the state that
                     produced it — not in the actions column, where it read as a sixth column
                     with no header */}
@@ -399,6 +405,15 @@ export default function AppointmentsPage() {
           <p className="mt-2 text-sm leading-6 text-soft">
             الموعد هيفضل في السجل كـ«ملغي» ومش هيرجع تاني. لو المريض عايز وقت تاني، ده حجز جديد.
           </p>
+          {/* cancelling a visit that was already billed does not remove the bill: say so
+              here, with the number and the amount, before the person presses the button */}
+          {cancelFor?.invoiced && (
+            <div className="mt-2 rounded-lg bg-warn-fill px-3 py-2 text-[11.5px] leading-6 text-warn-ink">
+              الزيارة عليها فاتورة <b className="font-mono">{cancelFor.invoiceNumber}</b>
+              {cancelFor.invoiceTotalMinor ? <> بمبلغ <b className="font-mono">{fmtEGP(cancelFor.invoiceTotalMinor)}</b></> : null}
+              . الفاتورة مش هتتشال — هتتحول لقرار لازم تحسمه من شاشة الفواتير.
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <Button onClick={() => setCancelFor(null)}>سيب الموعد زي ما هو</Button>
             <Button variant="outline" onClick={async () => { const id = cancelFor?.id; setCancelFor(null); if (id) await setSt(id, 'CANCELLED'); }}>أيوه، الغي الموعد</Button>

@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   const [timezone, appointments, total] = await Promise.all([
     getClinicTimezone(cid),
     prisma.appointment.findMany({
-      where, include: { patient: true, doctor: true, invoice: { select: { id: true, number: true, status: true } } },
+      where, include: { patient: true, doctor: true, invoice: { select: { id: true, number: true, status: true, totalMinor: true } } },
       // Chronological, with a stable second key. `desc` was nobody's decision:
       // it put tomorrow above the next patient and 6pm above 5pm.
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
@@ -50,6 +50,7 @@ export async function GET(req: NextRequest) {
     // are finished but still owe money
     invoiced: !!a.invoice, invoiceId: a.invoice?.id ?? null,
     invoiceNumber: a.invoice?.number ?? null, invoiceStatus: a.invoice?.status ?? null,
+    invoiceTotalMinor: a.invoice?.totalMinor ?? null,
   })), total, page));
 }
 

@@ -25,6 +25,7 @@ export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
   Invoice: [
     'patientId', 'doctorId', 'number', 'subtotalMinor', 'discountMinor', 'taxMinor',
     'totalMinor', 'paidMinor', 'status', 'dueAt', 'deletedAt',
+    'visitCancelledAt', 'resolutionKind', 'resolvedAt', 'resolutionNote',
   ],
   Payment: [
     'invoiceId', 'patientId', 'doctorId', 'receiptNumber', 'method', 'amountMinor',

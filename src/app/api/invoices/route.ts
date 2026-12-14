@@ -43,11 +43,17 @@ export async function GET(req: NextRequest) {
     } : {}),
   };
 
+  // A resolution filter is not a status filter: «محتاج إشعار دائن» is a decision owed on an
+  // invoice whose money status is still UNPAID, so it narrows by the cancellation instead.
+  const resolution = params.get('resolution');
   const where = {
     clinicId: cid,
     ...NOT_DELETED,
     patient: { deletedAt: null, ...(q ? { name: { contains: q } } : {}) },
     ...(status ? { status: status as never } : {}),
+    ...(resolution === 'credit-note' ? { resolutionKind: 'CREDIT_NOTE' as never } : {}),
+    ...(resolution === 'void' ? { resolutionKind: 'VOID' as never } : {}),
+    ...(resolution === 'pending' ? { visitCancelledAt: { not: null }, resolutionKind: null } : {}),
     ...(patientId ? { patientId } : {}),
     ...(from || to ? {
       issuedAt: {
@@ -57,7 +63,7 @@ export async function GET(req: NextRequest) {
     } : {}),
   };
 
-  const [rows, total, sums] = await Promise.all([
+  const [rows, total, sums, chaseableSums] = await Promise.all([
     prisma.invoice.findMany({
       where, include: invoiceInclude,
       // «due» is the order a billing desk works in: the money that has waited longest
@@ -71,16 +77,31 @@ export async function GET(req: NextRequest) {
     }),
     prisma.invoice.count({ where }),
     // totals over the whole period, not just the page and not the filter
+    // what was invoiced in the period, cancelled visits included: «إجمالي الفواتير» is a
+    // record of what the clinic issued, not only of what is still owed
     prisma.invoice.aggregate({ where: periodWhere, _sum: { totalMinor: true, paidMinor: true, payerPaidMinor: true } }),
+    // receivables are money for visits that happened and were not resolved away: an
+    // invoice whose visit was cancelled is a decision, not a debt to chase
+    prisma.invoice.aggregate({
+      where: { ...periodWhere, visitCancelledAt: null },
+      _sum: { totalMinor: true, paidMinor: true, payerPaidMinor: true },
+    }),
   ]);
 
   const invoicedMinor = sums._sum.totalMinor ?? 0;
   const paidMinor = (sums._sum.paidMinor ?? 0) + (sums._sum.payerPaidMinor ?? 0);
+  const chaseableInvoicedMinor = chaseableSums._sum.totalMinor ?? 0;
+  const chaseablePaidMinor = (chaseableSums._sum.paidMinor ?? 0) + (chaseableSums._sum.payerPaidMinor ?? 0);
 
   // how much of the receivable is late, decided by the same function the rows
   // and the report call, so red can only ever mean «past due»
+  // the count is every invoice in the period, the same set «إجمالي الفواتير» sums: a count
+  // that dropped the cancelled ones would disagree with the total beside it
+  const periodCount = await prisma.invoice.count({ where: periodWhere });
+
   const openRows = await prisma.invoice.findMany({
-    where: periodWhere, select: { totalMinor: true, paidMinor: true, payerPaidMinor: true, dueAt: true },
+    where: { ...periodWhere, visitCancelledAt: null },
+    select: { totalMinor: true, paidMinor: true, payerPaidMinor: true, dueAt: true },
   });
   const overdueMinor = openRows.reduce((sum, i) => sum + (isOverdue(i) ? outstandingOf(i) : 0), 0);
 
@@ -88,10 +109,10 @@ export async function GET(req: NextRequest) {
     ...pageEnvelope(rows.map(serializeInvoice), total, page),
     summary: {
       // the period's count, so every card on the row answers the same question
-      count: openRows.length,
+      count: periodCount,
       invoicedMinor,
       paidMinor,
-      outstandingMinor: Math.max(0, invoicedMinor - paidMinor),
+      outstandingMinor: Math.max(0, chaseableInvoicedMinor - chaseablePaidMinor),
       overdueMinor,
     },
   });

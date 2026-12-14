@@ -62,6 +62,33 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     throw error;
   }
 
+  // A cancelled visit that already has an invoice does not take the invoice with it: the
+  // money decision is the desk's, made explicitly, so the invoice is stamped as needing one.
+  // Nothing here touches a payment or a balance.
+  if (body.status === 'CANCELLED' && existing.status !== 'CANCELLED') {
+    const invoice = await prisma.invoice.findFirst({
+      where: { appointmentId: appointment.id, clinicId: session.clinicId!, ...NOT_DELETED },
+      select: { id: true },
+    });
+    if (invoice) {
+      await prisma.invoice.update({
+        where: { id: invoice.id },
+        data: { visitCancelledAt: new Date() },
+      });
+      await recordAudit({
+        clinicId: session.clinicId!,
+        actor: userActor(session),
+        action: 'UPDATE',
+        entity: 'Invoice',
+        entityId: invoice.id,
+        patientId: appointment.patientId,
+        before: { visitCancelledAt: null } as never,
+        after: { visitCancelledAt: new Date() } as never,
+        ...requestMeta(req),
+      });
+    }
+  }
+
   const diff = changedFields(
     pickAuditFields('Appointment', existing as unknown as Record<string, unknown>),
     pickAuditFields('Appointment', appointment as unknown as Record<string, unknown>),

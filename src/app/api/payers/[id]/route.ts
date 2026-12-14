@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const payer = await prisma.payer.findFirst({ where: { id: params.id, clinicId } });
   if (!payer) return bad('جهة التحمل غير موجودة', 404);
 
-  const [invoices, payments, totals] = await Promise.all([
+  const [invoices, payments, totals, pendingResolution] = await Promise.all([
     prisma.invoice.findMany({
       where: { clinicId, payerId: payer.id, ...NOT_DELETED },
       orderBy: { issuedAt: 'desc' },
@@ -26,6 +26,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       select: {
         id: true, number: true, issuedAt: true, totalMinor: true,
         payerShareMinor: true, patientShareMinor: true, payerPaidMinor: true, status: true,
+        visitCancelledAt: true, resolutionKind: true,
         patient: { select: { name: true } },
       },
     }),
@@ -33,8 +34,15 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     // the totals cover every invoice this payer covers, not the fifty rows on the page:
     // a statement whose total stops at the page length understates what is owed
     prisma.invoice.aggregate({
-      where: { clinicId, payerId: payer.id, ...NOT_DELETED },
+      where: { clinicId, payerId: payer.id, ...NOT_DELETED, visitCancelledAt: null },
       _sum: { payerShareMinor: true, payerPaidMinor: true },
+    }),
+    // invoices whose visit was cancelled and nobody has decided about: money to resolve,
+    // not money to chase, so it is reported apart from الباقي
+    prisma.invoice.findMany({
+      where: { clinicId, payerId: payer.id, ...NOT_DELETED, visitCancelledAt: { not: null }, resolutionKind: null },
+      select: { id: true, number: true, payerShareMinor: true, payerPaidMinor: true, patient: { select: { name: true } } },
+      orderBy: { visitCancelledAt: 'asc' },
     }),
   ]);
 
@@ -53,6 +61,13 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     paidMinor,
     outstandingMinor: billedMinor - paidMinor,
     unallocatedMinor: Math.max(0, paidMinor - settledByPayer),
+    // what the desk still has to decide about, and it is not counted in الباقي
+    needsResolutionMinor: pendingResolution.reduce(
+      (sum, i) => sum + Math.max(0, i.payerShareMinor - (i.payerPaidMinor ?? 0)), 0),
+    pendingResolution: pendingResolution.map(i => ({
+      id: i.id, number: i.number, patient: i.patient.name,
+      amountMinor: Math.max(0, i.payerShareMinor - (i.payerPaidMinor ?? 0)),
+    })),
     invoices: invoices.map(i => ({
       ...i, patient: i.patient.name,
       settledByPayerMinor: i.payerPaidMinor ?? 0,
