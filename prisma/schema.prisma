@@ -475,6 +475,9 @@ model Invoice {
   @@index([clinicId, status])
   @@index([patientId, deletedAt])
   @@index([doctorId, issuedAt])
+  // the payer screens list what a company owes; the index is created by the
+  // payers migration and declared here so schema and migrations agree
+  @@index([payerId])
 }
 
 /// Monotonic per-clinic invoice sequence. Never decremented, so deleting an
@@ -504,6 +507,9 @@ model InvoiceLine {
   /// CONSULTATION rather than being guessed.
   serviceId String?
   service   Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  // created by the money migration; declared here so schema and migrations agree
+  @@index([serviceId])
 }
 
 enum InvoiceStatus {
