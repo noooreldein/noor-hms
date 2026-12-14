@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const payer = await prisma.payer.findFirst({ where: { id: params.id, clinicId } });
   if (!payer) return bad('جهة التحمل غير موجودة', 404);
 
-  const [invoices, payments, totals, pendingResolution] = await Promise.all([
+  const [invoices, payments, totals, creditNotes, pendingResolution] = await Promise.all([
     prisma.invoice.findMany({
       where: { clinicId, payerId: payer.id, ...NOT_DELETED },
       orderBy: { issuedAt: 'desc' },
@@ -39,6 +39,12 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     }),
     // invoices whose visit was cancelled and nobody has decided about: money to resolve,
     // not money to chase, so it is reported apart from الباقي
+    prisma.creditNote.findMany({
+      where: { clinicId, payerId: payer.id, deletedAt: null },
+      select: { id: true, number: true, amountMinor: true, reason: true, issuedAt: true, invoice: { select: { number: true } } },
+      orderBy: { issuedAt: 'desc' },
+      take: 50,
+    }),
     prisma.invoice.findMany({
       where: { clinicId, payerId: payer.id, ...NOT_DELETED, visitCancelledAt: { not: null }, resolutionKind: null },
       select: { id: true, number: true, payerShareMinor: true, payerPaidMinor: true, patient: { select: { name: true } } },
@@ -61,6 +67,13 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     paidMinor,
     outstandingMinor: billedMinor - paidMinor,
     unallocatedMinor: Math.max(0, paidMinor - settledByPayer),
+    // the documents that reversed money this payer had sent, so a zero balance can explain
+    // itself instead of looking like the payments vanished
+    creditedMinor: creditNotes.reduce((sum, n) => sum + n.amountMinor, 0),
+    creditNotes: creditNotes.map(n => ({
+      id: n.id, number: n.number, amountMinor: n.amountMinor, reason: n.reason,
+      issuedAt: n.issuedAt, invoiceNumber: n.invoice.number,
+    })),
     // what the desk still has to decide about, and it is not counted in الباقي
     needsResolutionMinor: pendingResolution.reduce(
       (sum, i) => sum + Math.max(0, i.payerShareMinor - (i.payerPaidMinor ?? 0)), 0),

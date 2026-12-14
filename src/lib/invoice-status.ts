@@ -91,6 +91,9 @@ export type ResolutionKindValue = 'VOID' | 'CREDIT_NOTE';
 export interface ResolutionCoverage {
   visitCancelledAt?: Date | string | null;
   resolutionKind?: string | null;
+  creditedMinor?: number | null;
+  paidMinor?: number | null;
+  payerPaidMinor?: number | null;
 }
 
 /** The visit was called off and nobody has decided what happens to the money. */
@@ -107,6 +110,12 @@ export function isChaseable(invoice: ResolutionCoverage): boolean {
 export function resolutionLabel(invoice: ResolutionCoverage): string | null {
   if (!invoice.visitCancelledAt) return null;
   if (invoice.resolutionKind === 'VOID') return 'ملغية — الزيارة اتلغت';
-  if (invoice.resolutionKind === 'CREDIT_NOTE') return 'محتاج إشعار دائن';
+  if (invoice.resolutionKind === 'CREDIT_NOTE') {
+    const received = (invoice.paidMinor ?? 0) + (invoice.payerPaidMinor ?? 0);
+    // the note exists and covers everything that was taken: nothing is owed and nothing is
+    // left to issue, which is a different fact from «a note is still owed»
+    if (received > 0 && (invoice.creditedMinor ?? 0) >= received) return 'مسددة بإشعار دائن';
+    return 'محتاج إشعار دائن';
+  }
   return 'الزيارة اتلغت — محتاجة قرار';
 }

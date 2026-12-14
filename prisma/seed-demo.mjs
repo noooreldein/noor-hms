@@ -603,13 +603,24 @@ async function main() {
         appointmentId: cancelledVisit.id, number: 'INV-2026-0010',
         subtotalMinor: totalMinor, totalMinor,
         payerShareMinor: payerShare, patientShareMinor: totalMinor - payerShare,
-        payerPaidMinor: 0, paidMinor: 0, status: 'UNPAID',
+        // the patient paid their share at the desk before the visit was called off, which is
+        // what makes the credit note reachable: a note reverses money that actually arrived,
+        // and an invoice with nothing received has nothing to reverse
+        payerPaidMinor: 0, paidMinor: totalMinor - payerShare, status: 'PARTIAL',
         issuedAt: at(-5, 12, 10), dueAt: at(2, 12),
         visitCancelledAt: at(-4, 9),
       },
     });
     await prisma.invoiceLine.create({
       data: { invoiceId: cancelledInvoice.id, description: 'كشف واستشارة — تحمل شركة', qty: 1, unitMinor: totalMinor, lineTotalMinor: totalMinor, position: 0 },
+    });
+    await prisma.payment.create({
+      data: {
+        clinicId: clinic.id, invoiceId: cancelledInvoice.id, patientId: patients[7].id, doctorId: doctorA.id,
+        receiptNumber: 'RCP-2026-0399', method: 'CASH',
+        amountMinor: totalMinor - payerShare, tenderedMinor: totalMinor - payerShare, changeMinor: 0,
+        provider: 'manual-cash', receivedById: owner.id, receivedAt: at(-5, 12, 25),
+      },
     });
   }
 

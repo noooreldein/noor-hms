@@ -78,6 +78,8 @@ export default function BillingPage() {
   const [resolveFor, setResolveFor] = useState<any>(null);
   const [resolveBusy, setResolveBusy] = useState(false);
   const [resolutionFilter, setResolutionFilter] = useState('');
+  const [noteFor, setNoteFor] = useState<any>(null);
+  const [noteBusy, setNoteBusy] = useState(false);
   const { toast } = useToast();
 
   const load = useCallback(() => {
@@ -97,6 +99,39 @@ export default function BillingPage() {
     api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {});
     api('/api/payers').then(r => setPayers(listOf(r))).catch(() => {});
   }, []);
+
+  const [noteForm, setNoteForm] = useState({ amount: '', reason: 'CANCELLED_VISIT', reasonNote: '' });
+
+  useEffect(() => {
+    if (!noteFor) return;
+    const received = noteFor.paidMinor + (noteFor.payerPaidMinor ?? 0);
+    const available = Math.max(0, received - (noteFor.creditedMinor ?? 0));
+    setNoteForm({ amount: (available / 100).toFixed(2), reason: 'CANCELLED_VISIT', reasonNote: '' });
+  }, [noteFor]);
+
+  const issueNote = async () => {
+    if (!noteFor) return;
+    const amount = readAmount(noteForm.amount);
+    if (!amount.ok || amount.minor <= 0) return toast('اكتب مبلغ صحيح', 'err');
+    setNoteBusy(true);
+    try {
+      await api(`/api/invoices/${noteFor.id}/credit-notes`, {
+        method: 'POST',
+        body: {
+          amountMinor: amount.minor,
+          reason: noteForm.reason,
+          reasonNote: noteForm.reason === 'OTHER' ? noteForm.reasonNote : null,
+        },
+      });
+      toast('الإشعار اتسجل', 'ok');
+      setNoteFor(null);
+      load();
+    } catch (e: any) {
+      toast(e.message, 'err');
+    } finally {
+      setNoteBusy(false);
+    }
+  };
 
   const resolve = async (kind: 'VOID' | 'CREDIT_NOTE') => {
     if (!resolveFor) return;
@@ -265,6 +300,10 @@ export default function BillingPage() {
                               <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-canvas"
                                 onClick={() => { setMenuFor(null); setResolveFor(inv); }}>قرار الفاتورة</button>
                             )}
+                            {inv.visitCancelledAt && (inv.creditedMinor ?? 0) < inv.paidMinor + (inv.payerPaidMinor ?? 0) && (
+                              <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas"
+                                onClick={() => { setMenuFor(null); setNoteFor(inv); }}>إصدار إشعار دائن</button>
+                            )}
                             <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
                               title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
                               className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
@@ -317,15 +356,54 @@ export default function BillingPage() {
               إلغاء الفاتورة — مفيش مبلغ اتحصل عليها
             </button>
             <button
-              disabled={resolveBusy}
-              className="btn-outline btn-sm w-full text-start"
-              onClick={() => resolve('CREDIT_NOTE')}>
-              <span className="font-semibold">سجّل إنها محتاجة إشعار دائن</span>
+              disabled={resolveBusy || resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0) <= 0}
+              title={resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0) <= 0
+                ? 'مفيش مبلغ اتحصل على الفاتورة — مفيش حاجة تترد' : undefined}
+              className="btn-outline btn-sm w-full text-start disabled:opacity-45"
+              onClick={() => { setNoteFor(resolveFor); setResolveFor(null); }}>
+              <span className="font-semibold">إصدار إشعار دائن</span>
               <span className="mt-1 block text-[11px] font-normal text-soft">
-                الرصيد بيفضل مسجل على الفاتورة، وبتخرج من «مستحق على الفواتير» ومش بتبان كفلوس لازم تتحصل.
-                الإشعار الدائن نفسه لسه مش مبني — الفاتورة هتفضل في قائمة «محتاج إشعار دائن» لحد ما يتحل.
+                بيرد المبلغ اللي اتحصل على زيارة اتلغت. الفاتورة والدفعة بيفضلوا زي ما هما، والإشعار هو اللي
+                بيشرح الفرق بينهم.
               </span>
             </button>
+          </div>
+        </Modal>
+      )}
+
+      {noteFor && (
+        <Modal title="إشعار دائن" onClose={() => setNoteFor(null)} width={480}>
+          <p className="text-sm leading-6">
+            فاتورة <b className="font-mono">{noteFor.number}</b> — <b>{noteFor.patient}</b>.
+            {' '}المتحصل عليها <b className="font-mono">{fmtEGP(noteFor.paidMinor + (noteFor.payerPaidMinor ?? 0))}</b>
+            {(noteFor.creditedMinor ?? 0) > 0 && <> ، اترد منها <b className="font-mono">{fmtEGP(noteFor.creditedMinor)}</b></>}.
+          </p>
+          <div className="mt-3 grid gap-2">
+            <label className="field-label">المبلغ اللي هيرجع</label>
+            <input className="inp" dir="ltr" inputMode="decimal" value={noteForm.amount}
+              onChange={e => setNoteForm(f => ({ ...f, amount: e.target.value }))} />
+            <label className="field-label">السبب</label>
+            <select className="inp" value={noteForm.reason}
+              onChange={e => setNoteForm(f => ({ ...f, reason: e.target.value }))}>
+              <option value="CANCELLED_VISIT">زيارة اتلغت</option>
+              <option value="WRONG_AMOUNT">مبلغ غلط</option>
+              <option value="DUPLICATE">فاتورة مكررة</option>
+              <option value="OTHER">سبب تاني</option>
+            </select>
+            {noteForm.reason === 'OTHER' && (
+              <>
+                <label className="field-label">اكتب السبب</label>
+                <input className="inp" value={noteForm.reasonNote}
+                  onChange={e => setNoteForm(f => ({ ...f, reasonNote: e.target.value }))} />
+              </>
+            )}
+            <p className="text-[11px] leading-6 text-soft">
+              الإشعار بيرد المبلغ على الورق: الفاتورة والدفعة بيفضلوا في السجل، والإشعار هو اللي بيشرح الفرق.
+            </p>
+            <div className="mt-1 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setNoteFor(null)}>سيبها زي ما هي</Button>
+              <Button disabled={noteBusy} onClick={issueNote}>إصدار الإشعار</Button>
+            </div>
           </div>
         </Modal>
       )}
@@ -343,6 +421,24 @@ export default function BillingPage() {
                 <div><div className="text-xs text-soft">وارد من الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.paidMinor)}</div></div>
                 <div><div className="text-xs text-soft">الباقي</div><div className="font-mono font-bold">{fmtEGP(payerStatement.outstandingMinor)}</div></div>
               </div>
+              {(payerStatement.creditedMinor ?? 0) > 0 && (
+                <div className="mt-3 rounded-lg bg-canvas px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between font-bold">
+                    <span>إشعارات دائن</span>
+                    <span className="font-mono">{fmtEGP(payerStatement.creditedMinor)}</span>
+                  </div>
+                  {(payerStatement.creditNotes ?? []).map((n: any) => (
+                    <div key={n.id} className="mt-1 flex items-center justify-between text-[11px] text-soft">
+                      <Ident className="font-mono">{n.number}</Ident>
+                      <span className="font-mono">{n.invoiceNumber}</span>
+                      <span className="font-mono">{fmtEGP(n.amountMinor)}</span>
+                      <a href={`/api/credit-notes/${n.id}/pdf`} target="_blank" rel="noreferrer"
+                        className="underline decoration-dotted underline-offset-2">طباعة</a>
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {(payerStatement.needsResolutionMinor ?? 0) > 0 && (
                 <div className="mt-3 rounded-lg bg-warn-fill px-3 py-2 text-xs text-warn-ink">
                   <div className="flex items-center justify-between font-bold">

@@ -129,6 +129,7 @@ export function serializeInvoice(invoice: InvoiceWithRelations) {
     // the visit this billed was called off after the invoice was raised; the money is
     // untouched and the resolution is a decision the desk still owes
     visitCancelledAt: invoice.visitCancelledAt ?? null,
+    creditedMinor: invoice.creditedMinor ?? 0,
     resolutionKind: invoice.resolutionKind ?? null,
     resolvedAt: invoice.resolvedAt ?? null,
     resolutionNote: invoice.resolutionNote ?? null,
