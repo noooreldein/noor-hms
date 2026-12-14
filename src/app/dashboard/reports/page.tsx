@@ -47,10 +47,10 @@ export default function ReportsPage() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {/* the three money cards are the same base — the invoices issued on the
             chosen day — so a reader who subtracts them gets the third */}
-        <StatCard label="فواتير اليوم" value={fmtEGP(daily?.invoicedMinor ?? 0)} />
-        <StatCard label="مدفوع على فواتير اليوم" value={fmtEGP(daily?.coveredMinor ?? 0)} />
+        <StatCard label="فواتير اليوم" value={daily?.invoicedMinor ?? 0} format="money" />
+        <StatCard label="مدفوع على فواتير اليوم" value={daily?.coveredMinor ?? 0} format="money" />
         {/* a receivable is ordinary business, not a fault: plain ink, no red */}
-        <StatCard label="مستحق على فواتير اليوم" value={fmtEGP(daily?.outstandingMinor ?? 0)}
+        <StatCard label="مستحق على فواتير اليوم" value={daily?.outstandingMinor ?? 0} format="money"
           sub={(daily?.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(daily.overdueMinor)} فات ميعادها` : undefined} />
         <StatCard label="عدد المرضى" value={d.patients} />
       </div>

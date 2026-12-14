@@ -20,7 +20,7 @@ export default function MyInvoicesPage() {
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4">
         {/* money still owed is a queue and takes red while it is there; a zero
             is a fact and reads in plain ink, like every other closed figure */}
-        <StatCard label="مطلوب سداده" value={due ? fmtEGP(due) : '—'} tone={due ? 'text-bad-ink' : undefined} />
+        <StatCard label="مطلوب سداده" value={due || null} format="money" tone={due ? 'text-bad-ink' : undefined} />
         <StatCard label="عدد الفواتير" value={rows.length} />
       </div>
       <h1 className="mb-6 text-xl font-extrabold">فواتيري</h1>

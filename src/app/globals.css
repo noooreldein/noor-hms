@@ -137,7 +137,9 @@ body tr:hover { }
   transition:
     opacity var(--dur-reveal) var(--reveal-ease),
     transform var(--dur-reveal-rise) var(--reveal-ease);
-  transition-delay: min(calc(var(--reveal-i, 0) * var(--reveal-stagger)), var(--reveal-window));
+  /* the step is min(40ms, 400ms / count): a long list sweeps in rather than ten of its
+     rows sharing one 400ms window and the rest appearing at once */
+  transition-delay: calc(var(--reveal-i, 0) * min(var(--reveal-stagger), calc(var(--reveal-window) / var(--reveal-count, 1))));
   will-change: opacity, transform;
 }
 .reveal-in { opacity: 1; transform: none; }
@@ -147,6 +149,28 @@ body tr:hover { }
     transform: none;
     transition: opacity var(--dur-reveal) var(--reveal-ease);
   }
+}
+
+/* A list arriving row by row, on mount, without wrapping each row in a container that
+   would break the table or the shared border. The step is the same divisor the Reveal
+   component uses: min(40ms, 400ms / count), so forty rows sweep in instead of ten of
+   them sharing one 400ms window and the other thirty appearing at once. */
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.row-in {
+  animation: row-in 400ms var(--reveal-ease) both;
+  animation-delay: calc(var(--reveal-i, 0) * min(var(--reveal-stagger), calc(var(--reveal-window) / var(--reveal-count, 1))));
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-in { animation: none; }
+}
+
+/* A chart draws once, on first paint: 650ms on the stroke, and nothing re-runs when a
+   filter changes — a chart that redraws on every click is a distraction, not a flourish.
+   pathLength=1 on the path lets one dash unit cover the whole line without measuring it. */
+@keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.chart-draw { stroke-dasharray: 1; animation: chart-draw 650ms cubic-bezier(.65, 0, .35, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .chart-draw { animation: none; stroke-dasharray: none; }
 }
 
 /* A horizontally scrolling strip on a phone must look scrollable: without a hint

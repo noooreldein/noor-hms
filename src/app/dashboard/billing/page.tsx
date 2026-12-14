@@ -130,11 +130,11 @@ export default function BillingPage() {
     <>
       <DrawerCard />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="إجمالي الفواتير (الكل)" value={fmtEGP(summary.invoicedMinor ?? 0)} />
+        <StatCard label="إجمالي الفواتير (الكل)" value={summary.invoicedMinor ?? 0} format="money" />
         {/* collected and outstanding are ordinary figures, not good news and a
             fault: an unpaid invoice is a receivable, so neither is coloured */}
-        <StatCard label="محصّل من الفواتير" value={fmtEGP(summary.paidMinor ?? 0)} />
-        <StatCard label="مستحق على الفواتير" value={fmtEGP(summary.outstandingMinor ?? 0)}
+        <StatCard label="محصّل من الفواتير" value={summary.paidMinor ?? 0} format="money" />
+        <StatCard label="مستحق على الفواتير" value={summary.outstandingMinor ?? 0} format="money"
           sub={(summary.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(summary.overdueMinor)} فات ميعادها` : 'مفيش حاجة فات ميعادها'} />
         {/* every card on this row describes the period; the table below describes the
             filter. A filtered list is a way of working, not a different month. */}

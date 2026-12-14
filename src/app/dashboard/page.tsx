@@ -46,7 +46,7 @@ export default function OverviewPage() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="إجمالي المرضى" value={k.patients} />
         <StatCard label="مواعيد اليوم" value={k.todayAppointments} />
-        <StatCard label="محصل الشهر" value={fmtEGP(k.revenueMonthMinor)} />
+        <StatCard label="محصل الشهر" value={k.revenueMonthMinor} format="money" />
         <StatCard label="فواتير غير مدفوعة" value={k.unpaid} tone={k.unpaid ? 'text-bad-ink' : 'text-ink'} />
       </div>
 
@@ -59,10 +59,11 @@ export default function OverviewPage() {
               // the day's queue can be wider than a phone: scroll the table, not the page
               <div className="overflow-x-auto">
               <table className="w-full"><tbody>
-                {data.today.map((a: any) => {
+                {data.today.map((a: any, i: number) => {
                   const s = statusBadge(a.status);
                   return (
-                    <tr key={a.id} className="border-b border-line last:border-0">
+                    <tr key={a.id} className="row-in border-b border-line last:border-0"
+                      style={{ ['--reveal-i' as string]: i, ['--reveal-count' as string]: data.today.length }}>
                       <td className="td font-mono text-xs"><DateText value={a.date} time /></td>
                       <td className="td font-semibold">{a.patient}</td>
                       <td className="td text-soft">{a.doctor}</td>
@@ -93,8 +94,9 @@ export default function OverviewPage() {
           <div className="card">
             <div className="card-head"><h3 className="font-bold">المواعيد القادمة</h3></div>
             <div className="card-body">
-              {data.upcoming.length ? data.upcoming.map((a: any) => (
-                <div key={a.id} className="border-b border-line py-2 text-sm last:border-0">
+              {data.upcoming.length ? data.upcoming.map((a: any, i: number) => (
+                <div key={a.id} className="row-in border-b border-line py-2 text-sm last:border-0"
+                  style={{ ['--reveal-i' as string]: i, ['--reveal-count' as string]: data.upcoming.length }}>
                   <div className="font-semibold">{a.patient} — <span className="font-mono text-xs text-soft"><DateText value={a.date} time /></span></div>
                   <div className="text-xs text-soft">{doctorName(a.doctor)}</div>
                 </div>

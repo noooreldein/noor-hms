@@ -13,10 +13,13 @@ import { useEffect, useRef, useState } from 'react';
  * The numbers live in globals.css (--dur-reveal, --reveal-rise, --reveal-ease,
  * --reveal-stagger) so this file and the stylesheet cannot drift apart.
  */
-export function Reveal({ children, index = 0, className = '' }: {
+export function Reveal({ children, index = 0, count = 0, className = '' }: {
   children: React.ReactNode;
-  /** Position in DOM order; the stagger is capped so a long page never waits. */
+  /** Position in DOM order. */
   index?: number;
+  /** How many items are staggering. The step is min(40ms, 400/count) so forty rows sweep
+   *  in at 10ms each instead of ten of them sharing one 400ms window. */
+  count?: number;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -39,7 +42,7 @@ export function Reveal({ children, index = 0, className = '' }: {
     <div
       ref={ref}
       className={`reveal ${shown ? 'reveal-in' : ''} ${className}`}
-      style={{ ['--reveal-i' as string]: Math.min(index, 10) }}
+      style={{ ['--reveal-i' as string]: index, ['--reveal-count' as string]: Math.max(count, 1) }}
     >
       {children}
     </div>

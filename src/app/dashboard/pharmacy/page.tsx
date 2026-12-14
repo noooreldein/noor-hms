@@ -98,10 +98,10 @@ export default function PharmacyPage() {
   return (
     <>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="أدوية مسجلة" value={fmtInt(rows.length)} />
-        <StatCard label="قيمة المخزون" value={fmtEGP(value)} />
-        <StatCard label="تحت حد الطلب" value={fmtInt(low.length)} tone={low.length ? 'text-warn-ink' : 'text-ink'} />
-        <StatCard label="أدوية قاربت على الانتهاء" value={fmtInt(expiring.length)} tone={expiring.length ? 'text-bad-ink' : 'text-ink'} />
+        <StatCard label="أدوية مسجلة" value={rows.length} />
+        <StatCard label="قيمة المخزون" value={value} format="money" />
+        <StatCard label="تحت حد الطلب" value={low.length} tone={low.length ? 'text-warn-ink' : 'text-ink'} />
+        <StatCard label="أدوية قاربت على الانتهاء" value={expiring.length} tone={expiring.length ? 'text-bad-ink' : 'text-ink'} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

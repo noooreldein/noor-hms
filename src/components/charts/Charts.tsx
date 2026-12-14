@@ -49,7 +49,7 @@ export function LineChart({ data, height = 220 }: { data: { label: string; value
           style={{ stroke: 'var(--chart-grid, rgb(var(--line)))' }} strokeWidth="1" strokeDasharray={g === 1 ? '0' : '4 4'} />
       ))}
       <polygon points={`${PL},${PT + innerH} ${pts} ${W - PL},${PT + innerH}`} fill="url(#lgArea)" />
-      <polyline points={pts} fill="none" style={{ stroke: 'var(--accent-600)' }} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} pathLength={1} className="chart-draw" fill="none" style={{ stroke: 'var(--accent-600)' }} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {data.map((d, i) => (
         <g key={i}>
           <circle cx={x(i)} cy={y(d.value)} r="4" style={{ fill: 'var(--chart-point-fill, rgb(var(--card)))', stroke: 'var(--accent-600)' }} strokeWidth="2.5" />

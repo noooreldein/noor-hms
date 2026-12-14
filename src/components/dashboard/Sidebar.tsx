@@ -15,7 +15,8 @@ const ICONS: Record<string, string> = {
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.06-.4.1-.8.1-1.2z',
 };
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 import { api } from '@/lib/client';
 
 const NAV = [
@@ -40,6 +41,38 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
     const t = setInterval(poll, 8000);
     return () => clearInterval(t);
   }, []);
+  // One pill travels between destinations instead of every row lighting up on its own:
+  // the eye follows the shape, and the arrival is the only thing that moves. The leading
+  // edge of the move (0.36s) outruns the trailing edge (0.55s), so the pill stretches
+  // toward its destination and settles into it.
+  const navRef = useRef<HTMLElement | null>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number; r: string } | null>(null);
+  const [pillReady, setPillReady] = useState(false);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const place = () => {
+      const el = nav.querySelector<HTMLElement>('[data-active="true"]');
+      if (!el) { setPill(null); return; }
+      setPill({
+        x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight,
+        // the pill takes the row's own radius, so the two can never disagree
+        r: getComputedStyle(el).borderRadius || '12px',
+      });
+    };
+    place();
+    // the strip on a phone and the column on a desk are the same nav in two layouts
+    const ro = new ResizeObserver(place);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [pathname]);
+  // the first placement is not a move: it must appear where it belongs, not fly in
+  useEffect(() => {
+    if (!pill || pillReady) return;
+    const id = requestAnimationFrame(() => setPillReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [pill, pillReady]);
+
   const logout = async () => {
     await api('/api/auth/logout', { method: 'POST' });
     location.href = '/login';
@@ -57,12 +90,24 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
         <button onClick={logout} aria-label="تسجيل الخروج"
           className="ms-auto rounded-lg border border-line/10 px-2.5 py-1.5 text-xs text-inverse-muted md:hidden">⏻</button>
       </div>
-      <nav className="nav-strip flex w-full min-w-0 flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0 md:[mask-image:none]">
+      <nav ref={navRef} className="nav-strip relative flex w-full min-w-0 flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0 md:[mask-image:none]">
+        <span aria-hidden className="pointer-events-none absolute z-0 bg-primary-600 shadow-lg shadow-primary-600/25"
+          style={{
+            top: pill?.y ?? 0,
+            left: pill?.x ?? 0,
+            width: pill?.w ?? 0,
+            height: pill?.h ?? 0,
+            opacity: pill ? 1 : 0,
+            clipPath: `inset(0 round ${pill?.r ?? '12px'})`,
+            transition: pillReady && !prefersReducedMotion()
+              ? 'top 360ms cubic-bezier(0.33,1,0.68,1), left 360ms cubic-bezier(0.33,1,0.68,1), width 550ms cubic-bezier(0.65,0,0.35,1), height 550ms cubic-bezier(0.65,0,0.35,1)'
+              : 'none',
+          }} />
         {NAV.map(n => {
           const active = pathname === n.href;
           return (
-            <Link key={n.href} href={n.href}
-              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'bg-primary-600 font-semibold text-primary-ink shadow-lg shadow-primary-600/25' : 'text-soft hover:bg-surface/5 hover:text-inverse-muted'}`}>
+            <Link key={n.href} href={n.href} data-active={active ? 'true' : undefined}
+              className={`group relative z-10 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'font-semibold text-primary-ink' : 'text-soft hover:bg-surface/5 hover:text-inverse-muted'}`}>
               <Ico d={ICONS[n.icon]} />
               <span>{n.label}</span>
               {n.href === '/dashboard/messages' && unread > 0 && (
