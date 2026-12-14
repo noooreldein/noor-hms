@@ -91,7 +91,7 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
               showed no demo notice at all — and a phone is how most visitors will open this.
               The notice lives in the header here, where nothing covers a row. */}
           {PUBLIC_DEMO && (
-            <div className="text-[9px] leading-tight text-inverse-muted md:hidden">{DEMO_NOTICE}</div>
+            <div className="text-[10px] leading-tight text-inverse-muted md:hidden">{DEMO_NOTICE}</div>
           )}
         </div>
         <button onClick={logout} aria-label="تسجيل الخروج"
