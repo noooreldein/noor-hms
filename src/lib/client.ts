@@ -1,8 +1,13 @@
+import { PUBLIC_DEMO, demoResponse } from './demo';
+
 /** Browser-side API client with uniform error handling. */
 export async function api<T = any>(
   path: string,
   options?: { method?: string; body?: unknown },
 ): Promise<T> {
+  // the demo has no server: every screen is answered from the bundle the build carries
+  if (PUBLIC_DEMO) return demoResponse<T>(path, options);
+
   const res = await fetch(path, {
     method: options?.method ?? 'GET',
     headers: options?.body ? { 'Content-Type': 'application/json' } : undefined,

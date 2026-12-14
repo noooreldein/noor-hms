@@ -2,6 +2,7 @@ import './fonts.css';
 import type { Metadata } from 'next';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/Toast';
+import { DemoChip } from '@/components/ui/DemoChip';
 
 export const metadata: Metadata = {
   title: 'مدار HMS — نظام إدارة العيادات',
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl">
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <DemoChip />
       </body>
     </html>
   );

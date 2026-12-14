@@ -77,6 +77,11 @@ export async function GET(req: NextRequest) {
     if (after.status === 'COMPLETED' && before.status !== 'COMPLETED') seenAt.set(t.entityId, t.createdAt);
   }
   const now = new Date();
+  // Waiting is about the list in front of the desk today. A visit still marked «محجوز» from ten days
+  // ago is a data problem to clean up, not a patient who has been sitting there for 14,000 minutes,
+  // and a screen that says so is a screen the desk stops reading.
+  const startOfToday = startOfDay(now);
+  const endOfToday = endOfDay(now);
 
   const envelope = pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt,
@@ -98,7 +103,9 @@ export async function GET(req: NextRequest) {
     outstandingMinor: a.invoice ? outstandingOf(a.invoice) : null,
     // how long this patient has been in the building and how late the visit is, both read from
     // timestamps that already exist (booked time, check-in, the completion transition)
-    waiting: waitingOf({ scheduledFor: a.date, checkedInAt: a.checkedInAt, seenAt: seenAt.get(a.id) ?? null, now }),
+    waiting: a.date >= startOfToday && a.date <= endOfToday
+      ? waitingOf({ scheduledFor: a.date, checkedInAt: a.checkedInAt, seenAt: seenAt.get(a.id) ?? null, now })
+      : null,
   })), total, page);
   return ok({ ...envelope, summary });
 }

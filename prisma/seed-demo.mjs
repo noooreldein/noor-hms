@@ -1,6 +1,7 @@
 // Demo seed: an Egyptian clinic with a real day in it, for captures.
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { DOCTORS, PATIENTS, STAFF } from './demo-names.mjs';
 import { randomBytes } from 'node:crypto';
 
 // A demo seed empties the tables it touches, so it refuses to run against a
@@ -66,33 +67,33 @@ async function main() {
 
   const passwordHash = await bcrypt.hash('clinic-demo-2026', 10);
   const owner = await prisma.user.create({
-    data: { email: 'hoda@nileclinic.eg', name: 'د. هدى الشافعي', role: 'OWNER', clinicId: clinic.id, passwordHash },
+    data: { email: 'hoda@nileclinic.eg', name: STAFF[0], role: 'OWNER', clinicId: clinic.id, passwordHash },
   });
   const desk = await prisma.user.create({
-    data: { email: 'desk@nileclinic.eg', name: 'سلمى محمود', role: 'ASSISTANT', clinicId: clinic.id, passwordHash },
+    data: { email: 'desk@nileclinic.eg', name: STAFF[1], role: 'ASSISTANT', clinicId: clinic.id, passwordHash },
   });
 
   const doctorA = await prisma.doctor.create({
-    data: { clinicId: clinic.id, name: 'د. هدى الشافعي', specialty: 'باطنة', phone: '01001234567', feeMinor: EGP(150), slotMinutes: 20, shareBp: 3000, visitFeeMinor: EGP(20) },
+    data: { clinicId: clinic.id, name: DOCTORS[0], specialty: 'باطنة', phone: '01001234567', feeMinor: EGP(150), slotMinutes: 20, shareBp: 3000, visitFeeMinor: EGP(20) },
   });
   const doctorB = await prisma.doctor.create({
-    data: { clinicId: clinic.id, name: 'د. كريم عبد الله', specialty: 'أطفال', phone: '01122334455', feeMinor: EGP(120), slotMinutes: 20, shareBp: 3000, visitFeeMinor: EGP(20) },
+    data: { clinicId: clinic.id, name: DOCTORS[1], specialty: 'أطفال', phone: '01122334455', feeMinor: EGP(120), slotMinutes: 20, shareBp: 3000, visitFeeMinor: EGP(20) },
   });
   await prisma.doctor.create({
-    data: { clinicId: clinic.id, name: 'د. منى سليم', specialty: 'جلدية', phone: '01233445566', feeMinor: EGP(180), slotMinutes: 30 },
+    data: { clinicId: clinic.id, name: DOCTORS[2], specialty: 'جلدية', phone: '01233445566', feeMinor: EGP(180), slotMinutes: 30 },
   });
   // A roster, not a demo row: a directory of three people cannot fill a table,
   // and a clinic owner reading it wants to see that the clinic has doctors on
   // different contracts, not that the software can hold three records.
   const roster = [
-    ['د. أحمد فتحي', 'عيون', '01005551234', 200, 15],
-    ['د. سارة الجندي', 'نساء وتوليد', '01115552345', 250, 30],
-    ['د. محمود عبد الرحمن', 'عظام', '01225553456', 220, 20],
-    ['د. نهى الشربيني', 'أنف وأذن', '01035554567', 175, 15],
-    ['د. خالد منصور', 'قلب', '01145555678', 300, 25],
-    ['د. ياسمين رشاد', 'أسنان', '01255556789', 160, 30],
-    ['د. طارق عبد العزيز', 'جهاز هضمي', '01065557890', 240, 20],
-    ['د. هالة كامل', 'تغذية علاجية', '01175558901', 140, 30],
+    [DOCTORS[3], 'عيون', '01005551234', 200, 15],
+    [DOCTORS[4], 'نساء وتوليد', '01115552345', 250, 30],
+    [DOCTORS[5], 'عظام', '01225553456', 220, 20],
+    [DOCTORS[6], 'أنف وأذن', '01035554567', 175, 15],
+    [DOCTORS[7], 'قلب', '01145555678', 300, 25],
+    [DOCTORS[8], 'أسنان', '01255556789', 160, 30],
+    [DOCTORS[9], 'جهاز هضمي', '01065557890', 240, 20],
+    [DOCTORS[10], 'تغذية علاجية', '01175558901', 140, 30],
   ];
   // each doctor is on a contract, because a roster where every row reads
   // «افتراضي» tells a manager nothing about the clinic's actual deals
@@ -117,16 +118,18 @@ async function main() {
     prisma.service.create({ data: { clinicId: clinic.id, doctorId: doctorA.id, name: 'رسم قلب', minutes: 30, priceMinor: EGP(250) } }),
   ]);
 
+  // names come from demo-names.mjs so the fixture generator can prove that a database holds
+  // nobody the demo did not invent; the rest of each row stays here, where it is used
   const patientSpecs = [
-    ['أحمد سمير عبد الحميد', '01001234567', 'M', '1984-03-12', '29803120101234'],
-    ['منى عبد الرحمن', '01112345678', 'F', '1991-07-04', '29107040102345'],
-    ['محمود السيد حسن', '01223456789', 'M', '1976-11-22', '27611220103456'],
-    ['فاطمة الزهراء محمد', '01534567890', 'F', '1998-01-30', '29801300104567'],
-    ['يوسف إبراهيم', '01045678901', 'M', '2016-05-18', '31605180105678'],
-    ['سارة مصطفى كامل', '01156789012', 'F', '1989-09-09', '28909090106789'],
-    ['عمر خالد عبد العال', '01267890123', 'M', '1969-02-14', '26902140107890'],
-    ['نور الهدى سعد', '01578901234', 'F', '2001-12-02', '30112020108901'],
-    ['حسين عادل', '01089012345', 'M', '1958-08-25', '25808250109012'],
+    [PATIENTS[0], '01001234567', 'M', '1984-03-12', '29803120101234'],
+    [PATIENTS[1], '01112345678', 'F', '1991-07-04', '29107040102345'],
+    [PATIENTS[2], '01223456789', 'M', '1976-11-22', '27611220103456'],
+    [PATIENTS[3], '01534567890', 'F', '1998-01-30', '29801300104567'],
+    [PATIENTS[4], '01045678901', 'M', '2016-05-18', '31605180105678'],
+    [PATIENTS[5], '01156789012', 'F', '1989-09-09', '28909090106789'],
+    [PATIENTS[6], '01267890123', 'M', '1969-02-14', '26902140107890'],
+    [PATIENTS[7], '01578901234', 'F', '2001-12-02', '30112020108901'],
+    [PATIENTS[8], '01089012345', 'M', '1958-08-25', '25808250109012'],
   ];
   // The clinical note each demo patient carries, in the same order as patientSpecs.
   // A featured frame should show a complete record: two of the six rows in the file's
