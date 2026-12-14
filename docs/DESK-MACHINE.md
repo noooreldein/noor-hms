@@ -27,76 +27,48 @@ it a fixed address on the clinic's network.
 
 ## Install, once
 
+The repo already carries the stack: `deploy/docker-compose.yml` (Postgres, the
+app, and the license gate that is the only published port), `deploy/gate/` for the
+gate itself, and `deploy/provision.sh` which does the whole install from a license
+code.
+
 ```bash
-# on a fresh Ubuntu/Debian machine
-sudo apt update && sudo apt install -y docker.io docker-compose-plugin git
+sudo apt update && sudo apt install -y docker.io docker-compose-plugin git openssl
 sudo usermod -aG docker "$USER"   # then log out and back in
 git clone https://github.com/noooreldein/noor-hms.git /opt/noor-hms
 cd /opt/noor-hms
-cp .env.example .env
+./deploy/provision.sh MH-XXXX-XXXX-XXXX    # the code sent to the clinic
 ```
 
-Fill `.env`:
+`provision.sh` copies `deploy/.env.example` to `deploy/.env`, generates
+`DB_PASSWORD` and `AUTH_SECRET` with `openssl`, writes the license code, and
+brings the stack up. The variables it fills:
+
+| Name | What it is |
+| --- | --- |
+| `DB_PASSWORD` | password of the bundled Postgres; generated, never typed |
+| `AUTH_SECRET` | session secret, 32+ characters; changing it signs everyone out |
+| `LICENSE_CODE` | the activation code (`MS-/MH-/MP-XXXX-XXXX-XXXX`) |
+| `HTTP_PORT` | the port the gate publishes (default 80) |
+| `LICENSE_API` | the central license service; leave as is |
+| `SUPPORT_WHATSAPP` | the number shown on the activation screen |
+
+Apply the schema once, then open the site:
 
 ```bash
-DATABASE_URL="postgresql://noor:CHANGE_ME@db:5432/noor?schema=public"
-AUTH_SECRET="<openssl rand -base64 48>"
-# optional: EMAIL_WEBHOOK_URL / EMAIL_WEBHOOK_TOKEN for verification mails
-# optional: CRON_SECRET, used by the reminder job below
+docker compose -f deploy/docker-compose.yml exec web npx prisma migrate deploy
 ```
 
-`docker-compose.yml` at the repo root brings up the three pieces:
+Register the owner account (registration closes after the first one), fill in the
+clinic's details, and add the team.
 
-```yaml
-services:
-  db:
-    image: postgres:16
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: noor
-      POSTGRES_PASSWORD: CHANGE_ME
-      POSTGRES_DB: noor
-    volumes: ['pgdata:/var/lib/postgresql/data']
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U noor']
-      interval: 10s
-  app:
-    build: .
-    restart: unless-stopped
-    depends_on:
-      db: { condition: service_healthy }
-    env_file: .env
-    ports: ['3000:3000']
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    depends_on: [app]
-    ports: ['80:80', '443:443']
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-volumes:
-  pgdata:
-  caddy_data:
-```
+### HTTPS
 
-`Caddyfile`:
-
-```
-clinic.example.com {
-  reverse_proxy app:3000
-}
-```
-
-First start:
-
-```bash
-docker compose up -d --build
-docker compose exec app npx prisma migrate deploy
-```
-
-Then open the site, create the owner account (registration closes after the first
-account), fill in the clinic's details, and add the team.
+The gate publishes plain HTTP on `HTTP_PORT`. For a clinic on a local network that
+is enough. For a domain over the internet, put TLS in front of it — either a
+Caddy container reverse-proxying to `gate:8080`, or a Cloudflare Tunnel so the
+machine needs no open port at all. Do not expose Postgres or the app container:
+only the gate is published, and that is deliberate.
 
 ## WhatsApp
 
