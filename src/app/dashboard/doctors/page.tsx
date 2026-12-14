@@ -400,8 +400,12 @@ export default function DoctorsPage() {
                   {shareData.summary.breakdown.map((row: any) => (
                     <div key={row.category} className="flex items-center justify-between border-b border-line py-1 text-xs last:border-0">
                       <span className="font-semibold">{CATEGORY_LABEL[row.category] ?? row.category}</span>
-                      <span className="font-mono text-soft">
-                        {(row.shareBp / 100).toFixed(0)}% + {fmtEGP(row.visitFeeMinor)} × {row.visits}
+                      {/* the two components, computed, not the rule that produced them:
+                          «30% + 20.00 × 23» cannot be checked without a calculator, and a
+                          payout row that a reader has to trust is a payout row nobody audits */}
+                      <span className="font-mono text-soft"
+                        title={`${(row.shareBp / 100).toFixed(0)}% من ${fmtEGP(row.baseMinor)} + ${fmtEGP(row.visitFeeMinor)} × ${row.visits} زيارة`}>
+                        {fmtEGP(Math.round((row.baseMinor * row.shareBp) / 10_000))} + {fmtEGP(row.visitFeeMinor * row.visits)}
                       </span>
                       <span className="font-mono">{fmtEGP(row.baseMinor)}</span>
                       <span className="font-mono font-bold">{fmtEGP(row.shareMinor)}</span>
