@@ -13,6 +13,7 @@
  */
 import type { Prisma } from '@prisma/client';
 import { prisma } from './db';
+import { fmtDate } from './format';
 
 export interface ShareBreakdownRow {
   category: string;
@@ -39,7 +40,7 @@ export interface ShareSummary {
 }
 
 export class ShareError extends Error {
-  code: 'NOT_FOUND' | 'ALREADY_EXISTS' | 'BAD_PERIOD';
+  code: 'NOT_FOUND' | 'ALREADY_EXISTS' | 'BAD_PERIOD' | 'OVERLAPS';
   constructor(code: ShareError['code'], message: string) {
     super(message);
     this.code = code;
@@ -170,6 +171,28 @@ export async function createPayout(params: {
     select: { id: true },
   });
   if (existing) throw new ShareError('ALREADY_EXISTS', 'فيه مستخلص للطبيب عن الفترة دي بالفعل');
+
+  // A period that overlaps one already raised pays the same days twice: the same visits,
+  // the same collections, a second time. Refusing only an identical period was the
+  // narrowest case of that, and the shape is already in the demo data — 29/11–06/12 and
+  // 06/12–14/12 sitting next to a December window of 01/12–01/01.
+  //
+  // Half-open [start, end): two periods that touch (…–06/12 then 06/12–…) do not overlap,
+  // which is how a clinic splits a month into weeks. Dates come from DateTime columns, so
+  // this compares instants rather than strings; an unparseable period never reaches here,
+  // because createPayout refuses it above and the route refuses it before that.
+  const overlapping = await prisma.doctorPayout.findFirst({
+    where: { doctorId, periodStart: { lt: periodEnd }, periodEnd: { gt: periodStart } },
+    orderBy: { periodStart: 'asc' },
+    select: { id: true, periodStart: true, periodEnd: true },
+  });
+  if (overlapping) {
+    throw new ShareError(
+      'OVERLAPS',
+      `فيه مستخلص للطبيب من ${fmtDate(overlapping.periodStart)} إلى ${fmtDate(overlapping.periodEnd)} — `
+      + 'الفترة اللي بتحاول تعملها بتتقاطع معاه، يعني نفس الأيام هتتصرف مرتين.',
+    );
+  }
 
   const summary = await doctorShareSummary({ clinicId, doctorId, from: periodStart, to: periodEnd, adjustmentsMinor });
   return prisma.doctorPayout.create({
