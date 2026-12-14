@@ -15,6 +15,7 @@ import { VitalsPanel } from '@/components/VitalsPanel';
 import { isolateLtrRuns } from '@/lib/ltr-isolate';
 import { DateField } from '@/components/ui/DateField';
 import { Ident } from '@/components/ui/Ident';
+import { DateText } from '@/components/Unit';
 
 /** Numbers, dates and drug names stay whole inside Arabic text on screen too. */
 const iso = (value: unknown) => isolateLtrRuns(String(value ?? ''));
@@ -90,7 +91,7 @@ export default function PatientFilePage() {
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
           <div className="min-w-0 grow">
             <div className="truncate text-sm font-semibold">{a.name}</div>
-            <div className="text-[11px] text-slate-500">{fmtDate(a.createdAt)}{a.notes ? ` · ${a.notes}` : ''}</div>
+            <div className="text-[11px] text-slate-500"><DateText value={a.createdAt} />{a.notes ? ` · ${a.notes}` : ''}</div>
           </div>
           <a href={`/api/attachments/${a.id}`} target="_blank" className="text-xs font-bold text-brand-600">عرض</a>
           <button onClick={() => delAttachment(a.id)} className="text-xs text-red-400 hover:text-red-600">حذف</button>
@@ -127,7 +128,7 @@ export default function PatientFilePage() {
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">النوع</span><span>{p.gender || '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
             <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">العنوان</span><span>{p.address || '—'}</span></div>
-            <div className="flex justify-between py-2"><span className="text-slate-500">مسجل منذ</span><span>{fmtDate(p.createdAt)}</span></div>
+            <div className="flex justify-between py-2"><span className="text-slate-500">مسجل منذ</span><span><DateText value={p.createdAt} /></span></div>
           </div>
         </div>
 
@@ -141,7 +142,7 @@ export default function PatientFilePage() {
                 <div key={v.id} className="flex items-center justify-between border-b border-slate-100 py-2.5 last:border-0">
                   <div>
                     <div className="text-sm font-semibold">{doctorName(v.doctor.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor.specialty}</span></div>
-                    <div className="text-[11px] text-slate-500">{fmtDateTime(v.date)}{v.reason ? ` · ${v.reason}` : ''}</div>
+                    <div className="text-[11px] text-slate-500"><DateText value={v.date} time />{v.reason ? ` · ${v.reason}` : ''}</div>
                   </div>
                   <Badge tone={s.tone}>{s.label}</Badge>
                 </div>
@@ -171,7 +172,7 @@ export default function PatientFilePage() {
               <div key={v.id} className="border-b border-slate-100 py-3 last:border-0">
                 <div className="mb-1 flex items-center justify-between">
                   <div className="text-sm font-semibold">{doctorName(v.doctor?.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor?.specialty}</span></div>
-                  <div className="text-[11px] text-slate-500">{fmtDateTime(v.createdAt)}</div>
+                  <div className="text-[11px] text-slate-500"><DateText value={v.createdAt} time /></div>
                 </div>
                 <div className="grid gap-1 text-[13px]">
                   <div><span className="text-slate-500">الشكوى: </span>{iso(v.complaint)}</div>
@@ -187,7 +188,7 @@ export default function PatientFilePage() {
                     </div>
                   )}
                   {v.plan && <div><span className="text-slate-500">الخطة: </span>{iso(v.plan)}</div>}
-                  {v.followUpAt && <div className="text-[11px] text-brand-700">متابعة: {fmtDate(v.followUpAt)}</div>}
+                  {v.followUpAt && <div className="text-[11px] text-brand-700">متابعة: <DateText value={v.followUpAt} /></div>}
                 </div>
                 <div className="mt-1 flex items-center gap-3">
                   {v.prescription && <a href={`/api/prescriptions/${v.prescription.id}/pdf`} target="_blank" className="text-[11px] font-bold text-brand-600">طباعة الروشتة</a>}
@@ -215,7 +216,7 @@ export default function PatientFilePage() {
           <div className="card-body max-h-80 overflow-y-auto">
             {data.prescriptions.map((rx: any) => (
               <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
-                <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
+                <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-slate-500"><DateText value={rx.createdAt} /></span></div>
                 <div className="text-[11px] text-slate-500">{doctorName(rx.doctor.name)} · {(rx.medications as any[]).length} دواء
                   <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-brand-600">طباعة</a>
                 </div>

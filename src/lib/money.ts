@@ -26,9 +26,16 @@ export {
 
 import { formatMinor, parseAmount, type AmountResult } from './money-units';
 
-/** "1,234.50 ج.م" — Western digits, two decimals, always. */
+/**
+ * "1,234.50 ج.م" — Western digits, two decimals, always.
+ *
+ * The space before the currency is a no-break space: an amount and its currency
+ * are one unit, and a figure that breaks across two lines reads as two figures.
+ * Fixing it in the string means every call site inherits it, instead of each
+ * screen remembering to wrap the amount.
+ */
 export function fmtEGP(minor: number | null | undefined): string {
-  return formatMinor(Math.round(Number(minor) || 0)).replace(' EGP', ' ج.م');
+  return formatMinor(Math.round(Number(minor) || 0)).replace(' EGP', '\u00a0ج.م');
 }
 
 /**

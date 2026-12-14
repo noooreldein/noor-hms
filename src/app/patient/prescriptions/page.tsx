@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
+import { DateText } from '@/components/Unit';
 
 export default function MyPrescriptionsPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -21,7 +22,7 @@ export default function MyPrescriptionsPage() {
         {rows.map(p => (
           <div key={p.id} className="card p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500">{fmtDate(p.createdAt)}</span>
+              <span className="text-xs text-slate-500"><DateText value={p.createdAt} /></span>
               <span className="badge bg-emerald-50 text-emerald-700">{(p.medications as any[]).length} دواء</span>
             </div>
             <div className="mt-2 font-bold">{p.diagnosis}</div>
@@ -33,7 +34,7 @@ export default function MyPrescriptionsPage() {
       </div>
       {view && (
         <Modal title={view.diagnosis} onClose={() => setView(null)}>
-          <div className="text-xs text-slate-500">{fmtDate(view.createdAt)} · {doctorName(view.doctor)} · {view.clinic}</div>
+          <div className="text-xs text-slate-500"><DateText value={view.createdAt} /> · {doctorName(view.doctor)} · {view.clinic}</div>
           <table className="mt-3 w-full">
             <thead><tr><th className="th">الدواء</th><th className="th">الجرعة</th><th className="th">المدة</th></tr></thead>
             <tbody>

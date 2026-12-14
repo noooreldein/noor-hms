@@ -8,6 +8,7 @@ import { Table } from '@/components/ui/Table';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
 import { expiredMedicineMessage } from '@/lib/pharmacy-messages';
+import { DateText } from '@/components/Unit';
 
 interface MedLine { name: string; dose: string; duration: string; medicineId?: string | null }
 
@@ -82,7 +83,7 @@ export default function PrescriptionsPage() {
         <Table cols={['التاريخ', 'المريض', 'الطبيب', 'التشخيص', 'الأدوية', '']} rows={rows}
           headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={p => [
-            <td key="d" className="td hidden font-mono text-xs sm:table-cell">{fmtDate(p.createdAt)}</td>,
+            <td key="d" className="td hidden font-mono text-xs sm:table-cell"><DateText value={p.createdAt} /></td>,
             <td key="p" className="td font-semibold">{p.patient}</td>,
             <td key="dr" className="td hidden text-slate-500 sm:table-cell">{p.doctor}</td>,
             <td key="dg" className="td hidden sm:table-cell">{p.diagnosis}</td>,
@@ -97,7 +98,7 @@ export default function PrescriptionsPage() {
       {delFor && (
         <Modal title="حذف الروشتة" onClose={() => setDelFor(null)} width={400}>
           <p className="text-sm leading-6">
-            هتحذف روشتة <b>{delFor.patient}</b> — {fmtDate(delFor.createdAt)}، {(delFor.medications as MedLine[]).length} دواء
+            هتحذف روشتة <b>{delFor.patient}</b> — <DateText value={delFor.createdAt} />، {(delFor.medications as MedLine[]).length} دواء
             {delFor.diagnosis ? `، التشخيص: ${delFor.diagnosis}` : ''}.
           </p>
           <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -115,7 +116,7 @@ export default function PrescriptionsPage() {
 
       {view && (
         <Modal title={`روشتة — ${view.patient}`} onClose={() => setView(null)}>
-          <div className="text-xs text-slate-500">{fmtDate(view.createdAt)} · {doctorName(view.doctor)}</div>
+          <div className="text-xs text-slate-500"><DateText value={view.createdAt} /> · {doctorName(view.doctor)}</div>
           <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm"><b>التشخيص:</b> {view.diagnosis}</div>
           <table className="mt-3 w-full">
             <thead><tr><th className="th">الدواء</th><th className="th">الجرعة</th><th className="th">المدة</th></tr></thead>
@@ -156,7 +157,7 @@ export default function PrescriptionsPage() {
                     ? <span className="text-amber-700">المخزون خلص</span>
                     : <span className={hit.expiryState === 'expiring' ? 'text-amber-700' : 'text-emerald-700'}>
                         متاح {hit.stock}
-                        {hit.expiryDate ? ` · ينتهي ${fmtDate(hit.expiryDate)}` : ''}
+                        {hit.expiryDate ? <> · ينتهي <DateText value={hit.expiryDate} /></> : ''}
                       </span>;
             return (
               <div key={i} className="mb-2">

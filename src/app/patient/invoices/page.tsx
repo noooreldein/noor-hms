@@ -7,6 +7,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { fmtEGP } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
 import { Ident } from '@/components/ui/Ident';
+import { DateText } from '@/components/Unit';
 
 export default function MyInvoicesPage() {
   const [rows, setRows] = useState<any[]>([]);
@@ -33,10 +34,10 @@ export default function MyInvoicesPage() {
                 <Ident>{i.number}</Ident>
                 {/* the phone keeps the date under the number rather than a whole
                     column: three columns fit 390, four push the state off the edge */}
-                <div className="mt-0.5 font-sans text-[10px] text-slate-500 sm:hidden">{fmtDate(i.issuedAt)}</div>
+                <div className="mt-0.5 font-sans text-[10px] text-slate-500 sm:hidden"><DateText value={i.issuedAt} /></div>
               </td>,
               <td key="c" className="td hidden font-semibold sm:table-cell">{i.clinic}</td>,
-              <td key="d" className="td hidden whitespace-nowrap text-xs text-slate-500 sm:table-cell">{fmtDate(i.issuedAt)}</td>,
+              <td key="d" className="td hidden whitespace-nowrap text-xs text-slate-500 sm:table-cell"><DateText value={i.issuedAt} /></td>,
               <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
               <td key="s" className="td"><Badge tone={s.tone}>{s.label}</Badge></td>,
             ];

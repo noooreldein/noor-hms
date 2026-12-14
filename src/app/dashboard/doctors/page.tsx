@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { fmtEGP, readAmount } from '@/lib/money';
 import { DateField } from '@/components/ui/DateField';
 import { fmtDate } from '@/lib/dates';
+import { DateText } from '@/components/Unit';
 
 const empty = { name: '', specialty: '', phone: '', fee: 0, slotMinutes: 20 };
 
@@ -241,7 +242,7 @@ export default function DoctorsPage() {
               {timeOff.map((t: any) => (
                 <div key={t.id} className="border-b border-slate-100 py-1.5 text-xs last:border-0">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono">{fmtDate(t.date)}
+                  <span className="font-mono"><DateText value={t.date} />
                     <span className="ms-2 text-slate-500">
                       {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} — ${fromMin(t.endMinute)}`}
                     </span>
@@ -338,7 +339,7 @@ export default function DoctorsPage() {
               )}
               <div className="mt-2 flex items-center gap-2 text-xs">
                 <span className="text-slate-500">الفترة:</span>
-                <span className="font-mono">{fmtDate(shareData.summary.from)} → {fmtDate(shareData.summary.to)}</span>
+                <span className="font-mono"><DateText value={shareData.summary.from} /> → <DateText value={shareData.summary.to} /></span>
                 <Button size="sm" variant="outline" onClick={() => loadShareMonth()}>الشهر الحالي</Button>
               </div>
               <div className="mt-3 flex justify-end">
@@ -349,7 +350,7 @@ export default function DoctorsPage() {
                 {!(shareData.payouts ?? []).length && <div className="text-xs text-slate-400">مفيش مستخلصات لسه</div>}
                 {(shareData.payouts ?? []).map((p: any) => (
                   <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
-                    <span className="font-mono">{fmtDate(p.periodStart)} → {fmtDate(p.periodEnd)}</span>
+                    <span className="font-mono"><DateText value={p.periodStart} /> → <DateText value={p.periodEnd} /></span>
                     <span className="font-mono font-bold">{fmtEGP(p.totalMinor)}</span>
                     <span className={p.status === 'paid' ? 'text-slate-500' : 'text-amber-700'}>{p.status === 'paid' ? 'مصروف' : 'غير مصروف'}</span>
                     {p.status !== 'paid' && <Button size="sm" variant="outline" onClick={() => payOut(p.id)}>تم الصرف</Button>}

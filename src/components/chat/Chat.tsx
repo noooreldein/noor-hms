@@ -3,6 +3,7 @@ import { fmtDate, fmtTime } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { useToast } from '@/components/ui/Toast';
+import { DateText } from '@/components/Unit';
 
 /**
  * Live chat over HTTP polling (works on serverless — no websocket infra needed).
@@ -129,7 +130,7 @@ export function ThreadList({ threads, activeId, onPick, renderTitle }: {
             {t.unread > 0 && <span className="shrink-0 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{t.unread}</span>}
           </div>
           <div className="truncate text-xs text-slate-500">{t.preview || '—'}</div>
-          <div className="text-[10px] text-slate-400">{fmtDate(t.lastMessageAt)}</div>
+          <div className="text-[10px] text-slate-400"><DateText value={t.lastMessageAt} /></div>
         </button>
       ))}
     </div>

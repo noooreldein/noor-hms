@@ -14,6 +14,7 @@ import { fmtDrawerDiff, fmtEGP, invoiceTotals, readAmount } from '@/lib/money';
 import { fmtDate } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
 import { Ident } from '@/components/ui/Ident';
+import { DateText } from '@/components/Unit';
 
 const METHOD_LABEL: Record<string, string> = {
   CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
@@ -163,7 +164,7 @@ export default function BillingPage() {
               <td key="n" className="td hidden font-mono text-xs sm:table-cell"><Ident>{inv.number}</Ident></td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
               <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
-              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-slate-500 sm:table-cell">{fmtDate(inv.issuedAt)}</td>,
+              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-slate-500 sm:table-cell"><DateText value={inv.issuedAt} /></td>,
               <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
                 {/* money received on this invoice, from whoever sent it: the
@@ -462,7 +463,7 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
               {rows.map(p => (
                 <tr key={p.id} className={p.voidedAt ? 'opacity-50' : ''}>
                   <td className="td font-mono text-xs"><Ident>{p.receiptNumber}</Ident></td>
-                  <td className="td font-mono text-xs">{fmtDate(p.receivedAt)}</td>
+                  <td className="td font-mono text-xs"><DateText value={p.receivedAt} /></td>
                   <td className="td text-xs">{METHOD_LABEL[p.method] ?? p.method}</td>
                   <td className="td font-mono text-xs">{fmtEGP(p.amountMinor)}</td>
                   <td className="td font-mono text-xs">{p.changeMinor ? fmtEGP(p.changeMinor) : '—'}</td>
@@ -606,7 +607,7 @@ const closedToday = board?.myClosed ?? null;
     <div className="card mb-4">
       <div className="card-head">
         <h3 className="font-bold">درج الكاشير — النهاردة</h3>
-        {board?.day && <span className="text-xs text-slate-500">{fmtDate(`${board.day}T00:00:00Z`)}</span>}
+        {board?.day && <span className="text-xs text-slate-500"><DateText value={`${board.day}T00:00:00Z`} /></span>}
       </div>
       <div className="card-body">
         {!board ? <div className="text-sm text-slate-500">جاري التحميل...</div> : (board.awaiting ?? []).length > 0 ? (

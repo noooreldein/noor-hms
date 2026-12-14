@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { fmtEGP, fmtDrawerDiff } from '@/lib/money';
 import { fmtDate, doctorName } from '@/lib/format';
 import { Ident } from '@/components/ui/Ident';
+import { DateText } from '@/components/Unit';
 
 const METHOD_LABEL: Record<string, string> = {
   CASH: 'كاش', CARD: 'بطاقة', WALLET: 'محفظة إلكترونية', TRANSFER: 'تحويل بنكي', OTHER: 'أخرى',
@@ -92,7 +93,7 @@ export default function ReportsPage() {
                     <div key={h.id} className="mt-2 rounded-lg bg-white px-3 py-2">
                       <div className="mb-1 flex flex-wrap items-baseline gap-2 text-[11px] text-slate-500">
                         <span className="font-bold text-slate-700">نقطة الكاش: {h.point}</span>
-                        <span>{fmtDate(h.at)}</span>
+                        <span><DateText value={h.at} /></span>
                       </div>
                       {/* four stacks, each one readable as a sum: the drawer's
                           money, then the count against what was expected, then
@@ -161,7 +162,7 @@ export default function ReportsPage() {
         <div className="card-head">
           <h3 className="font-bold">تحصيل كل طبيب</h3>
           <span className="text-xs text-slate-500">
-            {byDoctor ? `من ${fmtDate(byDoctor.from)} إلى ${fmtDate(byDoctor.to)}` : ''}
+            {byDoctor ? <span>من <DateText value={byDoctor.from} /> إلى <DateText value={byDoctor.to} /></span> : ''}
           </span>
         </div>
         <div className="card-body p-0">

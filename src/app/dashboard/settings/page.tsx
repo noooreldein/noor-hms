@@ -9,6 +9,7 @@ import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { isEgyptianMobile } from '@/lib/phone';
 import { ARABIC_WEEK, WorkingHoursEditor, HourRange } from '@/components/WorkingHoursEditor';
 import { Ident } from '@/components/ui/Ident';
+import { DateText } from '@/components/Unit';
 
 const roleLabel: Record<string, string> = { OWNER: 'المالك', DOCTOR: 'طبيب', ASSISTANT: 'مساعد' };
 
@@ -317,7 +318,7 @@ export default function SettingsPage() {
                 <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-700">{m.patient ?? m.fromPhone}</span>
-                    <span dir="ltr" className="text-slate-400">{fmtDateTime(m.receivedAt)}</span>
+                    <span dir="ltr" className="text-slate-400"><DateText value={m.receivedAt} time /></span>
                   </div>
                   <div className="text-slate-600">{m.body}</div>
                 </div>

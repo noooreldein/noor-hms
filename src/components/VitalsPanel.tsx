@@ -4,6 +4,7 @@ import { api } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDateTime } from '@/lib/dates';
+import { DateText } from '@/components/Unit';
 
 interface VitalRow {
   id: string; type: string; value: number; value2?: number | null; unit: string;
@@ -120,7 +121,7 @@ export function VitalsPanel({ patientId }: { patientId: string }) {
         <div className="mt-3 max-h-64 overflow-y-auto">
           {rows.map(r => (
             <div key={r.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 last:border-0">
-              <span className="text-xs text-slate-500">{fmtDateTime(r.measuredAt)}</span>
+              <span className="text-xs text-slate-500"><DateText value={r.measuredAt} time /></span>
               <span className={`text-sm font-semibold ${r.inRange ? '' : 'text-red-600'}`} dir="ltr">
                 {r.value}{r.value2 != null ? `/${r.value2}` : ''} <span className="text-[10px] font-normal text-slate-400">{r.unit}</span>
               </span>

@@ -11,6 +11,7 @@ import { DateField } from '@/components/ui/DateField';
 import { useToast } from '@/components/ui/Toast';
 import { fmtEGP } from '@/lib/money';
 import { fmtDate, fmtDateTime, fmtInt } from '@/lib/format';
+import { DateText } from '@/components/Unit';
 
 const empty = { name: '', category: '', price: '', stock: 0, minStock: 5, expiryDate: '' };
 
@@ -181,7 +182,7 @@ export default function PharmacyPage() {
             empty="لا عمليات صرف بعد"
             headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '', '']}
             render={(d: any) => [
-              <td key="d" className="td hidden whitespace-nowrap text-xs sm:table-cell">{fmtDateTime(d.createdAt)}</td>,
+              <td key="d" className="td hidden whitespace-nowrap text-xs sm:table-cell"><DateText value={d.createdAt} time /></td>,
               <td key="p" className="td font-semibold">{d.patient}</td>,
               <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{d.doctor ?? '—'}</td>,
               <td key="dx" className="td hidden text-xs text-slate-500 sm:table-cell">{d.diagnosis ?? '—'}</td>,
@@ -332,14 +333,14 @@ function MovementsModal({ medicine, onClose }: { medicine: any; onClose: () => v
           <div className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600">
             <span>المخزون الحالي: <b>{fmtInt(data.medicine.stock)}</b></span>
             <span>حد الطلب: {fmtInt(data.medicine.minStock)}</span>
-            {data.medicine.expiryDate && <span>الصلاحية: {fmtDate(data.medicine.expiryDate)}</span>}
+            {data.medicine.expiryDate && <span>الصلاحية: <DateText value={data.medicine.expiryDate} /></span>}
             <span>عدد الحركات: {fmtInt(data.total)}</span>
           </div>
           <Table cols={['التاريخ', 'السبب', 'التغير', 'الرصيد بعد', 'ملاحظة']} rows={data.items}
             empty="لا حركات مسجلة"
             headClasses={['', 'hidden sm:table-cell', '', '', 'hidden sm:table-cell']}
             render={(m: any) => [
-              <td key="d" className="td whitespace-nowrap text-xs">{fmtDateTime(m.createdAt)}</td>,
+              <td key="d" className="td whitespace-nowrap text-xs"><DateText value={m.createdAt} time /></td>,
               <td key="r" className="td hidden text-xs sm:table-cell">{REASON_LABEL[m.reason] ?? m.reason}</td>,
               <td key="c" className={`td font-mono text-xs font-bold ${m.delta < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                 {m.delta > 0 ? `+${fmtInt(m.delta)}` : fmtInt(m.delta)}
@@ -434,7 +435,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
           <select className="inp" value={draft.prescriptionId} disabled={!draft.patientId}
             onChange={e => pickPrescription(e.target.value)}>
             <option value="">بدون روشتة</option>
-            {scripts.map(s => <option key={s.id} value={s.id}>{fmtDate(s.createdAt)} — {s.diagnosis}</option>)}
+            {scripts.map(s => <option key={s.id} value={s.id}><DateText value={s.createdAt} /> — {s.diagnosis}</option>)}
           </select></div>
       </div>
 

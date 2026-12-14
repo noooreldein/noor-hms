@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
+import { DateText } from '@/components/Unit';
 
 const KIND_LABEL: Record<string, string> = { LAB: 'تحليل', IMAGING: 'أشعة', REPORT: 'تقرير' };
 
@@ -25,7 +26,7 @@ export default function MyMedicalFile() {
             <div key={v.id} className="border-b border-slate-100 py-2.5 last:border-0">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">{doctorName(v.doctor)}</span>
-                <span className="text-[11px] text-slate-500">{fmtDateTime(v.date)}</span>
+                <span className="text-[11px] text-slate-500"><DateText value={v.date} time /></span>
               </div>
               <div className="text-[11px] text-slate-500">{v.clinic}{v.reason ? ` · ${v.reason}` : ''}</div>
             </div>
@@ -40,7 +41,7 @@ export default function MyMedicalFile() {
           {data.prescriptions.map((rx: any) => (
             <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
               <div className="flex justify-between"><span className="text-sm font-semibold">{rx.diagnosis}</span>
-                <span className="text-[11px] text-slate-500">{fmtDate(rx.createdAt)}</span></div>
+                <span className="text-[11px] text-slate-500"><DateText value={rx.createdAt} /></span></div>
               <div className="text-[11px] text-slate-500">{doctorName(rx.doctor)} · {rx.clinic}</div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {(rx.medications as any[]).map((m: any, i: number) => (
@@ -61,7 +62,7 @@ export default function MyMedicalFile() {
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
               <div className="min-w-0 grow">
                 <div className="truncate text-sm font-semibold">{a.name}</div>
-                <div className="text-[11px] text-slate-500">{KIND_LABEL[a.kind]} · <span className="whitespace-nowrap">{fmtDate(a.createdAt)}</span>{a.notes ? ` · ${a.notes}` : ''}</div>
+                <div className="text-[11px] text-slate-500">{KIND_LABEL[a.kind]} · <span className="whitespace-nowrap"><DateText value={a.createdAt} /></span>{a.notes ? ` · ${a.notes}` : ''}</div>
               </div>
               <a href={`/api/attachments/${a.id}`} target="_blank" className="shrink-0 text-xs font-bold text-emerald-600">عرض</a>
             </div>

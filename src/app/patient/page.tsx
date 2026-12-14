@@ -6,6 +6,7 @@ import { api, listOf } from '@/lib/client';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { fmtDateTime } from '@/lib/dates';
+import { DateText } from '@/components/Unit';
 
 export default function PatientHome() {
   const [appts, setAppts] = useState<any[]>([]);
@@ -79,7 +80,7 @@ export default function PatientHome() {
               the queue is empty because they have not arrived yet, so the nudge
               points at the visit they have */}
           {upcoming.length
-            ? <>مفيش دور حالي — <Link href="/patient/appointments" className="font-bold text-emerald-600">زيارتك الجاية</Link> {fmtDateTime(upcoming[0].date)}، وسجّل حضورك في الاستقبال لما توصل.</>
+            ? <>مفيش دور حالي — <Link href="/patient/appointments" className="font-bold text-emerald-600">زيارتك الجاية</Link> <DateText value={upcoming[0].date} time />، وسجّل حضورك في الاستقبال لما توصل.</>
             : <>مفيش دور حالي — <Link href="/patient/doctors" className="font-bold text-emerald-600">احجز دكتور</Link> وشوف رقمك في الطابور لايف.</>}
         </div>
       )}
@@ -101,7 +102,7 @@ export default function PatientHome() {
                     <span className="font-semibold">{doctorName(a.doctor)}</span>
                     <Badge tone={s.tone}>{s.label}</Badge>
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-500">{a.clinic} · <span className="font-mono">{fmtDateTime(a.date)}</span></div>
+                  <div className="mt-0.5 text-xs text-slate-500">{a.clinic} · <span className="font-mono"><DateText value={a.date} time /></span></div>
                 </div>
               );
             }) : <div className="py-6 text-center text-sm text-slate-500">

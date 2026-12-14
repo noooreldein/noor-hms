@@ -3,9 +3,12 @@ import { fmtEGP, invoiceNumber, readAmount } from '../money';
 
 describe('money', () => {
   it('formats piastres as pounds with two decimals and Western digits', () => {
-    expect(fmtEGP(150000)).toBe('1,500.00 ج.م');
-    expect(fmtEGP(5)).toBe('0.05 ج.م');
-    expect(fmtEGP(123456789)).toBe('1,234,567.89 ج.م');
+    // the space before the currency is a no-break space: an amount and its
+    // currency are one unit and must not break across two lines
+    expect(fmtEGP(150000)).toBe('1,500.00\u00a0ج.م');
+    expect(fmtEGP(5)).toBe('0.05\u00a0ج.م');
+    expect(fmtEGP(123456789)).toBe('1,234,567.89\u00a0ج.م');
+    expect(fmtEGP(150000)).not.toContain(' ');
     // never Arabic-Indic digits, even though the UI is Arabic
     expect(fmtEGP(150000)).not.toMatch(/[٠-٩]/);
   });
