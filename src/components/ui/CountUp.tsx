@@ -23,10 +23,13 @@ export type CountFormat = 'int' | 'money';
 
 export const formatCount = (n: number, format: CountFormat) => (format === 'money' ? fmtEGP(n) : fmtInt(n));
 
-export function CountUp({ value, format = 'int', className = '' }: {
+export function CountUp({ value, format = 'int', className = '', stackUnit = false }: {
   value: number;
   format?: CountFormat;
   className?: string;
+  /** the unit on its own line, for a card too narrow to hold an eight-figure amount and its
+   *  currency side by side without clipping the text inside its own box */
+  stackUnit?: boolean;
 }) {
   // The first paint is already the start of the count, never the final figure: a card that
   // shows 9, drops to 0 and climbs again reads as a glitch, and the client render is where
@@ -65,10 +68,19 @@ export function CountUp({ value, format = 'int', className = '' }: {
   // at 32px does not fit a 212px card — it ran 18px past the card's edge into the one beside it.
   if (format === 'money') {
     const [amount, unit] = fmtEGP(shown).split('\u00a0');
+    const unitClass = 'text-[0.62em] font-bold text-soft';
+    if (stackUnit) {
+      return (
+        <span className={`${className} flex flex-col items-start leading-tight`}>
+          <span style={{ unicodeBidi: 'isolate' }}>{amount}</span>
+          <span className={unitClass} style={{ unicodeBidi: 'isolate' }}>{unit}</span>
+        </span>
+      );
+    }
     return (
       <span className={className}>
         <span style={{ unicodeBidi: 'isolate' }}>{amount}</span>{' '}
-        <span className="text-[0.62em] font-bold text-soft" style={{ unicodeBidi: 'isolate' }}>{unit}</span>
+        <span className={unitClass} style={{ unicodeBidi: 'isolate' }}>{unit}</span>
       </span>
     );
   }

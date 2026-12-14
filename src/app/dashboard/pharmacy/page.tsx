@@ -109,14 +109,14 @@ export default function PharmacyPage() {
   return (
     <>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 min-[1360px]:grid-cols-5">
-        <StatCard label="أدوية مسجلة" value={total ?? rows.length} />
-        <StatCard label="قيمة المخزون" value={shelf.inventoryValueMinor} format="money" />
-        <StatCard label="تحت حد الطلب" value={shelf.lowCount} tone={shelf.lowCount ? 'text-warn-ink' : 'text-ink'} />
+        <StatCard compact label="أدوية مسجلة" value={total ?? rows.length} />
+        <StatCard compact label="قيمة المخزون" value={shelf.inventoryValueMinor} format="money" />
+        <StatCard compact label="تحت حد الطلب" value={shelf.lowCount} tone={shelf.lowCount ? 'text-warn-ink' : 'text-ink'} />
         {/* the two expiry figures are separate because they ask for different things: one is
             «do not dispense this», the other «order more of this», and they share neither a
             number nor a colour */}
-        <StatCard label="منتهي الصلاحية" value={shelf.expiredCount ?? 0} tone={shelf.expiredCount ? 'text-bad-ink' : 'text-ink'} />
-        <StatCard label="قرب الانتهاء" value={shelf.expiringCount} tone={shelf.expiringCount ? 'text-warn-ink' : 'text-ink'} />
+        <StatCard compact label="منتهي الصلاحية" value={shelf.expiredCount ?? 0} tone={shelf.expiredCount ? 'text-bad-ink' : 'text-ink'} />
+        <StatCard compact label="قرب الانتهاء" value={shelf.expiringCount} tone={shelf.expiringCount ? 'text-warn-ink' : 'text-ink'} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
