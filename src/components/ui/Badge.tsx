@@ -1,12 +1,20 @@
 import React from 'react';
 
+/**
+ * Badge tones are the Madar state triples: base / fill / ink. The accent is
+ * deliberately absent — a status is never the product's accent colour, or a
+ * settled invoice starts to look like a button.
+ *
+ * `blue` used to mean "booked". Booking is not work to do, so it is neutral now;
+ * the label («محجوز») is what tells it apart from «تم», not a hue.
+ */
 const tones: Record<string, string> = {
-  primary: 'bg-brand-50 text-brand-700',
-  green: 'bg-emerald-50 text-emerald-700',
-  red: 'bg-red-50 text-red-600',
-  amber: 'bg-amber-50 text-amber-600',
-  blue: 'bg-sky-50 text-sky-700',
-  gray: 'bg-slate-100 text-slate-600',
+  primary: 'bg-primary-soft text-primary-text',
+  green: 'bg-ok-fill text-ok-ink',
+  red: 'bg-bad-fill text-bad-ink',
+  amber: 'bg-warn-fill text-warn-ink',
+  blue: 'bg-canvas text-ink border border-line',
+  gray: 'bg-canvas text-soft border border-line',
 };
 
 export function Badge({ tone = 'gray', children }: { tone?: keyof typeof tones; children: React.ReactNode }) {

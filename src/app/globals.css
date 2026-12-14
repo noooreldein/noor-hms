@@ -5,49 +5,100 @@
 :root {
   color-scheme: light;
 
-  /* The accent, in one place. Every accent-coloured thing in the app reads these
-     five numbers through Tailwind's `brand` scale, so changing the product's
-     accent is changing this block and nothing else. Values are RGB triplets
-     because Tailwind needs the channels to build alpha variants
-     (`bg-brand-600/20`); today's values are the indigo the app shipped with. */
-  --accent-50: 238 242 255;
-  --accent-100: 224 231 255;
-  --accent-500: 99 102 241;
-  --accent-600: 79 70 229;
-  --accent-700: 67 56 202;
-  --accent-900: 49 46 129;
+  /* ── The Madar token block ────────────────────────────────────────────────
+     One palette shared by every product. Values are RGB triplets so Tailwind
+     can build alpha variants from them. Nothing in the app should carry a hex
+     of its own; if a surface needs a colour this block does not have, add a
+     token here and say so, rather than bending one of these. */
 
-  /* Chart series. Not the accent: a series needs colours that stay apart from
-     each other, so these are their own tokens rather than shades of one hue. */
-  --series-1: 79 70 229;
+  /* Surfaces and text */
+  --bg: 245 246 250;            /* #f5f6fa page canvas */
+  --card: 255 255 255;          /* #ffffff raised surface */
+  --ink: 17 24 39;              /* #111827 primary text and every figure */
+  --soft: 107 114 128;          /* #6b7280 secondary text, captions, units */
+  --line: 229 231 235;          /* #e5e7eb hairline border */
+  --line-strong: 17 24 39;      /* used at .14 alpha where a line is a boundary */
+
+  /* The accent: one per screen. Petrol. */
+  --primary: 13 90 107;         /* #0d5a6b */
+  --primary-ink: 255 255 255;   /* text and icons on the accent */
+  --primary-soft: 230 241 243;  /* #e6f1f3 tint fill: active row, selected chip */
+  --primary-text: 10 71 86;     /* #0a4756 accent as text on a light surface */
+
+  /* States are a triple: base / fill / ink-on-fill. Never one hue. */
+  --ok: 22 163 74;   --ok-fill: 232 247 238;   --ok-ink: 22 101 52;
+  --warn: 217 119 6; --warn-fill: 253 243 227; --warn-ink: 146 64 14;
+  --bad: 220 38 38;  --bad-fill: 253 234 234;  --bad-ink: 185 28 28;
+
+  /* Inverse surfaces (dark in both themes) */
+  --surface-inverse: 17 24 39;
+  --ink-inverse: 226 232 240;
+  --ink-inverse-muted: 148 163 184;
+  --ink-inverse-faint: 71 85 105;
+  --ring-inverse: 143 211 218;
+
+  /* Radii: four steps, one meaning each */
+  --r-1: 6px;    /* chips, badges, inputs, squares <= 32px */
+  --r-2: 10px;   /* buttons, rows, tiles, thumbnails */
+  --r-3: 14px;   /* cards, panels, sheets, dialogs */
+  --r-pill: 999px;
+
+  /* Border and shadow */
+  --bw: 1px;
+  --shadow-float: 0 8px 24px rgb(17 24 39 / 0.14), 0 2px 6px rgb(17 24 39 / 0.08);
+  --shadow-pin: 6px 0 8px -8px rgb(0 0 0 / 0.35);
+
+  /* Motion */
+  --dur-1: 150ms;  /* state change */
+  --dur-2: 200ms;  /* surface change */
+  --ease: cubic-bezier(.2, .6, .2, 1);
+
+  /* Type: seven steps, 13px floor, Arabic runs one pixel above Latin */
+  --t-xs: 13px; --t-sm: 14px; --t-md: 15px; --t-lg: 18px;
+  --t-xl: 22px; --t-2xl: 32px; --t-3xl: 44px;
+  --t-ar: 15px;
+  --lh-body: 1.6; --lh-prose: 1.7; --lh-dense: 1.35;
+
+  /* Chart series: colours that must stay apart from each other, not shades of
+     the accent (the accent may never be a series colour). */
+  --series-1: 13 90 107;
   --series-2: 16 185 129;
   --series-3: 245 158 11;
   --series-4: 239 68 68;
   --series-5: 59 130 246;
   --series-6: 139 92 246;
   --series-7: 236 72 153;
+
+  /* Kept for the one-off print/greyscale edges until they are re-pointed. */
+  --accent-50: 230 241 243;
+  --accent-100: 214 234 237;
+  --accent-500: 15 118 140;
+  --accent-600: 13 90 107;
+  --accent-700: 10 71 86;
+  --accent-900: 8 52 63;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-canvas text-ink antialiased;
 }
 
 @layer components {
-  .card { @apply bg-white border border-slate-200/80 rounded-2xl shadow-sm transition; }
-  .card:hover { @apply shadow-md; }
-  .card-head { @apply flex items-center justify-between flex-wrap gap-2 px-5 py-3.5 border-b border-slate-200/80; }
+  /* Component classes read the token block, so a palette change never needs a
+     screen-by-screen edit. */
+  .card { @apply bg-surface border border-line rounded-2xl transition-colors; }
+  .card-head { @apply flex items-center justify-between flex-wrap gap-2 px-5 py-3.5 border-b border-line; }
   .card-body { @apply p-5; }
-  .field-label { @apply block text-xs font-semibold text-slate-500 mb-1.5; }
-  .inp { @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100 placeholder:text-slate-400; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700; }
-  .btn-outline { @apply btn bg-white border border-slate-200 text-slate-700 hover:border-brand-600 hover:text-brand-600; }
-  .btn-danger { @apply btn bg-red-50 text-red-600 hover:bg-red-600 hover:text-white; }
+  .field-label { @apply block text-xs font-semibold text-soft mb-1.5; }
+  .inp { @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft placeholder:text-soft; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-primary text-primary-ink hover:bg-primary-text; }
+  .btn-outline { @apply btn bg-surface border border-line text-ink hover:border-primary hover:text-primary-text; }
+  .btn-danger { @apply btn bg-bad-fill text-bad-ink hover:bg-bad hover:text-primary-ink; }
   .btn-sm { @apply px-3.5 py-1.5 text-xs rounded-lg; }
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold; }
-  .th { @apply px-4 py-3 text-start text-[11.5px] font-semibold text-slate-500 whitespace-nowrap border-b border-slate-200 bg-slate-50/50; }
-  .td { @apply px-4 py-3 text-sm border-b border-slate-100 transition group-hover:bg-slate-50/70; }
-  .kpi { @apply bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm; }
+  .th { @apply px-4 py-3 text-start text-xs font-bold text-soft whitespace-nowrap border-b border-line bg-canvas; }
+  .td { @apply px-4 py-3 text-sm text-ink border-b border-line transition-colors group-hover:bg-canvas; }
+  .kpi { @apply bg-surface border border-line rounded-2xl p-5; }
 }
 
 body tr:hover { }
