@@ -59,6 +59,31 @@ export function splitStatements(sql: string): string[] {
   return out;
 }
 
+
+/**
+ * The migration takes an ACCESS EXCLUSIVE lock on every table in public, which is fine on a
+ * quiet database and is not fine while the other database test files are running against the
+ * same one: CI caught a deadlock between this DDL and a pharmacy test's row lock. So the DDL
+ * asks for a lock with a timeout and retries, instead of waiting forever behind a row lock that
+ * will be released in a moment.
+ */
+async function applyMigration(client: PrismaClient): Promise<void> {
+  const statements = splitStatements(readFileSync(MIGRATION, 'utf8'));
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      await client.$executeRawUnsafe("SET lock_timeout = '10s'");
+      for (const statement of statements) await client.$executeRawUnsafe(statement);
+      await client.$executeRawUnsafe("SET lock_timeout = '0'");
+      return;
+    } catch (e) {
+      const message = String((e as Error).message ?? e);
+      const retryable = /40P01|55P03|deadlock|lock timeout/i.test(message);
+      if (!retryable || attempt === 4) throw e;
+      await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+}
+
 const url = databaseUrl();
 const prisma = url ? new PrismaClient({ datasources: { db: { url } } }) : null;
 let ready = false;
@@ -114,9 +139,7 @@ beforeAll(async () => {
     if (PROVE) {
       await rollBackToPreMigration();
     } else {
-      for (const statement of splitStatements(readFileSync(MIGRATION, 'utf8'))) {
-        await prisma.$executeRawUnsafe(statement);
-      }
+      await applyMigration(prisma);
     }
     const clinic = await prisma.clinic.create({ data: { name: `rls-test-${Date.now()}` } });
     clinicId = clinic.id;
@@ -168,9 +191,7 @@ describe('deny-all RLS', () => {
 
   itDb('covers a table created after the migration, because the list comes from pg_tables', async () => {
     await prisma!.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS rls_probe_late (id int)');
-    for (const statement of splitStatements(readFileSync(MIGRATION, 'utf8'))) {
-      await prisma!.$executeRawUnsafe(statement);
-    }
+    await applyMigration(prisma!);
     const rows = await prisma!.$queryRaw<{ relrowsecurity: boolean }[]>`
       SELECT relrowsecurity FROM pg_class WHERE relname = 'rls_probe_late'`;
     expect(rows[0]?.relrowsecurity).toBe(true);
