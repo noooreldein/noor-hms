@@ -171,7 +171,9 @@ export default function BillingPage() {
         <h1 className="text-xl font-extrabold">الفواتير</h1>
         <div className="grow" />
         <SearchBox value={q} onChange={setQ} placeholder="بحث باسم المريض..." />
-        <select className="inp max-w-48" value={resolutionFilter ? `__${resolutionFilter}` : status}
+        <select
+          className={`inp max-w-48 ${resolutionFilter || status ? 'border-primary-600 bg-primary-50 font-semibold text-primary-700' : ''}`}
+          value={resolutionFilter ? `__${resolutionFilter}` : status}
           onChange={e => {
             const v = e.target.value;
             if (v.startsWith('__')) { setResolutionFilter(v.slice(2)); setStatus(''); }
@@ -579,6 +581,14 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
 
   return (
     <Modal title={`دفعات فاتورة ${invoice.number}`} onClose={onClose} width={640}>
+      {/* money can arrive before the decision is made — a payer or a patient may pay anyway —
+          so the button stays open and the flow says what taking it now will mean */}
+      {invoice.visitCancelledAt && !invoice.resolutionKind && (
+        <div className="mb-3 rounded-lg bg-warn-fill px-3 py-2 text-[11.5px] leading-6 text-warn-ink">
+          الزيارة اللي على الفاتورة دي اتلغت، والفاتورة مستنية قرار (إلغاء أو إشعار دائن).
+          لو حصّلت دلوقتي، المبلغ هيتسجل عليها وهتحتاج إشعار دائن بعد كده — مش هيتشال لوحده.
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2 rounded-lg bg-canvas px-4 py-3 text-sm">
         <div><div className="text-[11px] text-soft">الإجمالي</div>
           <div className="font-mono font-bold">{fmtEGP(invoice.totalMinor)}</div></div>
