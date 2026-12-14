@@ -48,6 +48,14 @@
   --shadow-float: 0 8px 24px rgb(17 24 39 / 0.14), 0 2px 6px rgb(17 24 39 / 0.08);
   --shadow-pin: 6px 0 8px -8px rgb(0 0 0 / 0.35);
 
+  /* Section reveal — the one motion definition in the product */
+  --dur-reveal: 240ms;
+  --dur-reveal-rise: 350ms;
+  --reveal-rise: 20px;
+  --reveal-ease: cubic-bezier(.16, 1, .3, 1);
+  --reveal-stagger: 40ms;
+  --reveal-window: 400ms;
+
   /* Motion */
   --dur-1: 150ms;  /* state change */
   --dur-2: 200ms;  /* surface change */
@@ -118,4 +126,25 @@ body tr:hover { }
   direction: ltr;
   unicode-bidi: isolate;
   font-variant-numeric: tabular-nums;
+}
+
+/* One reveal, used by every section. A section starts slightly low and transparent
+   and arrives when it enters the viewport; the stagger is capped by the component
+   so a long page never waits on the last card. */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-rise));
+  transition:
+    opacity var(--dur-reveal) var(--reveal-ease),
+    transform var(--dur-reveal-rise) var(--reveal-ease);
+  transition-delay: min(calc(var(--reveal-i, 0) * var(--reveal-stagger)), var(--reveal-window));
+  will-change: opacity, transform;
+}
+.reveal-in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transform: none;
+    transition: opacity var(--dur-reveal) var(--reveal-ease);
+  }
 }

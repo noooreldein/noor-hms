@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { api } from '@/lib/client';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
+import { Reveal } from '@/components/ui/Reveal';
 import { BarChart } from '@/components/charts/Charts';
 import { fmtEGP } from '@/lib/money';
 import { fmtInt } from '@/lib/format';
@@ -49,7 +50,7 @@ export default function OverviewPage() {
         <StatCard label="فواتير غير مدفوعة" value={k.unpaid} tone={k.unpaid ? 'text-bad-ink' : 'text-ink'} />
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+      <Reveal index={1}><div className="mt-5 grid gap-4 lg:grid-cols-3">
         <div className="card min-w-0 lg:col-span-2">
           <div className="card-head"><h3 className="font-bold">مواعيد اليوم</h3>
             <Link href="/dashboard/appointments" className="text-xs font-bold text-primary-600">كل المواعيد ←</Link></div>
@@ -131,7 +132,7 @@ export default function OverviewPage() {
             { label: 'مخزون منخفض', value: data.lowStock.length },
           ]} height={150} />
         </div>
-      </div>
+      </div></Reveal>
     </>
   );
 }
