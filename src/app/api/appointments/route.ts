@@ -13,6 +13,7 @@ import {
   SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
 } from '@/lib/appointment-conflict';
 import { outstandingOf, sumOutstanding } from '@/lib/invoice-status';
+import { waitingOf } from '@/lib/waiting';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
@@ -55,6 +56,28 @@ export async function GET(req: NextRequest) {
   });
   const summary = sumOutstanding(owing);
 
+  // When each of these visits was seen. There is no seen-at column: the desk marks the visit
+  // «تم», and that transition is the AuditLog row this request writes with the status change, so
+  // the moment already exists as a row and does not need to be stored a second time.
+  const transitions = appointments.length
+    ? await prisma.auditLog.findMany({
+        where: {
+          clinicId: cid, entity: 'Appointment', action: 'UPDATE',
+          entityId: { in: appointments.map(a => a.id) },
+        },
+        select: { entityId: true, before: true, after: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      })
+    : [];
+  const seenAt = new Map<string, Date>();
+  for (const t of transitions) {
+    if (seenAt.has(t.entityId)) continue;
+    const after = (t.after ?? {}) as Record<string, unknown>;
+    const before = (t.before ?? {}) as Record<string, unknown>;
+    if (after.status === 'COMPLETED' && before.status !== 'COMPLETED') seenAt.set(t.entityId, t.createdAt);
+  }
+  const now = new Date();
+
   const envelope = pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt,
     // pre-rendered in the clinic timezone so the UI never guesses
@@ -73,6 +96,9 @@ export async function GET(req: NextRequest) {
     // what this visit still owes. One function computes it for the day list, the invoice list
     // and the patient file, so the three cannot disagree about the same bill.
     outstandingMinor: a.invoice ? outstandingOf(a.invoice) : null,
+    // how long this patient has been in the building and how late the visit is, both read from
+    // timestamps that already exist (booked time, check-in, the completion transition)
+    waiting: waitingOf({ scheduledFor: a.date, checkedInAt: a.checkedInAt, seenAt: seenAt.get(a.id) ?? null, now }),
   })), total, page);
   return ok({ ...envelope, summary });
 }

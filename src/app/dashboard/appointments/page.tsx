@@ -1,6 +1,10 @@
 'use client';
 import { doctorName } from '@/lib/format';
 import { fmtEGP } from '@/lib/money';
+import { waitingLabel } from '@/lib/waiting';
+
+/** The waiting line for a row, or null when there is nothing worth saying yet. */
+const waitingLine = (waiting: any) => (waiting ? waitingLabel(waiting) : null);
 import { useCallback, useEffect, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
@@ -226,6 +230,16 @@ export default function AppointmentsPage() {
                     visit that has not happened yet */}
                 {a.checkedInAt && (
                   <div className="mt-1 text-[10px] text-soft">حضر ✓ <DateText value={a.checkedInAt} time /></div>
+                )}
+                {/* How long this person has been kept waiting, and how late the visit is against
+                    the slot it was booked for. It sits under the state because it is what the
+                    state means at this moment: «محجوز» plus 25 minutes late is the desk's
+                    decision, and it is the number that walks out of the door if nobody reads it.
+                    Lateness wins over time-in-room, because that is the decision. */}
+                {a.status === 'SCHEDULED' && waitingLine(a.waiting) && (
+                  <div className={`mt-0.5 text-[10px] font-semibold ${a.waiting?.lateMinutes >= 15 ? 'text-bad-ink' : 'text-warn-ink'}`}>
+                    {waitingLine(a.waiting)}
+                  </div>
                 )}
                 {/* the invoice is what the visit produced, so it sits under the state that
                     produced it — not in the actions column, where it read as a sixth column
