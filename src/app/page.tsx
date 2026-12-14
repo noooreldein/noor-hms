@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Ident } from '@/components/ui/Ident';
+import { Reveal } from '@/components/ui/Reveal';
 
 const FEATURES = [
   { icon: '📁', t: 'ملف طبي شامل', d: 'زيارات، روشتات، تحاليل وأشعة مرفقة، وملاحظات — كل حاجة عن المريض في مكان واحد.' },
@@ -37,6 +38,7 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero */}
+      <Reveal index={0} count={5}>
       <section className="relative overflow-hidden bg-gradient-to-b from-primary-50/80 via-line to-canvas">
         <div className="mx-auto max-w-6xl px-6 pb-20 pt-16 text-center">
           <div className="mx-auto mb-5 inline-block rounded-full border border-primary-200 bg-surface px-4 py-1.5 text-xs font-bold text-primary-700 shadow-sm">
@@ -61,7 +63,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Features */}
+            </Reveal>
+
+{/* Features */}
+      <Reveal index={1} count={5}>
       <section className="mx-auto max-w-6xl px-6 py-16">
         <h2 className="text-center text-2xl font-extrabold">نظام واحد يشيل العيادة كلها</h2>
         <p className="mt-2 text-center text-sm text-soft">كل ما تحتاجه العيادة — وكل ما يحتاجه مريضك</p>
@@ -76,7 +81,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* How it works */}
+            </Reveal>
+
+{/* How it works */}
+      <Reveal index={2} count={5}>
       <section className="bg-surface py-16">
         <div className="mx-auto max-w-6xl px-6">
           <h2 className="text-center text-2xl font-extrabold">رحلة المريض في 4 خطوات</h2>
@@ -97,7 +105,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Two audiences */}
+            </Reveal>
+
+{/* Two audiences */}
+      <Reveal index={3} count={5}>
       <section className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card border-2 border-primary-100 p-8">
@@ -120,7 +131,10 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
+            </Reveal>
+
+{/* Footer */}
+      <Reveal index={4} count={5}>
       <footer className="border-t border-line bg-surface py-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-2.5">
@@ -138,6 +152,7 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+      </Reveal>
     </main>
   );
 }

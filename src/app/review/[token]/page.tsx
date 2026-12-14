@@ -2,6 +2,7 @@
 import { FormEvent, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
+import { Reveal } from '@/components/ui/Reveal';
 
 /** Public one-time review page opened from the WhatsApp link. */
 export default function PublicReviewPage() {
@@ -26,6 +27,7 @@ export default function PublicReviewPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-ok via-inverse to-inverse p-4">
+      <Reveal className="w-full max-w-sm">
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 text-center shadow-2xl">
         {done ? (
           <>
@@ -58,6 +60,7 @@ export default function PublicReviewPage() {
         )}
         <p className="mt-6 text-[10px] text-soft">مدار HMS — نظام إدارة العيادات</p>
       </div>
+      </Reveal>
     </main>
   );
 }
