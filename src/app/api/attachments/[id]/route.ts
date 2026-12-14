@@ -5,6 +5,7 @@ import { requirePatient } from '@/lib/patient-auth';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { pickAuditFields, recordAudit, requestMeta, userActor } from '@/lib/audit';
 import { ASSISTANT_DELETE_MESSAGE, canDelete } from '@/lib/permissions';
+import { attachmentHeaders } from '@/lib/attachments/serve';
 
 /** Serve an attachment binary — to the clinic or the owning patient only. */
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -25,10 +26,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
   const buf = Buffer.from(att.data, 'base64');
   return new NextResponse(new Uint8Array(buf), {
-    headers: {
-      'Content-Type': att.mimeType,
-      'Content-Disposition': `inline; filename="${encodeURIComponent(att.name)}"`,
-    },
+    headers: attachmentHeaders(att.mimeType, att.name),
   });
 }
 

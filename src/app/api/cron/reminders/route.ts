@@ -9,14 +9,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runReminders } from '@/lib/whatsapp/reminders';
 import { resumeWhatsApp } from '@/lib/whatsapp/baileys-socket';
+import { cronAuthorised } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
 
 function authorised(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const header = req.headers.get('authorization') ?? '';
-  return header === `Bearer ${secret}`;
+  return cronAuthorised(req.headers.get('authorization'), process.env.CRON_SECRET);
 }
 
 async function run(req: NextRequest) {

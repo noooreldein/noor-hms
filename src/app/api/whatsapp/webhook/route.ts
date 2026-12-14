@@ -50,7 +50,14 @@ function bodyOf(message: MetaMessage): string {
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   const appSecret = process.env.WA_META_APP_SECRET;
-  if (appSecret && !validSignature(raw, req.headers.get('x-hub-signature-256'), appSecret)) {
+  // Without the secret there is no way to prove the body came from Meta, and an
+  // unproven body chooses the clinic by the phone_number_id inside it. An open
+  // door that writes into a patient's inbox is worse than a closed one, so this
+  // refuses rather than trusts — the same rule the cron route follows.
+  if (!appSecret) {
+    return NextResponse.json({ error: 'WA_META_APP_SECRET غير مضبوط — الوارد متوقف' }, { status: 503 });
+  }
+  if (!validSignature(raw, req.headers.get('x-hub-signature-256'), appSecret)) {
     return NextResponse.json({ error: 'bad signature' }, { status: 401 });
   }
 
