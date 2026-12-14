@@ -88,17 +88,17 @@ export default function PatientFilePage() {
     <div className="grid gap-2.5 sm:grid-cols-2">
       {items.map(a => (
         <div key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
           <div className="min-w-0 grow">
             <div className="truncate text-sm font-semibold">{a.name}</div>
             <div className="text-[11px] text-slate-500"><DateText value={a.createdAt} />{a.notes ? ` · ${a.notes}` : ''}</div>
           </div>
-          <a href={`/api/attachments/${a.id}`} target="_blank" className="text-xs font-bold text-brand-600">عرض</a>
+          <a href={`/api/attachments/${a.id}`} target="_blank" className="text-xs font-bold text-primary-600">عرض</a>
           <button onClick={() => delAttachment(a.id)} className="text-xs text-red-400 hover:text-red-600">حذف</button>
         </div>
       ))}
       {!items.length && <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">لا يوجد {KIND_LABEL[kind]} مرفق</div>}
-      <button onClick={() => setUpload({ kind })} className="rounded-xl border border-dashed border-brand-300 p-3 text-xs font-bold text-brand-600 hover:bg-brand-50">+ إضافة {KIND_LABEL[kind]}</button>
+      <button onClick={() => setUpload({ kind })} className="rounded-xl border border-dashed border-primary-300 p-3 text-xs font-bold text-primary-600 hover:bg-primary-50">+ إضافة {KIND_LABEL[kind]}</button>
     </div>
   );
 
@@ -134,7 +134,7 @@ export default function PatientFilePage() {
 
         {/* visits timeline */}
         <div className="card lg:col-span-2">
-          <div className="card-head"><h3 className="font-bold">تاريخ الزيارات</h3><span className="badge bg-brand-50 text-brand-700">{data.visits.length} زيارة</span></div>
+          <div className="card-head"><h3 className="font-bold">تاريخ الزيارات</h3><span className="badge bg-primary-50 text-primary-700">{data.visits.length} زيارة</span></div>
           <div className="card-body max-h-96 overflow-y-auto">
             {data.visits.map((v: any) => {
               const s = statusBadge(v.status);
@@ -165,7 +165,7 @@ export default function PatientFilePage() {
         <div className="card lg:col-span-3">
           <div className="card-head">
             <h3 className="font-bold">زيارات وملاحظات طبية</h3>
-            <span className="badge bg-brand-50 text-brand-700">{data.visitNotes?.length ?? 0} زيارة</span>
+            <span className="badge bg-primary-50 text-primary-700">{data.visitNotes?.length ?? 0} زيارة</span>
           </div>
           <div className="card-body max-h-[28rem] overflow-y-auto">
             {(data.visitNotes ?? []).map((v: any) => (
@@ -188,10 +188,10 @@ export default function PatientFilePage() {
                     </div>
                   )}
                   {v.plan && <div><span className="text-slate-500">الخطة: </span>{iso(v.plan)}</div>}
-                  {v.followUpAt && <div className="text-[11px] text-brand-700">متابعة: <DateText value={v.followUpAt} /></div>}
+                  {v.followUpAt && <div className="text-[11px] text-primary-700">متابعة: <DateText value={v.followUpAt} /></div>}
                 </div>
                 <div className="mt-1 flex items-center gap-3">
-                  {v.prescription && <a href={`/api/prescriptions/${v.prescription.id}/pdf`} target="_blank" className="text-[11px] font-bold text-brand-600">طباعة الروشتة</a>}
+                  {v.prescription && <a href={`/api/prescriptions/${v.prescription.id}/pdf`} target="_blank" className="text-[11px] font-bold text-primary-600">طباعة الروشتة</a>}
                   <button className="text-[11px] text-slate-500 hover:text-slate-700"
                     onClick={async () => {
                       try {
@@ -212,13 +212,13 @@ export default function PatientFilePage() {
 
         {/* prescriptions */}
         <div className="card lg:col-span-2">
-          <div className="card-head"><h3 className="font-bold">الروشتات</h3><span className="badge bg-brand-50 text-brand-700">{data.prescriptions.length}</span></div>
+          <div className="card-head"><h3 className="font-bold">الروشتات</h3><span className="badge bg-primary-50 text-primary-700">{data.prescriptions.length}</span></div>
           <div className="card-body max-h-80 overflow-y-auto">
             {data.prescriptions.map((rx: any) => (
               <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
                 <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-slate-500"><DateText value={rx.createdAt} /></span></div>
                 <div className="text-[11px] text-slate-500">{doctorName(rx.doctor.name)} · {(rx.medications as any[]).length} دواء
-                  <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-brand-600">طباعة</a>
+                  <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-primary-600">طباعة</a>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(rx.medications as any[]).slice(0, 4).map((m, i) => (
@@ -240,7 +240,7 @@ export default function PatientFilePage() {
               <div key={inv.id} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
                 <Ident className="font-mono text-xs">{inv.number}</Ident>
                 <span className="flex items-center gap-2">
-                  <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" className="text-[11px] font-bold text-brand-600">طباعة</a>
+                  <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" className="text-[11px] font-bold text-primary-600">طباعة</a>
                   <span className="font-bold">{fmtEGP(inv.total)}</span>
                 </span>
               </div>

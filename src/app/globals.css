@@ -69,9 +69,12 @@
   --series-6: 139 92 246;
   --series-7: 236 72 153;
 
-  /* Kept for the one-off print/greyscale edges until they are re-pointed. */
+  /* The accent at every weight a screen asks for. These are shades of --primary,
+     not a second colour: nothing else in the app may introduce a hue. */
   --accent-50: 230 241 243;
   --accent-100: 214 234 237;
+  --accent-200: 191 222 227;
+  --accent-300: 155 201 209;
   --accent-500: 15 118 140;
   --accent-600: 13 90 107;
   --accent-700: 10 71 86;

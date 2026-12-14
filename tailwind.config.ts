@@ -29,6 +29,16 @@ export default {
           ink: 'rgb(var(--primary-ink) / <alpha-value>)',
           soft: 'rgb(var(--primary-soft) / <alpha-value>)',
           text: 'rgb(var(--primary-text) / <alpha-value>)',
+          // shade names kept so a screen can pick a weight of the accent; every
+          // one resolves to the token block, none is a literal
+          50: 'rgb(var(--accent-50) / <alpha-value>)',
+          100: 'rgb(var(--accent-100) / <alpha-value>)',
+          200: 'rgb(var(--accent-200) / <alpha-value>)',
+          300: 'rgb(var(--accent-300) / <alpha-value>)',
+          500: 'rgb(var(--accent-500) / <alpha-value>)',
+          600: 'rgb(var(--accent-600) / <alpha-value>)',
+          700: 'rgb(var(--accent-700) / <alpha-value>)',
+          900: 'rgb(var(--accent-900) / <alpha-value>)',
         },
         ok: { DEFAULT: 'rgb(var(--ok) / <alpha-value>)', fill: 'rgb(var(--ok-fill) / <alpha-value>)', ink: 'rgb(var(--ok-ink) / <alpha-value>)' },
         warn: { DEFAULT: 'rgb(var(--warn) / <alpha-value>)', fill: 'rgb(var(--warn-fill) / <alpha-value>)', ink: 'rgb(var(--warn-ink) / <alpha-value>)' },

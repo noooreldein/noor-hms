@@ -21,10 +21,10 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-900 via-slate-900 to-slate-800 p-4">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-900 via-slate-900 to-slate-800 p-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-1 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">M</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-white">M</div>
           <div className="text-base font-bold">مدار HMS</div>
         </div>
         <p className="mb-6 text-sm text-slate-500">سجل الدخول لإدارة عيادتك</p>
@@ -40,7 +40,7 @@ export default function LoginPage() {
           <span className="mt-4 block rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500" dir="ltr">
             demo: hoda@nileclinic.eg / clinic-demo-2026
           </span>
-          ليس لديك حساب؟ <Link href="/register" className="font-bold text-brand-600">أنشئ عيادتك الآن</Link>
+          ليس لديك حساب؟ <Link href="/register" className="font-bold text-primary-600">أنشئ عيادتك الآن</Link>
         </p>
       </div>
     </main>

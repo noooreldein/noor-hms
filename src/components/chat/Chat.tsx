@@ -67,7 +67,7 @@ export function ChatWindow({ threadId, meSide, title, subtitle, onBack }: {
       <div className="card-head">
         <div className="flex items-center gap-3">
           {onBack && <button onClick={onBack} className="text-slate-400 hover:text-slate-600 lg:hidden">→</button>}
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 font-bold text-brand-700">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 font-bold text-primary-700">
             {title.charAt(0)}
           </div>
           <div>
@@ -82,7 +82,7 @@ export function ChatWindow({ threadId, meSide, title, subtitle, onBack }: {
           const mine = m.senderType === meSide;
           return (
             <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-ee-sm bg-brand-600 text-white' : 'rounded-es-sm bg-white border border-slate-200'}`}>
+              <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-ee-sm bg-primary-600 text-white' : 'rounded-es-sm bg-white border border-slate-200'}`}>
                 <div className="whitespace-pre-wrap break-words">{m.body}</div>
                 <div className={`mt-1 text-[10px] ${mine ? 'text-white/60' : 'text-slate-400'}`}>
                   {/* the time and its tick are one left-to-right unit: unisolated in an
@@ -124,7 +124,7 @@ export function ThreadList({ threads, activeId, onPick, renderTitle }: {
     <div className="card overflow-hidden">
       {threads.map(t => (
         <button key={t.id} onClick={() => onPick(t)}
-          className={`flex w-full flex-col gap-0.5 border-b border-slate-100 px-4 py-3 text-start transition last:border-0 hover:bg-brand-50/50 ${activeId === t.id ? 'bg-brand-50' : ''}`}>
+          className={`flex w-full flex-col gap-0.5 border-b border-slate-100 px-4 py-3 text-start transition last:border-0 hover:bg-primary-50/50 ${activeId === t.id ? 'bg-primary-50' : ''}`}>
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-sm font-bold">{renderTitle(t)}</span>
             {t.unread > 0 && <span className="shrink-0 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{t.unread}</span>}

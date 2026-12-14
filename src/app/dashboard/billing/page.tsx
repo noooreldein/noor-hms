@@ -350,7 +350,7 @@ export default function BillingPage() {
             </div>
           </div>
 
-          <div className="mt-3 space-y-1 rounded-lg bg-brand-50 px-4 py-3 text-sm">
+          <div className="mt-3 space-y-1 rounded-lg bg-primary-50 px-4 py-3 text-sm">
             <div className="flex justify-between"><span>الإجمالي قبل الخصم</span>
               <span className="font-mono">{fmtEGP(live.totals.subtotalMinor)}</span></div>
             {live.totals.discountMinor > 0 && (
@@ -361,7 +361,7 @@ export default function BillingPage() {
               <div className="flex justify-between"><span>الضريبة ({draft.taxPercent}%)</span>
                 <span className="font-mono">{fmtEGP(live.totals.taxMinor)}</span></div>
             )}
-            <div className="flex justify-between border-t border-brand-200 pt-1 text-base font-extrabold">
+            <div className="flex justify-between border-t border-primary-200 pt-1 text-base font-extrabold">
               <span>الإجمالي</span><span className="font-mono">{fmtEGP(live.totals.totalMinor)}</span></div>
           </div>
 
@@ -469,7 +469,7 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
                   <td className="td font-mono text-xs">{p.changeMinor ? fmtEGP(p.changeMinor) : '—'}</td>
                   <td className="td whitespace-nowrap">
                     <a href={`/api/payments/${p.id}/receipt`} target="_blank" rel="noreferrer"
-                      className="text-[11px] font-bold text-brand-600">إيصال</a>
+                      className="text-[11px] font-bold text-primary-600">إيصال</a>
                     {!p.voidedAt && (
                       <button className="ms-2 text-[11px] text-red-500" onClick={async () => {
                         try { await api(`/api/payments/${p.id}`, { method: 'DELETE', body: { reason: 'إلغاء من شاشة الدفعات' } }); load(); toast('تم إلغاء الدفعة'); }
@@ -517,7 +517,7 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
             <div className="text-xs text-slate-500">
               {last && <>آخر إيصال: <b className="font-mono">{last.receiptNumber}</b>{' '}
                 <a href={`/api/payments/${last.id}/receipt`} target="_blank" rel="noreferrer"
-                  className="font-bold text-brand-600">طباعة</a></>}
+                  className="font-bold text-primary-600">طباعة</a></>}
             </div>
             <Button onClick={submit} disabled={busy}>{busy ? 'جاري التسجيل...' : 'تسجيل الدفعة'}</Button>
           </div>

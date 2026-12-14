@@ -115,7 +115,7 @@ export default function PharmacyPage() {
       <div className="mb-3 flex flex-wrap gap-1.5">
         {filters.map(f => (
           <button key={f.key} onClick={() => setFilter(f.key)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold ${filter === f.key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold ${filter === f.key ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
             {f.label}
           </button>
         ))}

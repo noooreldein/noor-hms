@@ -23,7 +23,7 @@ export default function LandingPage() {
       <nav className="sticky top-0 z-10 border-b border-slate-200/70 bg-white/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">M</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-white">M</div>
             <div>
               <div className="text-base font-bold">{name}</div>
               <div className="text-[11px] text-slate-500">{clinic?.specialty || 'نظام إدارة عيادات متكامل'}</div>
@@ -37,9 +37,9 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50/80 via-white to-slate-50">
+      <section className="relative overflow-hidden bg-gradient-to-b from-primary-50/80 via-white to-slate-50">
         <div className="mx-auto max-w-6xl px-6 pb-20 pt-16 text-center">
-          <div className="mx-auto mb-5 inline-block rounded-full border border-brand-200 bg-white px-4 py-1.5 text-xs font-bold text-brand-700 shadow-sm">
+          <div className="mx-auto mb-5 inline-block rounded-full border border-primary-200 bg-white px-4 py-1.5 text-xs font-bold text-primary-700 shadow-sm">
             {clinic?.specialty || 'عيادة متكاملة'} {clinic?.address ? `· ${clinic.address}` : '· حجز أونلاين وطابور حي'}
           </div>
           <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight text-slate-900 md:text-5xl">
@@ -68,7 +68,7 @@ export default function LandingPage() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(f => (
             <div key={f.t} className="card p-6 transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-xl">{f.icon}</div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-xl">{f.icon}</div>
               <h3 className="mt-3.5 text-base font-bold">{f.t}</h3>
               <p className="mt-1.5 text-sm leading-6 text-slate-600">{f.d}</p>
             </div>
@@ -88,7 +88,7 @@ export default function LandingPage() {
               ['4', 'استلم ملفك', 'الروشتة والتحاليل في حسابك — وتقييمك بيساعد غيرك.'],
             ].map(([n, t, d]) => (
               <div key={n} className="relative text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-lg font-extrabold text-white shadow-md">{n}</div>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-lg font-extrabold text-white shadow-md">{n}</div>
                 <h3 className="mt-4 text-sm font-bold">{t}</h3>
                 <p className="mt-1.5 text-xs leading-5 text-slate-500">{d}</p>
               </div>
@@ -100,8 +100,8 @@ export default function LandingPage() {
       {/* Two audiences */}
       <section className="mx-auto max-w-6xl px-6 py-16">
         <div className="grid gap-5 md:grid-cols-2">
-          <div className="card border-2 border-brand-100 p-8">
-            <h3 className="text-lg font-bold text-brand-700">للعيادة والإدارة</h3>
+          <div className="card border-2 border-primary-100 p-8">
+            <h3 className="text-lg font-bold text-primary-700">للعيادة والإدارة</h3>
             <p className="mt-2 text-sm leading-7 text-slate-600">
               مرضى ومواعيد وروشتات وصيدلية وفواتير وتقارير، ملف طبي شامل لكل مريض، وتنبيهات واتساب أوتوماتيك — نسختك الخاصة، بياناتك ملكك وحدك.
             </p>
@@ -124,16 +124,16 @@ export default function LandingPage() {
       <footer className="border-t border-slate-200 bg-white py-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">M</div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-white">M</div>
             <div>
               <div className="text-sm font-bold">{name}</div>
               <div className="text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-5 text-xs text-slate-500">
-            <Link href="/patient/doctors" className="hover:text-brand-600">احجز موعد</Link>
-            <Link href="/patient/login" className="hover:text-brand-600">بوابة المريض</Link>
-            <Link href="/login" className="hover:text-brand-600">دخول الإدارة</Link>
+            <Link href="/patient/doctors" className="hover:text-primary-600">احجز موعد</Link>
+            <Link href="/patient/login" className="hover:text-primary-600">بوابة المريض</Link>
+            <Link href="/login" className="hover:text-primary-600">دخول الإدارة</Link>
             {clinic?.phone && <Ident className="font-mono">{clinic.phone}</Ident>}
           </div>
         </div>

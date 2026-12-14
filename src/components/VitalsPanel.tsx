@@ -36,7 +36,7 @@ function Sparkline({ values, abnormal }: { values: number[]; abnormal: boolean }
     .join(' ');
   return (
     <svg width="56" height="20" viewBox="0 0 56 20" className="shrink-0" aria-hidden>
-      <polyline points={points} fill="none" stroke={abnormal ? '#dc2626' : '#0f766e'} strokeWidth="1.6"
+      <polyline points={points} fill="none" stroke={abnormal ? 'rgb(var(--bad))' : 'rgb(var(--primary))'} strokeWidth="1.6"
         strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -79,7 +79,7 @@ export function VitalsPanel({ patientId }: { patientId: string }) {
     <div className="card">
       <div className="card-head">
         <h3 className="font-bold">العلامات الحيوية</h3>
-        <span className="badge bg-brand-50 text-brand-700">{rows.length} قياس</span>
+        <span className="badge bg-primary-50 text-primary-700">{rows.length} قياس</span>
       </div>
       <div className="card-body">
         {trends.length > 0 && (

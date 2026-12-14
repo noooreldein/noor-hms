@@ -52,7 +52,7 @@ export default function OverviewPage() {
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
         <div className="card min-w-0 lg:col-span-2">
           <div className="card-head"><h3 className="font-bold">مواعيد اليوم</h3>
-            <Link href="/dashboard/appointments" className="text-xs font-bold text-brand-600">كل المواعيد ←</Link></div>
+            <Link href="/dashboard/appointments" className="text-xs font-bold text-primary-600">كل المواعيد ←</Link></div>
           <div className="card-body p-0">
             {data.today.length ? (
               // the day's queue can be wider than a phone: scroll the table, not the page
@@ -113,7 +113,7 @@ export default function OverviewPage() {
                 <span className="font-semibold">{doctorName(q.doctor)}</span>
                 <div className="flex items-center gap-4 text-xs">
                   {q.next && <span className="text-slate-500">التالي: <b>{q.next}</b>{q.nextAt ? <> · <DateText value={q.nextAt} time /></> : ''}</span>}
-                  <span className="badge bg-brand-50 text-brand-700">{q.waiting} في الانتظار</span>
+                  <span className="badge bg-primary-50 text-primary-700">{q.waiting} في الانتظار</span>
                 </div>
               </div>
             ))}

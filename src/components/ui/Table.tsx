@@ -19,7 +19,7 @@ export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانا
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
         <thead><tr>{cols.map((c, i) => <th key={c} className={`th ${headClasses[i] ?? ''}`}>{c}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="hover:bg-brand-50/60">{render(r)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => <tr key={i} className="hover:bg-primary-50/60">{render(r)}</tr>)}</tbody>
       </table>
     </div>
   );

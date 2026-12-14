@@ -144,7 +144,7 @@ export default function ReportsPage() {
                           <td className="td whitespace-nowrap font-mono text-xs font-bold">{fmtEGP(r.amountMinor)}</td>
                           <td className="td">
                             <a href={`/api/payments/${r.id}/receipt`} target="_blank" rel="noreferrer"
-                              className="text-[11px] font-bold text-brand-600">إيصال</a>
+                              className="text-[11px] font-bold text-primary-600">إيصال</a>
                           </td>
                         </tr>
                       ))}
@@ -204,7 +204,7 @@ export default function ReportsPage() {
       </div>
       <div className="card mt-5">
         <div className="card-head"><h3 className="font-bold">قيمة مخزون الصيدلية</h3></div>
-        <div className="card-body"><span className="text-2xl font-extrabold text-brand-600">{fmtEGP(d.inventoryValueMinor)}</span></div>
+        <div className="card-body"><span className="text-2xl font-extrabold text-primary-600">{fmtEGP(d.inventoryValueMinor)}</span></div>
       </div>
     </>
   );

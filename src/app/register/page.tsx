@@ -21,10 +21,10 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-900 via-slate-900 to-slate-800 p-4">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-900 via-slate-900 to-slate-800 p-4">
       <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-1 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-xl font-extrabold text-white">M</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-white">M</div>
           <div>
             <div className="text-base font-bold">أنشئ حساب عيادتك</div>
             <div className="text-[11px] text-slate-500">نسخة كاملة لعيادتك — بياناتك على السيرفر بتاعك</div>
@@ -61,7 +61,7 @@ export default function RegisterPage() {
           </button>
         </form>
         <p className="mt-5 text-center text-xs text-slate-500">
-          لديك حساب؟ <Link href="/login" className="font-bold text-brand-600">سجل الدخول</Link>
+          لديك حساب؟ <Link href="/login" className="font-bold text-primary-600">سجل الدخول</Link>
         </p>
       </div>
     </main>

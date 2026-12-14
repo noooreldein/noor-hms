@@ -4,7 +4,7 @@ export function StatCard({ label, value, sub, icon, tone = 'text-slate-900' }: {
   return (
     <div className="kpi group flex items-start gap-3.5 transition hover:-translate-y-0.5 hover:shadow-md">
       {icon && (
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xl transition group-hover:scale-105">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-xl transition group-hover:scale-105">
           {icon}
         </div>
       )}

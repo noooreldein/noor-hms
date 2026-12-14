@@ -158,7 +158,7 @@ export default function DoctorsPage() {
         {rows.map(d => (
           <div key={d.id} className="card p-5">
             <div className="flex items-start justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-lg font-extrabold text-brand-700">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-lg font-extrabold text-primary-700">
                 {d.name.replace('د. ', '').charAt(0)}
               </div>
               <Badge tone="primary">{d.specialty}</Badge>
@@ -278,7 +278,7 @@ export default function DoctorsPage() {
               <div key={c.id} className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-sm last:border-0">
                 <span className="font-semibold">
                   {c.patient}
-                  {c.online && <span className="ms-2 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">أونلاين</span>}
+                  {c.online && <span className="ms-2 rounded bg-primary-50 px-1.5 py-0.5 text-[10px] font-bold text-primary-700">أونلاين</span>}
                 </span>
                 <span className="font-mono text-xs text-slate-500">{c.time}</span>
               </div>

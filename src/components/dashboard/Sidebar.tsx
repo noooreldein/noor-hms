@@ -49,7 +49,7 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
     // up with a tablet, and a 240px sidebar leaves 150px of screen for the queue.
     <aside className="sticky top-0 z-30 flex w-full shrink-0 flex-col bg-slate-900 text-slate-400 md:h-screen md:w-60">
       <div className="flex items-center gap-2.5 px-4 py-3 md:py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 font-extrabold text-white">M</div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-white">M</div>
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-white">{clinicName}</div>
           <div className="text-[10px]">مدار HMS</div>
@@ -62,7 +62,7 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
           const active = pathname === n.href;
           return (
             <Link key={n.href} href={n.href}
-              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'bg-brand-600 font-semibold text-white shadow-lg shadow-brand-600/25' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'}`}>
+              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'bg-primary-600 font-semibold text-white shadow-lg shadow-primary-600/25' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'}`}>
               <Ico d={ICONS[n.icon]} />
               <span>{n.label}</span>
               {n.href === '/dashboard/messages' && unread > 0 && (
@@ -74,7 +74,7 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
       </nav>
       <div className="mx-3 mb-4 hidden rounded-xl border border-white/10 bg-white/5 p-3 md:block">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500/30 text-sm font-bold text-white">م</div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-500/30 text-sm font-bold text-white">م</div>
           <div className="min-w-0 grow">
             <div className="truncate text-xs font-semibold text-white">{clinicName}</div>
             {/* This line used to read «حساب مفعّل ✓» — a claim nothing computed.

@@ -130,7 +130,7 @@ export function VisitNoteEditor({
             onClick={() => setForm(f => ({ ...f, diagnoses: f.diagnoses.length > 1 ? f.diagnoses.filter((_, x) => x !== i) : [emptyLine()] }))}>✕</button>
         </div>
       ))}
-      <button type="button" className="text-xs font-bold text-brand-600" onClick={() => setForm(f => ({ ...f, diagnoses: [...f.diagnoses, emptyLine()] }))}>
+      <button type="button" className="text-xs font-bold text-primary-600" onClick={() => setForm(f => ({ ...f, diagnoses: [...f.diagnoses, emptyLine()] }))}>
         + تشخيص آخر
       </button>
 

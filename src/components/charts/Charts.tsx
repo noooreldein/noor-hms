@@ -2,7 +2,7 @@
 import { fmtInt } from '@/lib/format';
 /** Professional, dependency-free charts — CSS bars + uniform-scale SVG. RTL-safe. */
 
-export function BarChart({ data, height = 220, color = 'bg-brand-600' }: {
+export function BarChart({ data, height = 220, color = 'bg-primary-600' }: {
   data: { label: string; value: number }[];
   height?: number;
   color?: string;
@@ -46,19 +46,19 @@ export function LineChart({ data, height = 220 }: { data: { label: string; value
       </defs>
       {gridYs.map(g => (
         <line key={g} x1={PL} x2={W - PL} y1={PT + innerH * g} y2={PT + innerH * g}
-          style={{ stroke: 'var(--chart-grid, #e2e8f0)' }} strokeWidth="1" strokeDasharray={g === 1 ? '0' : '4 4'} />
+          style={{ stroke: 'var(--chart-grid, rgb(var(--line)))' }} strokeWidth="1" strokeDasharray={g === 1 ? '0' : '4 4'} />
       ))}
       <polygon points={`${PL},${PT + innerH} ${pts} ${W - PL},${PT + innerH}`} fill="url(#lgArea)" />
       <polyline points={pts} fill="none" style={{ stroke: 'var(--accent-600)' }} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {data.map((d, i) => (
         <g key={i}>
-          <circle cx={x(i)} cy={y(d.value)} r="4" style={{ fill: 'var(--chart-point-fill, #fff)', stroke: 'var(--accent-600)' }} strokeWidth="2.5" />
+          <circle cx={x(i)} cy={y(d.value)} r="4" style={{ fill: 'var(--chart-point-fill, rgb(var(--card)))', stroke: 'var(--accent-600)' }} strokeWidth="2.5" />
           {d.value > 0 && (
-            <text x={x(i)} y={y(d.value) - 10} fontSize="12" fontWeight="700" textAnchor="middle" style={{ fill: 'var(--chart-ink, #0f172a)' }}>
+            <text x={x(i)} y={y(d.value) - 10} fontSize="12" fontWeight="700" textAnchor="middle" style={{ fill: 'var(--chart-ink, rgb(var(--ink)))' }}>
               {fmtInt(d.value)}
             </text>
           )}
-          <text x={x(i)} y={H - 8} fontSize="12" style={{ fill: 'var(--chart-muted, #94a3b8)' }} direction="ltr"
+          <text x={x(i)} y={H - 8} fontSize="12" style={{ fill: 'var(--chart-muted, rgb(var(--soft)))' }} direction="ltr"
             textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}>{d.label}</text>
         </g>
       ))}

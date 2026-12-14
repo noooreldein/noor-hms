@@ -50,6 +50,9 @@ jobs:
             exit 1
           fi
 
+      - name: No colour literals in components
+        run: npm run check:tokens
+
       - name: Types
         run: npx tsc --noEmit
       - name: Unit and database tests

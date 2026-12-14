@@ -162,7 +162,7 @@ export default function AppointmentsPage() {
         <div className="grow" />
         {STATUSES.map(s => (
           <button key={s.key} onClick={() => setStatus(s.key)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${status === s.key ? 'bg-brand-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${status === s.key ? 'bg-primary-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>
             {s.label}
           </button>
         ))}
