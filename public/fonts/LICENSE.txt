@@ -1,0 +1,10 @@
+IBM Plex Sans Arabic and JetBrains Mono are licensed under the SIL Open Font
+License, Version 1.1. The woff2 files in this directory are the arabic and latin
+subsets served by Google Fonts, committed here so the app does not fetch fonts at
+runtime.
+
+- IBM Plex Sans Arabic: Copyright IBM Corp. https://github.com/IBM/plex
+- JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors.
+  https://github.com/JetBrains/JetBrainsMono
+
+Full license text: https://openfontlicense.org/
