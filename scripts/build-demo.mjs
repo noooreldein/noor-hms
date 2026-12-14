@@ -59,7 +59,7 @@ let text = readFileSync(layout, 'utf8');
 text = text.replace(/import \{ readLicense \} from '@\/lib\/license';\n/, '');
 text = text.replace(/\/\*\*[\s\S]*?\*\/\s*export default function DashboardLayout/, 'export default function DashboardLayout');
 text = text.replace(/const lic = readLicense\(\);[\s\S]*?: 'نسخة بدون ترخيص — للاستخدام المحلي';/,
-  "// a static export has no request headers, so the demo says what it is instead of reading a licence\n  const licenceLabel = 'نسخة تجريبية — بيانات وهمية';");
+  "// a static export has no request headers, so the demo says what it is instead of reading a licence.\n  // The whole sentence, not a cut one: «على جهازك» is the half that tells a visitor the data is his.\n  const licenceLabel = 'نسخة تجريبية — بيانات وهمية على جهازك';");
 writeFileSync(layout, text);
 
 // 3. the export config, and the sha the demo was built from

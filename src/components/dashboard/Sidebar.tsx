@@ -124,7 +124,9 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
             <div className="truncate text-xs font-semibold text-primary-ink">{clinicName}</div>
             {/* The licence state, read on the server from the signed header. It
                 used to read «حساب مفعّل ✓» — a claim nothing computed. */}
-            {licenceLabel && <div className="truncate text-[10px] text-inverse-muted">{licenceLabel}</div>}
+            {/* wrapped, not truncated: «نسخة تجريبية — بيانات وهمية على جهازك» cut at the
+                sidebar's width loses the half that says the data is local */}
+            {licenceLabel && <div className="text-[10px] leading-tight text-inverse-muted">{licenceLabel}</div>}
           </div>
         </div>
         <button onClick={logout} className="mt-2.5 w-full rounded-lg bg-surface/5 px-3 py-1.5 text-[11px] text-inverse-muted transition hover:bg-bad/15 hover:text-bad-ink">
