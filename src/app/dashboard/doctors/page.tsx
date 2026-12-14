@@ -421,6 +421,22 @@ export default function DoctorsPage() {
                       <span className="font-mono font-bold">{fmtEGP(row.shareMinor)}</span>
                     </div>
                   ))}
+                  {/* the notes that took money back, one line each: a doctor asking why his
+                      number is smaller gets the document number, the invoice and the amount */}
+                  {(shareData.summary.creditLines ?? []).map((line: any, i: number) => (
+                    <div key={`${line.noteNumber}-${line.category}-${i}`} className="flex items-center justify-between border-b border-line py-1 text-xs">
+                      <span className="font-semibold text-bad-ink">إشعار دائن {line.noteNumber}</span>
+                      <span className="font-mono text-soft">{line.invoiceNumber}</span>
+                      <span className="font-mono text-soft">− {fmtEGP(line.amountMinor)}</span>
+                      <span className="font-mono font-bold text-bad-ink">− {fmtEGP(line.shareMinor)}</span>
+                    </div>
+                  ))}
+                  {(shareData.summary.creditLines ?? []).length > 0 && (
+                    <div className="mt-1 text-[11px] text-soft">
+                      الإشعارات دي بترد مبلغ اتحصل على زيارة اتلغت، فالمستحق بيقل بنسبتها — مش النسبة اللي اتغيرت.
+                    </div>
+                  )}
+
                   {/* pharmacy is out of the base by design, and the screen says so
                       rather than leaving it to be discovered from a missing row */}
                   <div className="mt-1 text-[11px] text-soft">

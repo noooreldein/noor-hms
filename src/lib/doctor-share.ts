@@ -24,6 +24,18 @@ export interface ShareBreakdownRow {
   shareMinor: number;
 }
 
+/** One credit note as the doctor's statement shows it: the document, and the share it took back. */
+export interface ShareCreditLine {
+  invoiceNumber: string;
+  noteNumber: string;
+  category: string;
+  /// the money the note reversed
+  amountMinor: number;
+  /// the part of the doctor's share that went with it
+  shareMinor: number;
+  issuedAt: string;
+}
+
 export interface ShareSummary {
   doctorId: string;
   from: string;
@@ -37,6 +49,12 @@ export interface ShareSummary {
   totalMinor: number;
   /// What each category contributed, and which rule priced it
   breakdown: ShareBreakdownRow[];
+  /// money collected before credit notes
+  grossBaseMinor: number;
+  /// money reversed by credit notes issued against this doctor's invoices
+  creditedMinor: number;
+  /// the share those notes took back, one line each, so the doctor can read why
+  creditLines: ShareCreditLine[];
 }
 
 export class ShareError extends Error {
@@ -109,6 +127,54 @@ export async function doctorShareSummary(params: {
     });
   }
 
+  // ---- credit notes: money that came back -------------------------------------
+  // A note reverses money that was collected, so the base it was computed on shrinks and the
+  // doctor's share shrinks with it — the visit it billed did not happen. The reversal is
+  // computed from the same base the rest of the statement uses (cash collected on this
+  // doctor's invoices), never subtracted from a payout, and it is shown as its own line so a
+  // smaller number can explain itself.
+  const creditNotes = invoiceIds.length
+    ? await prisma.creditNote.findMany({
+        where: { clinicId, deletedAt: null, invoiceId: { in: invoiceIds } },
+        select: {
+          number: true, amountMinor: true, issuedAt: true, invoiceId: true,
+          invoice: { select: { number: true } },
+        },
+        orderBy: { issuedAt: 'asc' },
+      })
+    : [];
+
+  const grossBaseByCategory = new Map(baseByCategory);
+  const creditLines: ShareCreditLine[] = [];
+  for (const note of creditNotes) {
+    const invoice = linesByInvoice.get(note.invoiceId);
+    const lines = invoice?.lines ?? [];
+    const lineTotal = lines.reduce((sum, l) => sum + l.lineTotalMinor, 0);
+    if (!lines.length || lineTotal <= 0) {
+      add('CONSULTATION', -note.amountMinor);
+      creditLines.push({
+        invoiceNumber: note.invoice.number, noteNumber: note.number, category: 'CONSULTATION',
+        amountMinor: note.amountMinor, shareMinor: 0, issuedAt: note.issuedAt.toISOString(),
+      });
+      continue;
+    }
+    // the note is split across the invoice's categories the same way a payment is, so the
+    // reversal lands where the money was attributed rather than in one lump
+    let allocated = 0;
+    lines.forEach((line, index) => {
+      const category = line.service?.category ?? 'CONSULTATION';
+      const share = index === lines.length - 1
+        ? note.amountMinor - allocated
+        : Math.round((note.amountMinor * line.lineTotalMinor) / lineTotal);
+      allocated += share;
+      add(category, -share);
+      creditLines.push({
+        invoiceNumber: note.invoice.number, noteNumber: note.number, category,
+        amountMinor: share, shareMinor: 0, issuedAt: note.issuedAt.toISOString(),
+      });
+    });
+  }
+
   // ---- visits, per category ---------------------------------------------------
   const appointments = await prisma.appointment.findMany({
     where: { clinicId, doctorId, deletedAt: null, status: 'COMPLETED', date: { gte: from, lt: to } },
@@ -128,7 +194,9 @@ export async function doctorShareSummary(params: {
     const override = overrides.get(category);
     const shareBp = override?.shareBp ?? doctor.shareBp;
     const visitFeeMinor = override?.visitFeeMinor ?? doctor.visitFeeMinor;
-    const baseMinor = baseByCategory.get(category) ?? 0;
+    // the rule prices what was collected; the credit notes are subtracted as their own lines
+    // below, so the reader can see both halves of the arithmetic
+    const baseMinor = grossBaseByCategory.get(category) ?? 0;
     const visits = visitsByCategory.get(category) ?? 0;
     return {
       category,
@@ -140,9 +208,29 @@ export async function doctorShareSummary(params: {
     };
   });
 
-  const baseMinor = breakdown.reduce((sum, r) => sum + r.baseMinor, 0);
+  // each credit line carries the share its own money would have earned, priced with the same
+  // rule as its category, so the lines and the total are computed from one rule
+  const ruleFor = (category: string) => {
+    const override = overrides.get(category);
+    return {
+      shareBp: override?.shareBp ?? doctor.shareBp,
+      visitFeeMinor: override?.visitFeeMinor ?? doctor.visitFeeMinor,
+    };
+  };
+  const pricedCreditLines = creditLines.map(line => ({
+    ...line,
+    shareMinor: Math.round((line.amountMinor * ruleFor(line.category).shareBp) / 10_000),
+  }));
+
+  const grossBaseMinor = breakdown.reduce((sum, r) => sum + r.baseMinor, 0);
+  const creditedMinor = pricedCreditLines.reduce((sum, l) => sum + l.amountMinor, 0);
+  // what the doctor is actually paid on: collected, less what the notes reversed
+  const baseMinor = Math.max(0, grossBaseMinor - creditedMinor);
   const visits = breakdown.reduce((sum, r) => sum + r.visits, 0);
-  const shareMinor = breakdown.reduce((sum, r) => sum + r.shareMinor, 0);
+  // the total is what the breakdown pays minus what the notes took back: the two sides of the
+  // statement are the same arithmetic, so a breakdown that did not add up could not be built
+  const shareMinor = breakdown.reduce((sum, r) => sum + r.shareMinor, 0)
+    - pricedCreditLines.reduce((sum, l) => sum + l.shareMinor, 0);
 
   return {
     doctorId,
@@ -156,6 +244,9 @@ export async function doctorShareSummary(params: {
     adjustmentsMinor,
     totalMinor: shareMinor + adjustmentsMinor,
     breakdown,
+    grossBaseMinor,
+    creditedMinor,
+    creditLines: pricedCreditLines,
   };
 }
 
