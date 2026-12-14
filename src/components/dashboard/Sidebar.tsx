@@ -88,7 +88,7 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
           <div className="text-[10px]">مدار HMS</div>
         </div>
         <button onClick={logout} aria-label="تسجيل الخروج"
-          className="ms-auto rounded-lg border border-line/10 px-2.5 py-1.5 text-xs text-inverse-muted md:hidden">⏻</button>
+          className="ms-auto rounded-lg border border-line/10 px-2.5 py-1.5 text-xs text-inverse-muted md:hidden"><Ico name="power" className="h-4 w-4" /></button>
       </div>
       <nav ref={navRef} className="nav-strip relative flex w-full min-w-0 flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0 md:[mask-image:none]">
         <span aria-hidden className="pointer-events-none absolute z-0 bg-primary-600 shadow-lg shadow-primary-600/25"
@@ -128,7 +128,7 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
           </div>
         </div>
         <button onClick={logout} className="mt-2.5 w-full rounded-lg bg-surface/5 px-3 py-1.5 text-[11px] text-inverse-muted transition hover:bg-bad/15 hover:text-bad-ink">
-          ⏻ تسجيل الخروج
+          <Ico name="power" className="h-4 w-4" /> تسجيل الخروج
         </button>
       </div>
     </aside>

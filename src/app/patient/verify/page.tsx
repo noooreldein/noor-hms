@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import Link from 'next/link';
 import { api } from '@/lib/client';
 
@@ -26,7 +27,7 @@ export default function VerifyEmailPage() {
         {state === 'working' && <p className="text-sm text-soft">جاري تأكيد البريد...</p>}
         {state === 'done' && (
           <>
-            <div className="text-5xl">✅</div>
+            <div className="flex justify-center text-ok-ink"><Ico name="check" className="h-12 w-12" /></div>
             <h1 className="mt-3 text-lg font-extrabold">تم تأكيد بريدك</h1>
             <p className="mt-1 text-sm text-soft">
               حسابك دلوقتي مؤكد — تقدر تربطه بملفك الطبي في العيادة لما تحجز.
@@ -36,7 +37,7 @@ export default function VerifyEmailPage() {
         )}
         {state === 'error' && (
           <>
-            <div className="text-5xl">⚠️</div>
+            <div className="flex justify-center text-warn-ink"><Ico name="warning" className="h-12 w-12" /></div>
             <h1 className="mt-3 text-lg font-extrabold">التأكيد لم يكتمل</h1>
             <p className="mt-1 text-sm text-soft">{message}</p>
             <Link href="/patient" className="btn-outline mt-5 inline-block w-full">رجوع للبوابة</Link>

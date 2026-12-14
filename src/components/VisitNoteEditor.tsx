@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
@@ -148,7 +149,7 @@ export function VisitNoteEditor({
           <input className="inp w-28" dir="ltr" placeholder="كود (اختياري)" value={d.code} onChange={e => setLine(i, { code: e.target.value })} />
           <input className="inp grow" placeholder="التشخيص" value={d.text} onChange={e => setLine(i, { text: e.target.value })} />
           <button type="button" className="text-xs text-bad-ink hover:text-bad-ink"
-            onClick={() => setForm(f => ({ ...f, diagnoses: f.diagnoses.length > 1 ? f.diagnoses.filter((_, x) => x !== i) : [emptyLine()] }))}>✕</button>
+            onClick={() => setForm(f => ({ ...f, diagnoses: f.diagnoses.length > 1 ? f.diagnoses.filter((_, x) => x !== i) : [emptyLine()] }))}><Ico name="close" className="h-4 w-4" /></button>
         </div>
       ))}
       <button type="button" className="text-xs font-bold text-primary-600" onClick={() => setForm(f => ({ ...f, diagnoses: [...f.diagnoses, emptyLine()] }))}>

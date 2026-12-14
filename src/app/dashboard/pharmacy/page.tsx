@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -158,7 +159,7 @@ export default function PharmacyPage() {
                     invoice table's does */}
                 <div className="relative">
                   <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
-                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft"><Ico name="more" className="h-4 w-4" /></button>
                   {menuFor === m.id && (<>
                     <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                     <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
@@ -173,7 +174,7 @@ export default function PharmacyPage() {
               <div className="flex items-center justify-end sm:hidden">
                 <div className="relative">
                   <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
-                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft"><Ico name="more" className="h-4 w-4" /></button>
                   {menuFor === m.id && (<>
                     <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                     <div className="absolute end-0 top-full z-50 mt-1 w-32 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
@@ -218,7 +219,7 @@ export default function PharmacyPage() {
                 {!d.voidedAt && (<>
                   <span className="hidden sm:inline"><Button size="sm" variant="danger" onClick={() => setVoidId(d.id)}>إلغاء الصرف</Button></span>
                   <button aria-label="إلغاء الصرف" onClick={() => setVoidId(d.id)}
-                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft sm:hidden">⋯</button>
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft sm:hidden"><Ico name="more" className="h-4 w-4" /></button>
                 </>)}
               </td>,
             ]} />
@@ -476,7 +477,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
                 <input className="inp w-24" dir="ltr" inputMode="numeric" value={line.qty}
                   onChange={e => setLine(i, { qty: e.target.value })} />
                 <span className="w-24 whitespace-nowrap text-xs text-soft">{med ? fmtEGP(med.priceMinor * (Number(line.qty) || 0)) : '—'}</span>
-                <Button size="sm" variant="outline" onClick={() => onChange({ ...draft, lines: draft.lines.filter((_: any, j: number) => j !== i) })}>✕</Button>
+                <Button size="sm" variant="outline" onClick={() => onChange({ ...draft, lines: draft.lines.filter((_: any, j: number) => j !== i) })}><Ico name="close" className="h-4 w-4" /></Button>
               </div>
             );
           })}

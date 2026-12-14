@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -11,7 +12,9 @@ import { doctorName } from '@/lib/format';
 
 const Stars = ({ rating, count }: { rating: number; count: number }) => (
   <span className="flex items-center gap-1" title={`${rating} من 5`}>
-    <span className="text-warn-ink">{'★'.repeat(Math.round(rating))}{'☆'.repeat(5 - Math.round(rating))}</span>
+    <span className="flex items-center text-warn-ink">
+      {[1, 2, 3, 4, 5].map(i => <Ico key={i} name="star" filled={i <= Math.round(rating)} className="h-3.5 w-3.5" />)}
+    </span>
     <span className="text-[11px] font-semibold text-soft tabular-nums">{rating > 0 ? rating.toFixed(1) : 'جديد'}</span>
     <span className="text-[11px] text-soft">({count})</span>
   </span>
@@ -101,7 +104,7 @@ export default function BrowseDoctorsPage() {
                 <div className="mt-1 flex items-center gap-2 text-[11px] text-soft">
                   <Stars rating={d.rating} count={d.reviewsCount} />
                   <span className="text-inverse-muted">|</span>
-                  <span className="truncate">🏥 {d.clinic}{d.address ? ` — ${d.address}` : ''}</span>
+                  <span className="flex items-center gap-1 truncate"><Ico name="hospital" className="h-4 w-4" /> {d.clinic}{d.address ? ` — ${d.address}` : ''}</span>
                 </div>
               </div>
             </div>
@@ -121,7 +124,7 @@ export default function BrowseDoctorsPage() {
         ))}
         {!rows.length && (
           <div className="card flex flex-col items-center gap-2 p-12 text-center">
-            <div className="text-4xl">🔍</div>
+            <div className="flex justify-center text-soft"><Ico name="search" className="h-9 w-9" /></div>
             <div className="text-sm font-bold text-ink">لا نتائج مطابقة</div>
             <div className="text-xs text-soft">جرّب كلمة بحث أخرى أو غيّر التخصص</div>
           </div>

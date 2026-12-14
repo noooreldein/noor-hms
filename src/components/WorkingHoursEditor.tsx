@@ -1,5 +1,6 @@
 'use client';
 import { minutesToLabel, labelToMinutes } from '@/lib/time';
+import { Ico } from '@/components/ui/Icon';
 
 export interface HourRange { weekday: number; startMinute: number; endMinute: number }
 
@@ -59,7 +60,7 @@ export function WorkingHoursEditor({
                       set(next);
                     }} />
                   <button type="button" disabled={disabled} className="text-xs text-soft hover:text-bad-ink disabled:text-inverse-muted"
-                    onClick={() => set(ranges.filter(x => x !== r))}>✕</button>
+                    onClick={() => set(ranges.filter(x => x !== r))}><Ico name="close" className="h-4 w-4" /></button>
                 </div>
               );
             })}

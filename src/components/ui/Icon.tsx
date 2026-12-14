@@ -28,14 +28,37 @@ export const ICON_PATHS = {
   heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z',
   receipt: 'M6 2h12v20l-3-2-3 2-3-2-3 2V2zM9 7h6M9 11h6M9 15h4',
   mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 7l-10 6L2 7',
+
+  // controls: every one of these used to be a typed glyph (✕ ⋯ ⏻ ▲ ▼ ↑ ↓ ★ ☆)
+  close: 'M18 6 6 18M6 6l12 12',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  power: 'M12 3v9M18.4 6.6a9 9 0 1 1-12.8 0',
+  chevronUp: 'm18 15-6-6-6 6',
+  chevronDown: 'm6 9 6 6 6-6',
+  arrowUp: 'M12 19V5M5 12l7-7 7 7',
+  arrowDown: 'M12 5v14M19 12l-7 7-7-7',
+  star: 'M12 3l2.9 5.9 6.1 1-4.4 4.3 1 6.1L12 17.4 6.4 20.3l1-6.1L3 9.9l6.1-1L12 3z',
+
+  // document kinds and empty states
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+  image: 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 10.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
+  warning: 'M12 3 2 20h20L12 3zM12 9v5M12 17h.01',
+  check: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3',
+  folder: 'M4 4h5l2 3h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
+  hospital: 'M4 21V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M2 21h20M12 7v4M10 9h4M9 21v-4h6v4',
+  stethoscope: 'M6 3v6a4 4 0 0 0 8 0V3M4 3h4M12 3h4M18 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 10v5a4 4 0 0 1-8 0M18 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
 
-export function Ico({ d, name, className = 'h-[18px] w-[18px]' }: { d?: string; name?: IconName; className?: string }) {
+export function Ico({ d, name, className = 'h-[18px] w-[18px]', filled = false }: {
+  d?: string; name?: IconName; className?: string; filled?: boolean;
+}) {
   const path = d ?? (name ? ICON_PATHS[name] : '');
   return (
-    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor"
+    <svg viewBox="0 0 24 24" className={`${className} inline-block shrink-0 align-[-0.15em]`}
+      fill={filled ? 'currentColor' : 'none'} stroke="currentColor"
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={path} />
     </svg>

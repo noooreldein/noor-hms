@@ -1,16 +1,17 @@
 'use client';
 import Link from 'next/link';
+import { Ico } from '@/components/ui/Icon';
 import { useEffect, useState } from 'react';
 import { Ident } from '@/components/ui/Ident';
 import { Reveal } from '@/components/ui/Reveal';
 
 const FEATURES = [
-  { icon: '📁', t: 'ملف طبي شامل', d: 'زيارات، روشتات، تحاليل وأشعة مرفقة، وملاحظات — كل حاجة عن المريض في مكان واحد.' },
-  { icon: '🪪', t: 'طابور حي', d: 'المريض يشوف رقمه وكم واحد قدامه، بيتحدث تلقائياً مع كل حالة.' },
-  { icon: '💬', t: 'شات دكتور ↔ مريض', d: 'محادثات مباشرة، رسائل مقروءة، وردود فورية من فريق العيادة.' },
-  { icon: '🔔', t: 'واتساب تلقائي', d: 'تأكيد الحجز، تنبيهات الطابور، ورابط تقييم بعد الزيارة — كله اتوماتيك.' },
-  { icon: '℞', t: 'روشتات إلكترونية', d: 'أدوية وجرعات مرتبطة بملف المريض وسجل الزيارة، مع صيدلية ومخزون.' },
-  { icon: '📊', t: 'تقارير وتحليلات', d: 'إيرادات ومواعيد وتقييمات الأطباء — أرقام عيادتك واضحة قدامك.' },
+  { icon: 'folder' as const, t: 'ملف طبي شامل', d: 'زيارات، روشتات، تحاليل وأشعة مرفقة، وملاحظات — كل حاجة عن المريض في مكان واحد.' },
+  { icon: 'clock' as const, t: 'طابور حي', d: 'المريض يشوف رقمه وكم واحد قدامه، بيتحدث تلقائياً مع كل حالة.' },
+  { icon: 'chat' as const, t: 'شات دكتور ↔ مريض', d: 'محادثات مباشرة، رسائل مقروءة، وردود فورية من فريق العيادة.' },
+  { icon: 'bell' as const, t: 'واتساب تلقائي', d: 'تأكيد الحجز، تنبيهات الطابور، ورابط تقييم بعد الزيارة — كله اتوماتيك.' },
+  { icon: 'rx' as const, t: 'روشتات إلكترونية', d: 'أدوية وجرعات مرتبطة بملف المريض وسجل الزيارة، مع صيدلية ومخزون.' },
+  { icon: 'reports' as const, t: 'تقارير وتحليلات', d: 'إيرادات ومواعيد وتقييمات الأطباء — أرقام عيادتك واضحة قدامك.' },
 ];
 
 export default function LandingPage() {
@@ -73,7 +74,7 @@ export default function LandingPage() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(f => (
             <div key={f.t} className="card p-6 transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-xl">{f.icon}</div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-700"><Ico name={f.icon} className="h-5 w-5" /></div>
               <h3 className="mt-3.5 text-base font-bold">{f.t}</h3>
               <p className="mt-1.5 text-sm leading-6 text-soft">{f.d}</p>
             </div>

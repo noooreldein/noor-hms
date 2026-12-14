@@ -1,5 +1,6 @@
 'use client';
 import { FormEvent, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { Reveal } from '@/components/ui/Reveal';
@@ -31,7 +32,7 @@ export default function PublicReviewPage() {
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 text-center shadow-2xl">
         {done ? (
           <>
-            <div className="text-5xl">🌟</div>
+            <div className="flex justify-center text-warn-ink"><Ico name="star" filled className="h-12 w-12" /></div>
             <h1 className="mt-3 text-lg font-extrabold">شكراً لتقييمك!</h1>
             <p className="mt-1 text-sm text-soft">تقييمك بيساعد مرضى كتير يختاروا صح.</p>
           </>
@@ -45,7 +46,7 @@ export default function PublicReviewPage() {
                   <button key={i} type="button"
                     onClick={() => setStars(i)} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(0)}
                     className={`text-4xl transition ${(i <= (hover || stars)) ? 'scale-110 text-warn-ink' : 'text-inverse-muted'}`}>
-                    ★
+                    <Ico name="star" filled={i <= (hover || stars)} className="h-9 w-9" />
                   </button>
                 ))}
               </div>

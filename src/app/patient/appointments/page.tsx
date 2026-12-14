@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api, listOf } from '@/lib/client';
 import { Table } from '@/components/ui/Table';
 import { Button } from '@/components/ui/Button';
@@ -49,7 +50,7 @@ export default function MyAppointmentsPage() {
     if (!rateDoc?.doctorId) { toast('تعذر تحديد الطبيب — أعد تحميل الصفحة', 'err'); return; }
     try {
       await api('/api/patient/reviews', { method: 'POST', body: { doctorId: rateDoc.doctorId, stars, comment } });
-      toast('شكراً لتقييمك ⭐'); setRateDoc(null);
+      toast('شكراً لتقييمك'); setRateDoc(null);
     } catch (e: any) { toast(e.message, 'err'); setRateDoc(null); }
   };
 
@@ -79,7 +80,7 @@ export default function MyAppointmentsPage() {
                   {queue.myTurn ? 'دورك الآن' : `${queue.position}`}
                 </div>
                 <div className="text-[11px] text-soft">
-                  {queue.myTurn ? 'تفضل بالدخول 🩺' : `متقدمك ${queue.ahead} · انتظار ~${queue.estimatedWaitMin} د`}
+                  {queue.myTurn ? 'تفضل بالدخول' : `متقدمك ${queue.ahead} · انتظار ~${queue.estimatedWaitMin} د`}
                 </div>
               </div>
             ) : queue.isToday ? (
@@ -122,7 +123,7 @@ export default function MyAppointmentsPage() {
                 </>}
                 {a.status === 'COMPLETED' && a.doctorId && (
                   <Button size="sm" variant="outline" onClick={() => { setStars(5); setComment(''); setRateDoc({ doctorId: a.doctorId, doctor: a.doctor }); }}>
-                    قيّم الدكتور ⭐
+                    <Ico name="star" className="h-4 w-4" /> قيّم الدكتور
                   </Button>
                 )}
               </td>,
@@ -160,7 +161,7 @@ export default function MyAppointmentsPage() {
         <Modal title={`تقييم ${doctorName(rateDoc.doctor)}`} onClose={() => setRateDoc(null)} width={420}>
           <div className="mb-3 text-center">
             {[1, 2, 3, 4, 5].map(i => (
-              <button key={i} onClick={() => setStars(i)} className={`text-3xl ${i <= stars ? 'text-warn-ink' : 'text-inverse-muted'}`}>★</button>
+              <button key={i} onClick={() => setStars(i)} className={i <= stars ? 'text-warn-ink' : 'text-inverse-muted'}><Ico name="star" filled={i <= stars} className="h-8 w-8" /></button>
             ))}
           </div>
           <input className="inp" placeholder="اكتب تجربتك (اختياري)" value={comment} onChange={e => setComment(e.target.value)} />

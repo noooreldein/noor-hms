@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Table } from '@/components/ui/Table';
@@ -235,7 +236,7 @@ export default function BillingPage() {
             aria-label={order === 'due' ? 'ترتيب حسب تاريخ الاستحقاق، الأقدم أولاً' : 'ترتيب حسب تاريخ الاستحقاق، الأحدث أولاً'}
             className="inline-flex items-center gap-1 transition hover:text-primary-700">
             تستحق
-            <span className="text-[9px]" aria-hidden>{order === 'due' ? '▲' : '▼'}</span>
+            <span className="text-[9px]" aria-hidden>{order === 'due' ? <Ico name="chevronUp" className="h-3 w-3" /> : <Ico name="chevronDown" className="h-3 w-3" />}</span>
           </button>,
           'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
           headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
@@ -547,7 +548,7 @@ export default function BillingPage() {
                 {fmtEGP((live.parsed[i].ok ? (live.parsed[i] as any).minor : 0) * qtyOf(it))}
               </div>
               <button className="btn-danger btn-sm col-span-1"
-                onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_: DraftLine, xi: number) => xi !== i) })}>✕</button>
+                onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_: DraftLine, xi: number) => xi !== i) })}><Ico name="close" className="h-4 w-4" /></button>
             </div>
           ))}
           <Button size="sm" variant="outline"

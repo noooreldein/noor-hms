@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 
 /** The actions of one row, behind one button.
  *
@@ -65,7 +66,7 @@ export function RowMenu({ actions, label = 'إجراءات الصف', heading }:
           const r = trigger.current?.getBoundingClientRect();
           if (r) setAt({ top: r.bottom + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - 176)) });
           setOpen(o => !o);
-        }} style={{ minWidth: 36 }}>⋯</button>
+        }} style={{ minWidth: 36 }}><Ico name="more" className="h-4 w-4" /></button>
       {open && (
         <div role="menu" className="menu-panel"
           style={{

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -211,7 +212,7 @@ export default function DoctorsPage() {
                         onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
                       <div className="relative">
                         <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === d.id ? null : d.id)}
-                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
+                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft"><Ico name="more" className="h-4 w-4" /></button>
                         {menuFor === d.id && (<>
                           <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                           <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
@@ -298,7 +299,7 @@ export default function DoctorsPage() {
                     {/* latin-cells-ignore: a time-off reason is a sentence the doctor typed */}
                     {t.reason && <span className="ms-2 text-soft">{t.reason}</span>}
                   </span>
-                  <button className="text-soft hover:text-bad-ink" onClick={() => removeTimeOff(t.id)}>✕</button>
+                  <button className="text-soft hover:text-bad-ink" onClick={() => removeTimeOff(t.id)}><Ico name="close" className="h-4 w-4" /></button>
                 </div>
                 {!!t.stranded?.length && (
                   <div className="mt-1 rounded-lg bg-bad-fill px-2 py-1.5">

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Ico } from '@/components/ui/Icon';
 import { api } from '@/lib/client';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { doctorName } from '@/lib/format';
@@ -59,7 +60,7 @@ export default function MyMedicalFile() {
         <div className="card-body grid gap-2.5 sm:grid-cols-2">
           {data.attachments.map((a: any) => (
             <div key={a.id} className="flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-line p-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-lg">{a.mimeType.includes('pdf') ? <Ico name="file" className="h-5 w-5" /> : <Ico name="image" className="h-5 w-5" />}</div>
               <div className="min-w-0 grow">
                 <div className="truncate text-sm font-semibold">{a.name}</div>
                 <div className="text-[11px] text-soft">{KIND_LABEL[a.kind]} · <span className="whitespace-nowrap"><DateText value={a.createdAt} /></span>{a.notes ? ` · ${a.notes}` : ''}</div>

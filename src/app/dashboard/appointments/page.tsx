@@ -1,5 +1,6 @@
 'use client';
 import { doctorName } from '@/lib/format';
+import { Ico } from '@/components/ui/Icon';
 import { fmtEGP } from '@/lib/money';
 import { waitingLabel } from '@/lib/waiting';
 
@@ -333,10 +334,10 @@ export default function AppointmentsPage() {
               <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
                 <button className="rounded-md border border-line px-3 py-2 text-sm text-soft disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
                   disabled={q.position === 1}
-                  onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'up' }); setMoveReason(''); }}>↑</button>
+                  onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'up' }); setMoveReason(''); }}><Ico name="arrowUp" className="h-4 w-4" /></button>
                 <button className="rounded-md border border-line px-3 py-2 text-sm text-soft disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
                   disabled={q.position === queue.queue.length}
-                  onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'down' }); setMoveReason(''); }}>↓</button>
+                  onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'down' }); setMoveReason(''); }}><Ico name="arrowDown" className="h-4 w-4" /></button>
                 <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'COMPLETED')}>تم ✓</Button>
                 <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'NO_SHOW')}>لم يحضر</Button>
               </div>

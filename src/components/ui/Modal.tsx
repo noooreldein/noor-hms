@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useId, useRef } from 'react';
+import { Ico } from '@/components/ui/Icon';
 
 /**
  * One dialog, used by every screen.
@@ -60,7 +61,7 @@ export function Modal({ title, onClose, children, width = 520 }: {
         style={{ maxWidth: width }}>
         <div className="mb-3 flex items-center justify-between">
           <h3 id={titleId} className="text-base font-bold">{title}</h3>
-          <button onClick={onClose} aria-label="إغلاق" title="إغلاق" className="text-lg text-soft hover:text-soft">✕</button>
+          <button onClick={onClose} aria-label="إغلاق" title="إغلاق" className="text-soft hover:text-ink"><Ico name="close" className="h-4 w-4" /></button>
         </div>
         {children}
       </div>

@@ -1,5 +1,6 @@
 'use client';
 import { doctorName } from '@/lib/format';
+import { Ico } from '@/components/ui/Icon';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -93,7 +94,7 @@ export default function PatientFilePage() {
     <div className="grid gap-2.5 sm:grid-cols-2">
       {items.map(a => (
         <div key={a.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-lg">{a.mimeType.includes('pdf') ? <Ico name="file" className="h-5 w-5" /> : <Ico name="image" className="h-5 w-5" />}</div>
           <div className="min-w-0 grow">
             <div className="truncate text-sm font-semibold">{a.name}</div>
             <div className="text-[11px] text-soft"><DateText value={a.createdAt} />{a.notes ? ` · ${a.notes}` : ''}</div>

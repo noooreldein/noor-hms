@@ -1,5 +1,6 @@
 'use client';
 import { fmtTime, doctorName } from '@/lib/format';
+import { Ico } from '@/components/ui/Icon';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, listOf } from '@/lib/client';
@@ -63,7 +64,7 @@ export default function PatientHome() {
             <div className="h-12 w-px bg-primary" />
             <div className="grow">
               {queue.myTurn ? (
-                <div className="animate-pulse text-lg font-extrabold text-primary-text">دورك الآن! تفضل بالدخول على الدكتور ✋</div>
+                <div className="animate-pulse text-lg font-extrabold text-primary-text">دورك الآن! تفضل بالدخول على الدكتور</div>
               ) : (
                 <>
                   <div className="text-sm font-bold">قدامك <span className="text-primary-text">{queue.ahead}</span> مريض</div>
