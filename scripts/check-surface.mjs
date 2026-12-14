@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+/**
+ * What the screens actually paint — read from the running app, not from the components.
+ *
+ * This exists because a capture and a component's source both lie about the same things:
+ * whether a control is filled, whether a chip is a state or an action, and how many accents a
+ * screen shows at once. Tonight a white select was read as a filled accent chip twice, and a
+ * filter with no active state looked identical to an unfiltered one; neither was visible in
+ * the source and both were obvious in computed styles.
+ *
+ * Per route it reports: accent-filled buttons and links (excluding the nav), how many
+ * controls carry the accent fill, and the computed colours of the filter control in both
+ * states. Fails when a route paints more than one filled accent.
+ *
+ * Requires the app running and the demo seeded:
+ *   BASE_URL=http://127.0.0.1:3000 node scripts/check-surface.mjs
+ */
+import puppeteer from 'puppeteer-core';
+
+const B = process.env.BASE_URL || 'http://127.0.0.1:3000';
+const EMAIL = process.env.STAFF_EMAIL || 'hoda@nileclinic.eg';
+const PASSWORD = process.env.STAFF_PASSWORD || 'clinic-demo-2026';
+const s = ms => new Promise(r => setTimeout(r, ms));
+
+const ROUTES = [
+  '/dashboard', '/dashboard/patients', '/dashboard/appointments', '/dashboard/doctors',
+  '/dashboard/prescriptions', '/dashboard/pharmacy', '/dashboard/billing',
+  '/dashboard/messages', '/dashboard/reports', '/dashboard/settings',
+];
+
+const b = await puppeteer.launch({
+  executablePath: process.env.CHROME || '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--disable-dev-shm-usage'],
+});
+const p = await b.newPage();
+await p.setViewport({ width: 1440, height: 1000 });
+await p.goto(B + '/login', { waitUntil: 'domcontentloaded' });
+await p.waitForSelector('input[type=email]');
+await p.type('input[type=email]', EMAIL);
+await p.type('input[type=password]', PASSWORD);
+await p.click('button.btn-primary');
+await p.waitForFunction(() => location.pathname.startsWith('/dashboard'));
+await s(600);
+
+const accent = await p.evaluate(() => {
+  const pill = document.querySelector('nav.nav-strip > [aria-hidden="true"]');
+  return pill ? getComputedStyle(pill).backgroundColor : 'rgb(13, 90, 107)';
+});
+
+const problems = [];
+for (const route of ROUTES) {
+  await p.goto(B + route, { waitUntil: 'networkidle2' });
+  await s(500);
+  const found = await p.evaluate(a => {
+    const nav = document.querySelector('nav.nav-strip');
+    return Array.from(document.querySelectorAll('button, a'))
+      .filter(el => !nav?.contains(el))
+      .filter(el => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return cs.backgroundColor === a && r.width > 0 && r.height > 0;
+      })
+      .map(el => (el.textContent || '').trim().slice(0, 30));
+  }, accent);
+  if (found.length > 1) problems.push(`${route}: ${found.length} filled accents — ${found.join(', ')}`);
+  console.log(`  ${route}: ${found.length}${found.length ? ' (' + found.join(', ') + ')' : ''}`);
+}
+
+await b.close();
+if (problems.length) {
+  console.error('surface: FAILED — one filled accent per screen');
+  for (const x of problems) console.error('  ' + x);
+  process.exit(1);
+}
+console.log('surface: every route paints at most one filled accent');

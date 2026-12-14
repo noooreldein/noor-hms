@@ -60,6 +60,12 @@ jobs:
       - name: No screen prints a stored state value
         run: npm run check:cells
 
+      # A dash, a slash or a hash between a numeral and Arabic text reads as a minus, a
+      # fraction or part of the number — it has been misread by the user, the reviewer and
+      # by us in a capture, every time it shipped.
+      - name: Bidi separators
+        run: npm run check:bidi
+
       - name: Types
         run: npx tsc --noEmit
       - name: Unit and database tests
