@@ -24,6 +24,9 @@ const at = (offsetDays, hh, mm = 0) => {
   return new Date(d.getTime() + (hh * 60 + mm) * 60000);
 };
 const plus = (d, mins) => new Date(d.getTime() + mins * 60000);
+/** The clinic's calendar day as a date-only value, which is what @db.Date stores. */
+const dayOnly = (offsetDays = 0) =>
+  new Date(new Intl.DateTimeFormat('en-CA', { timeZone: CAIRO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(day(offsetDays)));
 const EGP = (pounds) => Math.round(pounds * 100);
 
 async function main() {
@@ -35,6 +38,10 @@ async function main() {
     prisma.doctorTimeOff.deleteMany(), prisma.workingHours.deleteMany(), prisma.clinicHours.deleteMany(),
     prisma.patient.deleteMany(), prisma.patientUser.deleteMany(),
     prisma.doctor.deleteMany(), prisma.user.deleteMany(),
+    prisma.cashHandover.deleteMany(), prisma.cashDay.deleteMany(), prisma.cashPoint.deleteMany(),
+    prisma.doctorPayout.deleteMany(), prisma.doctorShareRule.deleteMany(),
+    prisma.payerPayment.deleteMany(), prisma.payer.deleteMany(),
+    prisma.review.deleteMany(),
     prisma.chatMessage.deleteMany(), prisma.chatThread.deleteMany(),
     prisma.invoiceCounter.deleteMany(), prisma.receiptCounter.deleteMany(), prisma.clinic.deleteMany(),
   ]);
@@ -58,7 +65,7 @@ async function main() {
   const owner = await prisma.user.create({
     data: { email: 'hoda@nileclinic.eg', name: 'د. هدى الشافعي', role: 'OWNER', clinicId: clinic.id, passwordHash },
   });
-  await prisma.user.create({
+  const desk = await prisma.user.create({
     data: { email: 'desk@nileclinic.eg', name: 'سلمى محمود', role: 'ASSISTANT', clinicId: clinic.id, passwordHash },
   });
 
@@ -288,6 +295,156 @@ async function main() {
   await prisma.invoiceCounter.create({ data: { clinicId: clinic.id, lastNumber: 5 } });
   await prisma.receiptCounter.create({ data: { clinicId: clinic.id, lastNumber: receipts.length } });
 
+  // ── Insurance: a company owes part of the bill ───────────────────────────
+  // The product can split an invoice between the patient and a payer, track what
+  // the company has settled and report what it still owes. None of that shows on
+  // a screen unless the seed has a payer in it.
+  const payer = await prisma.payer.create({
+    data: {
+      clinicId: clinic.id, name: 'شركة الدلتا للتأمين الطبي', kind: 'COMPANY',
+      contactPhone: '0100 555 7788', contractRef: 'DLT-2026-114', coverageBp: 8000,
+    },
+  });
+  const payerInvoices = [];
+  const payerSpecs = [
+    [patients[4].id, doctorB.id, 'INV-2026-0006', 400, true],
+    [patients[5].id, doctorA.id, 'INV-2026-0007', 300, true],
+    [patients[6].id, doctorB.id, 'INV-2026-0008', 500, false],
+    [patients[8].id, doctorA.id, 'INV-2026-0009', 200, false],
+  ];
+  for (const [patientId, doctorId, number, total, patientPaid] of payerSpecs) {
+    const totalMinor = EGP(total);
+    const payerShare = Math.round(totalMinor * 0.8);
+    const patientShare = totalMinor - payerShare;
+    const inv = await prisma.invoice.create({
+      data: {
+        clinicId: clinic.id, patientId, doctorId, number, payerId: payer.id,
+        subtotalMinor: totalMinor, totalMinor,
+        payerShareMinor: payerShare, patientShareMinor: patientShare,
+        paidMinor: patientPaid ? patientShare : 0,
+        payerPaidMinor: 0,
+        status: patientPaid ? 'PARTIAL' : 'UNPAID',
+        issuedAt: at(-2, 10), dueAt: at(5, 12),
+      },
+    });
+    await prisma.invoiceLine.create({
+      data: { invoiceId: inv.id, description: 'كشف واستشارة — تحمل شركة', qty: 1, unitMinor: totalMinor, lineTotalMinor: totalMinor, position: 0 },
+    });
+    payerInvoices.push(inv);
+  }
+  // the company settles its share of the first two in one transfer
+  const settled = payerInvoices.slice(0, 2);
+  const settledMinor = settled.reduce((sum, inv) => sum + inv.payerShareMinor, 0);
+  await prisma.payerPayment.create({
+    data: {
+      clinicId: clinic.id, payerId: payer.id, amountMinor: settledMinor, method: 'TRANSFER',
+      reference: 'TRF-88214', note: 'تسوية فواتير نوفمبر', receivedAt: at(-1, 13), createdById: owner.id,
+    },
+  });
+  for (const inv of settled) {
+    const covered = inv.paidMinor + inv.payerShareMinor;
+    await prisma.invoice.update({
+      where: { id: inv.id },
+      data: { payerPaidMinor: inv.payerShareMinor, status: covered >= inv.totalMinor ? 'PAID' : 'PARTIAL' },
+    });
+  }
+
+  // ── The cash drawer: one point, a closed day with a difference, today open ──
+  // A person's own drawer, because that is what the screen shows: the board reads
+  // the signed-in user's point, not the desk's shared till.
+  const till = await prisma.cashPoint.create({
+    data: { clinicId: clinic.id, key: `user:${owner.id}`, kind: 'USER', userId: owner.id, name: 'درج د. هدى' },
+  });
+  await prisma.cashPoint.create({
+    data: { clinicId: clinic.id, key: 'till', kind: 'TILL', name: 'درج الكاشير' },
+  });
+  const yesterday = await prisma.cashDay.create({
+    data: {
+      clinicId: clinic.id, pointId: till.id, businessDay: dayOnly(-1),
+      openingFloatMinor: EGP(1000), countedMinor: EGP(2380), differenceMinor: EGP(-20),
+      status: 'closed', openedById: owner.id, closedById: owner.id,
+      openedAt: at(-1, 9), closedAt: at(-1, 22),
+      note: 'عجز ٢٠ جنيه — راجعنا فكة التوصيل',
+    },
+  });
+  await prisma.cashHandover.create({
+    data: {
+      clinicId: clinic.id, dayId: yesterday.id, giverId: owner.id, receiverId: desk.id,
+      receivedMinor: EGP(2380), givenMinor: EGP(2400), differenceMinor: EGP(-20),
+      note: 'الاستلام من د. هدى في نهاية اليوم',
+    },
+  });
+  await prisma.cashDay.create({
+    data: {
+      clinicId: clinic.id, pointId: till.id, businessDay: dayOnly(0),
+      openingFloatMinor: EGP(1000), status: 'open', openedById: owner.id, openedAt: at(0, 9),
+    },
+  });
+
+  // ── Doctor share: a rule, twenty completed visits, and two payouts ─────────
+  await prisma.doctorShareRule.createMany({
+    data: [
+      { clinicId: clinic.id, doctorId: doctorA.id, category: 'CONSULTATION', shareBp: 3000, visitFeeMinor: EGP(20) },
+      { clinicId: clinic.id, doctorId: doctorB.id, category: 'CONSULTATION', shareBp: 3000, visitFeeMinor: EGP(20) },
+    ],
+  });
+  let visitCount = 0;
+  let collectedMinor = 0;
+  for (let d = 1; d <= 10; d += 1) {
+    for (const [slot, hh] of [[0, 9], [1, 15]]) {
+      const patientId = patients[visitCount % patients.length].id;
+      const appt = await prisma.appointment.create({
+        data: {
+          clinicId: clinic.id, patientId, doctorId: doctorA.id, serviceId: services[0].id,
+          date: at(-d, hh), endsAt: at(-d, hh, 20), status: 'COMPLETED',
+          reason: 'كشف عام', checkedInAt: at(-d, hh - 1),
+        },
+      });
+      const number = `INV-2026-01${String(visitCount + 10).slice(-2)}`;
+      const fee = EGP(150);
+      const inv = await prisma.invoice.create({
+        data: {
+          clinicId: clinic.id, patientId, doctorId: doctorA.id, appointmentId: appt.id, number,
+          subtotalMinor: fee, totalMinor: fee, paidMinor: fee, status: 'PAID',
+          issuedAt: at(-d, hh + 1), dueAt: at(-d + 7, 12),
+        },
+      });
+      await prisma.invoiceLine.create({ data: { invoiceId: inv.id, description: 'كشف واستشارة', qty: 1, unitMinor: fee, lineTotalMinor: fee, position: 0 } });
+      await prisma.payment.create({
+        data: {
+          clinicId: clinic.id, invoiceId: inv.id, patientId, doctorId: doctorA.id,
+          receiptNumber: `RCP-2026-1${String(visitCount + 10).slice(-2)}`, method: slot === 0 ? 'CASH' : 'CARD',
+          amountMinor: fee, tenderedMinor: slot === 0 ? fee : null, changeMinor: slot === 0 ? 0 : null,
+          provider: slot === 0 ? 'manual-cash' : 'manual-card', receivedById: owner.id, receivedAt: at(-d, hh + 2),
+        },
+      });
+      collectedMinor += fee;
+      visitCount += 1;
+    }
+  }
+  const shareMinor = Math.round(collectedMinor * 0.3);
+  const visitFeeTotal = visitCount * EGP(20);
+  const payoutTotal = shareMinor + visitFeeTotal;
+  // one period already paid, one still owed — the statement screen is where a
+  // clinic checks what it owes, so both states have to be visible
+  await prisma.doctorPayout.create({
+    data: {
+      clinicId: clinic.id, doctorId: doctorA.id, periodStart: at(-14, 0), periodEnd: at(-8, 23, 59),
+      baseMinor: Math.round(collectedMinor / 2), shareBp: 3000, visitFeeMinor: EGP(20), visits: Math.floor(visitCount / 2),
+      shareMinor: Math.round(shareMinor / 2), adjustmentsMinor: 0,
+      totalMinor: Math.round(shareMinor / 2) + Math.floor(visitCount / 2) * EGP(20),
+      status: 'paid', paidAt: at(-7, 18), createdById: owner.id, note: 'مستخلص الأسبوع الماضي',
+    },
+  });
+  await prisma.doctorPayout.create({
+    data: {
+      clinicId: clinic.id, doctorId: doctorA.id, periodStart: at(-7, 0), periodEnd: at(0, 23, 59),
+      baseMinor: collectedMinor, shareBp: 3000, visitFeeMinor: EGP(20), visits: visitCount,
+      shareMinor, adjustmentsMinor: 0, totalMinor: payoutTotal,
+      status: 'unpaid', createdById: owner.id, note: 'مستخلص الأسبوع الحالي',
+    },
+  });
+
   const counts = {
     clinic: clinic.name,
     patients: await prisma.patient.count(),
@@ -296,6 +453,9 @@ async function main() {
     medicines: await prisma.medicine.count(),
     invoices: await prisma.invoice.count(),
     reviewToken: reviewAppt.reviewToken ? 'set' : 'missing',
+    payerInvoices: await prisma.invoice.count({ where: { clinicId: clinic.id, payerId: { not: null } } }),
+    payouts: await prisma.doctorPayout.count({ where: { clinicId: clinic.id } }),
+    cashDays: await prisma.cashDay.count({ where: { clinicId: clinic.id } }),
     owner: owner.email,
   };
   console.log(JSON.stringify(counts, null, 1));
