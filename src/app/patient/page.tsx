@@ -6,6 +6,7 @@ import { api, listOf } from '@/lib/client';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { fmtDateTime } from '@/lib/dates';
+import { fmtEGP } from '@/lib/money';
 import { DateText } from '@/components/Unit';
 
 export default function PatientHome() {
@@ -14,12 +15,14 @@ export default function PatientHome() {
   const [unread, setUnread] = useState(0);
   const [queue, setQueue] = useState<any>({ active: false });
   const [me, setMe] = useState<any>(null);
+  const [invoices, setInvoices] = useState<any[]>([]);
 
   useEffect(() => {
     api('/api/patient/appointments').then(r => setAppts(listOf(r))).catch(() => {});
     api('/api/patient/prescriptions').then(r => setRx(listOf(r))).catch(() => {});
     api('/api/chat/unread').then(d => setUnread(d.unread)).catch(() => {});
     api('/api/patient/me').then(setMe).catch(() => {});
+    api('/api/patient/invoices').then(r => setInvoices(listOf(r))).catch(() => {});
     // live queue — refreshes every 5s so the position updates in real time
     const pollQueue = () => api('/api/patient/queue').then(r => setQueue(listOf(r))).catch(() => {});
     pollQueue();
@@ -28,6 +31,12 @@ export default function PatientHome() {
   }, []);
 
   const upcoming = appts.filter(a => a.status === 'SCHEDULED' && new Date(a.date) >= new Date()).slice(0, 4);
+  // the two things a patient actually opens the portal for: what they owe, and
+  // what happened at the last visit
+  const owedMinor = invoices.reduce((sum, inv) => sum + Math.max(inv.balanceMinor ?? 0, 0), 0);
+  const lastVisit = appts
+    .filter(a => a.status === 'COMPLETED' && new Date(a.date) <= new Date())
+    .sort((a, b) => +new Date(b.date) - +new Date(a.date))[0] ?? null;
 
   return (
     <>
@@ -84,6 +93,19 @@ export default function PatientHome() {
             : <>مفيش دور حالي — <Link href="/patient/doctors" className="font-bold text-primary-text">احجز دكتور</Link> وشوف رقمك في الطابور لايف.</>}
         </div>
       )}
+      {/* two lines, not a redesign: the balance and the last visit */}
+      <div className="mb-5 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+          {owedMinor > 0
+            ? <>عليك <b className="font-mono text-ink">{fmtEGP(owedMinor)}</b> — <Link href="/patient/invoices" className="font-bold text-primary-text">الفواتير</Link></>
+            : <span className="text-soft">مفيش مستحقات عليك ✓</span>}
+        </div>
+        <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
+          {lastVisit
+            ? <span className="text-soft">آخر زيارة: <DateText value={lastVisit.date} /> — {doctorName(lastVisit.doctor)}</span>
+            : <span className="text-soft">مفيش زيارات سابقة</span>}
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="مواعيد قادمة" value={appts.filter(a => a.status === 'SCHEDULED').length} />
         <StatCard label="روشتاتي" value={rx.length} />

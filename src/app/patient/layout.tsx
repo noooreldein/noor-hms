@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { api } from '@/lib/client';
 import { PortalSidebar, PortalMobileNav } from '@/components/patient/PortalSidebar';
+import { Reveal } from '@/components/ui/Reveal';
 
 const PUBLIC = ['/patient/login', '/patient/register', '/patient/doctors', '/patient/verify'];
 
@@ -36,7 +37,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
     return <div className="flex min-h-screen items-center justify-center text-sm text-soft">جاري التحميل...</div>;
   }
 
-  if (isPublic) return <>{children}</>;
+  if (isPublic) return <><Reveal key={pathname}>{children}</Reveal></>;
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -58,7 +59,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
             )}
           </div>
         )}
-        {children}
+        <Reveal key={pathname}>{children}</Reveal>
       </main>
     </div>
   );
