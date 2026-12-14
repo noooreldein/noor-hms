@@ -20,6 +20,12 @@ interface VisitRow {
 
 const emptyLine = (): DiagnosisLine => ({ code: '', text: '' });
 
+/** YYYY-MM-DD in the browser's own timezone. */
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 /**
  * The four sections a visit note is written in. Diagnoses are a list: a code is
  * optional and free text is always enough. A previous visit can be pulled
@@ -39,6 +45,11 @@ export function VisitNoteEditor({
   const [copyFromId, setCopyFromId] = useState('');
   const [form, setForm] = useState({
     doctorId: doctors[0]?.id ?? '',
+    // the day the patient was seen, editable: a note written the morning after belongs
+    // to yesterday, and without this the record is permanently dated when someone typed
+    // the desk's own calendar day, not the UTC one: todayISO() slices an ISO string, which
+    // is yesterday for anyone east of Greenwich between midnight and their offset
+    noteDate: localToday(),
     complaint: '',
     examination: '',
     plan: '',
@@ -77,6 +88,7 @@ export function VisitNoteEditor({
         method: 'POST',
         body: {
           doctorId: form.doctorId,
+          noteDate: form.noteDate || null,
           complaint: form.complaint,
           examination: form.examination,
           plan: form.plan,
@@ -94,6 +106,10 @@ export function VisitNoteEditor({
   return (
     <div>
       <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="field-label">تاريخ الزيارة</label>
+          <DateField value={form.noteDate} onChange={iso => setForm({ ...form, noteDate: iso })} />
+        </div>
         <div>
           <label className="field-label">الطبيب</label>
           <select className="inp" value={form.doctorId} onChange={e => setForm({ ...form, doctorId: e.target.value })}>

@@ -51,7 +51,7 @@ async function main() {
       name: 'مركز النيل الطبي',
       specialty: 'باطنة وأطفال',
       phone: '050 234 7788',
-      address: '٢٧ شارع الجمهورية، المنصورة، الدقهلية',
+      address: '27 شارع الجمهورية، المنصورة، الدقهلية',
       timezone: CAIRO,
     },
   });
@@ -217,8 +217,8 @@ async function main() {
   // noteDate is the day the patient was seen. Without it all three notes carry the
   // second the seed ran, which put three visits stamped 04:19 beside a history spanning
   // two weeks — a record that lies about the day it describes.
-  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: completedToday[0].id, noteDate: completedToday[0].date, complaint: 'صداع وارتفاع في الضغط', examination: 'الضغط 150/95، النبض 88', plan: 'تعديل جرعة الدواء ومتابعة بعد أسبوعين' } });
-  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: reviewAppt.id, noteDate: reviewAppt.date, complaint: 'متابعة الضغط', examination: 'الضغط 138/86', plan: 'الاستمرار على نفس الجرعة' } });
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: completedToday[0].id, noteDate: completedToday[0].date, complaint: 'صداع وارتفاع في الضغط', examination: 'الضغط 150/95، النبض 88', diagnoses: [{ code: 'I10', text: 'ارتفاع ضغط الدم الأساسي' }, { code: 'R51', text: 'صداع' }], plan: 'تعديل جرعة الدواء ومتابعة بعد أسبوعين' } });
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: reviewAppt.id, noteDate: reviewAppt.date, complaint: 'متابعة الضغط', examination: 'الضغط 138/86', diagnoses: [{ code: 'I10', text: 'ارتفاع ضغط الدم الأساسي — تحت السيطرة' }], plan: 'الاستمرار على نفس الجرعة' } });
   await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: null, noteDate: at(-9, 11), complaint: 'فحص دوري', examination: 'سكر صائم 112', plan: 'تحليل تراكمي بعد ثلاثة أشهر' } });
 
   const vitalRows = [
