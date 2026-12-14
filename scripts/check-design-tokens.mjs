@@ -49,6 +49,9 @@ const walk = (dir) => {
       // class, so a class-based gate and a stylesheet scan both miss it
       // A dash between a number and a label resolves to a leading minus in a
       // right-to-left line: «6 — أعد الطلب» reads as −6. Use · or words instead.
+      if (/\d\s*\/\s*[\u0600-\u06FF]|[\u0600-\u06FF]\s*\/\s*\d/.test(line)) {
+        offenders.push(`${path}:${i + 1}  slash between a number and Arabic — bidi rearranges it, use words`);
+      }
       if (/\d\s*—|—\s*\d/.test(line)) {
         offenders.push(`${path}:${i + 1}  dash beside a digit — reads as a minus in RTL, use ·`);
       }

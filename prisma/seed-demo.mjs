@@ -126,12 +126,22 @@ async function main() {
   ];
   const patients = [];
   for (const [name, phone, gender, birth, nid] of patientSpecs) {
+    // a patient with no medical note leaves the file's notes card empty, which
+    // reads as a record nobody has filled in rather than a healthy patient
+    const notes = patients.length === 0
+      ? 'حساسية من البنسلين. ضغط الدم مرتفع من ٢٠٢٣، ملتزم بالعلاج. ممنوع الكافيين بعد العصر.'
+      : patients.length === 1
+        ? 'حساسية موسمية في الربيع. تطعيمات الطفل مكتملة حتى سن ٤ سنوات.'
+        : patients.length === 2
+          ? 'سكر نوع ٢ من ٢٠٢١ — آخر تحليل تراكمي ٧.١. متابعة كل ثلاثة أشهر.'
+          : null;
     patients.push(await prisma.patient.create({
       data: {
         clinicId: clinic.id, name, phone, gender, nationalId: nid,
         birthDate: new Date(`${birth}T00:00:00+02:00`),
         nameNorm: name.replace(/\s+/g, ' ').trim(),
         phoneNorm: phone.replace(/\D/g, ''),
+        ...(notes ? { notes } : {}),
       },
     }));
   }

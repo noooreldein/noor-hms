@@ -26,9 +26,15 @@ export async function embedDocumentFont(doc: PDFDocument): Promise<PDFFont> {
   return doc.embedFont(cachedFont, { subset: false });
 }
 
-export const INK = rgb(0.12, 0.15, 0.2);
-export const MUTED = rgb(0.45, 0.5, 0.56);
-export const RULE = rgb(0.8, 0.84, 0.88);
+// Printed ink is the screen's ink, so a prescription and the screen that made it
+// are not two different greys. A PDF cannot read a CSS variable, so these are the
+// token values written out once, here, and nowhere else in the PDF layer:
+//   INK   = --ink   #111827      MUTED = --soft #6b7280      RULE = --line #e5e7eb
+// A receipt stays ink on white: it is paper, not a screen, so no fills and no
+// accent — the only colour on a printed document is black.
+export const INK = rgb(17 / 255, 24 / 255, 39 / 255);
+export const MUTED = rgb(107 / 255, 114 / 255, 128 / 255);
+export const RULE = rgb(229 / 255, 231 / 255, 235 / 255);
 
 export interface LineOptions {
   /** x of the alignment edge: the right edge for `right`, the left edge for `left`. */

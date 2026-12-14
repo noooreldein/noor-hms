@@ -22,6 +22,7 @@ export default function DoctorsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [form, setForm] = useState<any>(null);
   const [delId, setDelId] = useState<any>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [hoursFor, setHoursFor] = useState<any>(null);
   const [ranges, setRanges] = useState<HourRange[]>([]);
   const [timeOff, setTimeOff] = useState<any[]>([]);
@@ -187,7 +188,7 @@ export default function DoctorsPage() {
                     {/* the contract at a glance: a manager reading a roster wants
                         to know what each doctor is on, not only their fee */}
                     {d.shareBp || d.visitFeeMinor
-                      ? <span className="font-mono">{[d.shareBp ? `${(d.shareBp / 100).toFixed(0)}%` : null, d.visitFeeMinor ? `${fmtEGP(d.visitFeeMinor)}/زيارة` : null].filter(Boolean).join(' + ')}</span>
+                      ? <span className="font-mono">{[d.shareBp ? `${(d.shareBp / 100).toFixed(0)}%` : null, d.visitFeeMinor ? `${fmtEGP(d.visitFeeMinor)} لكل زيارة` : null].filter(Boolean).join(' + ')}</span>
                       : <span className="text-soft">افتراضي</span>}
                   </td>
                   <td className="td font-mono text-xs whitespace-nowrap text-soft" dir="ltr">{d.phone || '—'}</td>
@@ -197,7 +198,16 @@ export default function DoctorsPage() {
                       <Button size="sm" variant="outline" onClick={() => openHours(d)}>مواعيد العمل</Button>
                       <Button size="sm" variant="outline"
                         onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
-                      <Button size="sm" variant="outline" onClick={() => setDelId(d)}>حذف</Button>
+                      <div className="relative">
+                        <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === d.id ? null : d.id)}
+                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
+                        {menuFor === d.id && (<>
+                          <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                          <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
+                            <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(d); }}>حذف الطبيب</button>
+                          </div>
+                        </>)}
+                      </div>
                     </div>
                   </td>
                 </tr>

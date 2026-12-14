@@ -144,7 +144,19 @@ export default function PharmacyPage() {
                   price: (m.priceMinor / 100).toFixed(2), minStock: m.minStock,
                   expiryDate: m.expiryDate ? String(m.expiryDate).slice(0, 10) : '',
                 })}>تعديل</Button>
-                <Button size="sm" variant="danger" onClick={() => setDelId(m.id)}>حذف</Button>
+                {/* a filled destructive button on every row makes deleting the
+                    loudest action on a stock list; it goes behind ⋯ like the
+                    invoice table's does */}
+                <div className="relative">
+                  <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
+                  {menuFor === m.id && (<>
+                    <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
+                    <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
+                      <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(m.id); }}>حذف الدواء</button>
+                    </div>
+                  </>)}
+                </div>
               </div>
               {/* on a phone the row is the shelf check — name, price, stock — and
                   every action lives behind one trigger, so nothing can push the

@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation';
  * render the renewal banner from the signed licence header; everything that
  * needs state lives here.
  */
-export function DashboardShell({ children, banner }: { children: React.ReactNode; banner?: React.ReactNode }) {
+export function DashboardShell({ children, banner, licenceLabel }: { children: React.ReactNode; banner?: React.ReactNode; licenceLabel?: string }) {
   const [clinicName, setClinicName] = useState<string | null>(null);
   const pathname = usePathname();
 
@@ -24,7 +24,7 @@ export function DashboardShell({ children, banner }: { children: React.ReactNode
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <Sidebar clinicName={clinicName || 'عيادتك'} />
+      <Sidebar clinicName={clinicName || 'عيادتك'} licenceLabel={licenceLabel} />
       <main className="min-w-0 flex-1 p-3 sm:p-6 md:p-8">
         {banner}
         {/* one reveal per screen, keyed by route so a navigation replays it; the

@@ -31,7 +31,7 @@ const NAV = [
   { href: '/dashboard/settings', label: 'الإعدادات', icon: 'settings' },
 ];
 
-export function Sidebar({ clinicName }: { clinicName: string }) {
+export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; licenceLabel?: string }) {
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
@@ -77,10 +77,9 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-500/30 text-sm font-bold text-primary-ink">م</div>
           <div className="min-w-0 grow">
             <div className="truncate text-xs font-semibold text-primary-ink">{clinicName}</div>
-            {/* This line used to read «حساب مفعّل ✓» — a claim nothing computed.
-                The real licence state is rendered by LicenseBanner from the signed
-                header; until that state is passed down here, saying nothing is
-                better than asserting a state this component cannot see. */}
+            {/* The licence state, read on the server from the signed header. It
+                used to read «حساب مفعّل ✓» — a claim nothing computed. */}
+            {licenceLabel && <div className="truncate text-[10px] text-inverse-muted">{licenceLabel}</div>}
           </div>
         </div>
         <button onClick={logout} className="mt-2.5 w-full rounded-lg bg-surface/5 px-3 py-1.5 text-[11px] text-inverse-muted transition hover:bg-bad/15 hover:text-bad-ink">

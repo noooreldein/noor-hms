@@ -699,8 +699,17 @@ const closedToday = board?.myClosed ?? null;
                 {(board.points ?? []).map((p: any) => (
                   <tr key={p.pointId ?? p.name}>
                     <td>{p.name}</td>
-                    <td>{p.status === 'open' ? 'مفتوح' : p.status === 'awaiting_handover' ? 'مستني المستلم'
-                      : p.status === 'closed' ? 'مقفول' : 'مافتحش النهاردة'}</td>
+                    <td>
+                      {/* a chip, not a word in the next column: «درج الكاشير» +
+                          «مافتحش النهاردة» read as one sentence otherwise */}
+                      {p.status === 'open'
+                        ? <Badge tone="green" shape="outline">مفتوح</Badge>
+                        : p.status === 'awaiting_handover'
+                          ? <Badge tone="amber" shape="outline">مستني المستلم</Badge>
+                          : p.status === 'closed'
+                            ? <Badge tone="gray" shape="pill">✓ مقفول</Badge>
+                            : <Badge tone="gray" shape="text">مافتحش النهاردة</Badge>}
+                    </td>
                     <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.openingFloatMinor ?? 0)}</td>
                     <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
                     <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.expectedMinor ?? 0)}</td>
