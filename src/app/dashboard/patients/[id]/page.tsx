@@ -17,7 +17,7 @@ import { isolateLtrRuns } from '@/lib/ltr-isolate';
 import { DateField } from '@/components/ui/DateField';
 import { Ident } from '@/components/ui/Ident';
 import { DateText } from '@/components/Unit';
-import { clinicalVisits, missingNotes } from '@/lib/clinical-visits';
+import { ClinicalVisitsPanel } from '@/components/ClinicalVisitsPanel';
 
 /** Numbers, dates and drug names stay whole inside Arabic text on screen too. */
 const iso = (value: unknown) => isolateLtrRuns(String(value ?? ''));
@@ -52,9 +52,7 @@ export default function PatientFilePage() {
   const labs = data.attachments.filter((a: any) => a.kind === 'LAB');
   const imaging = data.attachments.filter((a: any) => a.kind === 'IMAGING');
   const reports = data.attachments.filter((a: any) => a.kind === 'REPORT');
-  // the clinical record is the visits that happened; a note is an attribute of one
-  const clinical = clinicalVisits(data.visits, data.visitNotes);
-  const openNotes = missingNotes(clinical);
+
 
   const startEdit = () => { setWarn(''); setForm({ name: p.name, phone: p.phone, gender: p.gender || '', address: p.address || '', notes: p.notes || '', nationalId: p.nationalId || '', birthDate: p.birthDate ? String(p.birthDate).slice(0, 10) : '' }); setEditing(true); };
   const saveEdit = async () => {
@@ -172,73 +170,20 @@ export default function PatientFilePage() {
           </div>
         </div>
 
-        {/* the clinical record: one row per visit that happened, newest first. The note is an
-            attribute of the visit, so a visit without one is still a visit — with a gap to fill. */}
-        <div className="card lg:col-span-3">
-          <div className="card-head">
-            <h3 className="font-bold">زيارات وملاحظات طبية</h3>
-            <span className="badge bg-primary-50 text-primary-700">{clinical.length} زيارة</span>
-          </div>
-          <div className="card-body max-h-[28rem] overflow-y-auto">
-            {openNotes > 0 && (
-              <div className="mb-2 rounded-lg bg-warn-fill px-3 py-2 text-xs font-semibold text-warn-ink">
-                {openNotes} زيارة تمت وملاحظتها لسه مش مسجلة
-              </div>
-            )}
-            {clinical.map((v: any) => {
-              const n = v.note;
-              const d = v.doctor;
-              return (
-                <div key={v.key} className="border-b border-line py-3 last:border-0">
-                  <div className="mb-1 flex items-center justify-between">
-                    <div className="text-sm font-semibold">{doctorName(d?.name)} <span className="text-[11px] font-normal text-soft">{d?.specialty}</span></div>
-                    {/* the day of the visit, not the moment the row was written */}
-                    <div className="text-[11px] text-soft"><DateText value={v.at} /></div>
-                  </div>
-                  {n ? (
-                    <>
-                      <div className="grid gap-1 text-[13px]">
-                        <div><span className="text-soft">الشكوى: </span>{iso(n.complaint)}</div>
-                        {n.examination && <div><span className="text-soft">الفحص: </span>{iso(n.examination)}</div>}
-                        {Array.isArray(n.diagnoses) && n.diagnoses.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className="text-soft">التشخيص: </span>
-                            {n.diagnoses.map((dg: any, i: number) => (
-                              <span key={i} className="rounded bg-canvas px-1.5 py-0.5 text-[11px]">
-                                {dg.code ? <span className="font-mono text-[10px] text-soft" dir="ltr">{dg.code} </span> : null}{iso(dg.text)}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                        {n.plan && <div><span className="text-soft">الخطة: </span>{iso(n.plan)}</div>}
-                        {n.followUpAt && <div className="text-[11px] text-primary-700">متابعة: <DateText value={n.followUpAt} /></div>}
-                      </div>
-                      <div className="mt-1 flex items-center gap-3">
-                        {n.prescription && <a href={`/api/prescriptions/${n.prescription.id}/pdf`} target="_blank" className="text-[11px] font-bold text-primary-600">طباعة الروشتة</a>}
-                        <button className="text-[11px] text-soft hover:text-ink"
-                          onClick={async () => {
-                            try {
-                              await api(`/api/patients/${id}/visits`, { method: 'POST', body: { doctorId: n.doctorId, copyFromId: n.id } });
-                              toast('تم سحب الزيارة لزيارة جديدة — راجعها وعدّلها'); load();
-                            } catch (e: any) { toast(e.message, 'err'); }
-                          }}>سحب كزيارة جديدة</button>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2 text-[13px]">
-                      <span className="text-soft">الزيارة تمت — الملاحظة لسه مش مسجلة</span>
-                      <button className="text-[11px] font-bold text-primary-600 hover:underline"
-                        onClick={() => { setVisitTarget(v.appointment); setVisitOpen(true); }}>سجّل ملاحظة الزيارة</button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {!clinical.length && (
-              <div className="py-6 text-center text-sm text-soft">لا زيارات تمت لهذا المريض بعد — الزيارة تظهر هنا بعد ما تتم</div>
-            )}
-          </div>
-        </div>
+        {/* the clinical record: the panel counts visits through the one rule in
+            lib/clinical-visits, so its header cannot drift from its rows again */}
+        <ClinicalVisitsPanel
+          className="lg:col-span-3"
+          appointments={data.visits}
+          notes={data.visitNotes}
+          onRecord={a => { setVisitTarget(a); setVisitOpen(true); }}
+          onCopy={async n => {
+            try {
+              await api(`/api/patients/${id}/visits`, { method: 'POST', body: { doctorId: n.doctorId, copyFromId: n.id } });
+              toast('تم سحب الزيارة لزيارة جديدة — راجعها وعدّلها'); load();
+            } catch (e: any) { toast(e.message, 'err'); }
+          }}
+        />
 
         <VitalsPanel patientId={String(id)} />
 

@@ -9,5 +9,8 @@ export default defineConfig({
     // means the database rules were exercised (see the file for the opt-out)
     setupFiles: ['src/lib/__tests__/db-gate.ts'],
   },
+  // the app uses React's automatic JSX runtime; a screen test that renders a component
+  // in node needs the same transform, or every .tsx compiles to React.createElement
+  esbuild: { jsx: 'automatic' },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
 });
