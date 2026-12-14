@@ -312,6 +312,22 @@ async function main() {
       receipts.push({ invoiceId: inv.id, patientId, doctorId, amount: paid });
     }
   }
+  // One invoice past its due date. Billing's whole point is money that is late, and a
+  // billing screen with nothing late on it has nothing to show: it is the only clinic
+  // screen that could not earn a frame. Issued 46 days ago, due 32 days ago, unpaid.
+  {
+    const overdue = await prisma.invoice.create({
+      data: {
+        clinicId: clinic.id, patientId: patients[4].id, doctorId: doctorA.id, number: 'INV-2026-0020',
+        subtotalMinor: EGP(420), totalMinor: EGP(420), paidMinor: 0, status: 'UNPAID',
+        issuedAt: at(-46, 10, 20), dueAt: at(-32, 12),
+      },
+    });
+    await prisma.invoiceLine.create({
+      data: { invoiceId: overdue.id, description: 'كشف واستشارة', qty: 1, unitMinor: EGP(420), lineTotalMinor: EGP(420), position: 0 },
+    });
+  }
+
   let n = 0;
   for (const r of receipts) {
     n += 1;

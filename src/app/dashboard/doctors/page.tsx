@@ -423,7 +423,7 @@ export default function DoctorsPage() {
                 {/* «من … إلى …» rather than an arrow: in a right-to-left line the arrow
                     points at the start date, so the period reads backwards, and a reader
                     checking a payout should not have to work out which end is which */}
-                <span className="font-mono">من <DateText value={shareData.summary.from} /> إلى <DateText value={shareData.summary.to} /></span>
+                <span className="font-mono">من <DateText value={shareData.summary.from} /> إلى <DateText value={lastIncluded(shareData.summary.to)} /></span>
                 <Button size="sm" variant="outline" onClick={() => loadShareMonth(0)}>الشهر الحالي</Button>
                 <Button size="sm" variant="outline" onClick={() => loadShareMonth(-1)}>الشهر اللي فات</Button>
               </div>
@@ -435,7 +435,7 @@ export default function DoctorsPage() {
                 {!(shareData.payouts ?? []).length && <div className="text-xs text-soft">مفيش مستخلصات لسه</div>}
                 {(shareData.payouts ?? []).map((p: any) => (
                   <div key={p.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
-                    <span className="font-mono">من <DateText value={p.periodStart} /> إلى <DateText value={p.periodEnd} /></span>
+                    <span className="font-mono">من <DateText value={p.periodStart} /> إلى <DateText value={lastIncluded(p.periodEnd)} /></span>
                     <span className="font-mono font-bold">{fmtEGP(p.totalMinor)}</span>
                     <span className={p.status === 'paid' ? 'text-soft' : 'text-warn-ink'}>{p.status === 'paid' ? 'مصروف' : 'غير مصروف'}</span>
                     {p.status !== 'paid' && <Button size="sm" variant="outline" onClick={() => payOut(p.id)}>تم الصرف</Button>}
@@ -466,6 +466,21 @@ export default function DoctorsPage() {
       )}
     </>
   );
+}
+
+/**
+ * The last day a period includes.
+ *
+ * Payout periods are half-open [start, end): a payout ending 06/12 and one starting 06/12
+ * are adjacent, not overlapping, which is what the overlap guard relies on. Printing that
+ * exclusive bound as «إلى 01/01/2027» on a December statement makes a reader work out
+ * whether New Year's Day is inside December, so the screen shows the last included day and
+ * the arithmetic keeps the exclusive one. Do not "fix" this by adding a day to the query.
+ */
+function lastIncluded(iso: string): Date {
+  const d = new Date(iso);
+  d.setDate(d.getDate() - 1);
+  return d;
 }
 
 /** "09:30" → 570 */
