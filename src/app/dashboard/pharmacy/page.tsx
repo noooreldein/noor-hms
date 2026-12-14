@@ -74,12 +74,13 @@ export default function PharmacyPage() {
   };
 
   const low = rows.filter(m => m.low);
-  const expiring = rows.filter(m => m.expiryState === 'expiring' || m.expiryState === 'expired');
+  const expiring = rows.filter(m => m.expiryState === 'expiring');
+  const expired = rows.filter(m => m.expiryState === 'expired');
   // the shelf figures come from the API over the whole matching set; the row lists above are only
   // what is on screen, and are used for the row badges, not for the totals
   const shelf = (summary as any) ?? {
     inventoryValueMinor: rows.reduce((sum, m) => sum + m.stock * m.priceMinor, 0),
-    lowCount: low.length, expiringCount: expiring.length,
+    lowCount: low.length, expiringCount: expiring.length, expiredCount: expired.length,
   };
   const value = rows.reduce((s, m) => s + m.stock * m.priceMinor, 0);
 
@@ -107,11 +108,15 @@ export default function PharmacyPage() {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 min-[1360px]:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 min-[1360px]:grid-cols-5">
         <StatCard label="أدوية مسجلة" value={total ?? rows.length} />
         <StatCard label="قيمة المخزون" value={shelf.inventoryValueMinor} format="money" />
         <StatCard label="تحت حد الطلب" value={shelf.lowCount} tone={shelf.lowCount ? 'text-warn-ink' : 'text-ink'} />
-        <StatCard label="أدوية قاربت على الانتهاء" value={shelf.expiringCount} tone={shelf.expiringCount ? 'text-bad-ink' : 'text-ink'} />
+        {/* the two expiry figures are separate because they ask for different things: one is
+            «do not dispense this», the other «order more of this», and they share neither a
+            number nor a colour */}
+        <StatCard label="منتهي الصلاحية" value={shelf.expiredCount ?? 0} tone={shelf.expiredCount ? 'text-bad-ink' : 'text-ink'} />
+        <StatCard label="قرب الانتهاء" value={shelf.expiringCount} tone={shelf.expiringCount ? 'text-warn-ink' : 'text-ink'} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

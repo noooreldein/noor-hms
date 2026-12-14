@@ -44,7 +44,10 @@ export async function GET(req: NextRequest) {
   const summary = {
     inventoryValueMinor: shelf.reduce((sum, m) => sum + m.stock * m.priceMinor, 0),
     lowCount: shelf.filter(m => m.stock <= m.minStock).length,
-    expiringCount: shelf.filter(m => ['expiring', 'expired'].includes(expiryState(m.expiryDate, now))).length,
+    // two numbers, because they are two instructions: «منتهي» means do not dispense this,
+    // «قرب الانتهاء» means order more of it. One mixed figure could not be acted on
+    expiredCount: shelf.filter(m => expiryState(m.expiryDate, now) === 'expired').length,
+    expiringCount: shelf.filter(m => expiryState(m.expiryDate, now) === 'expiring').length,
   };
 
   const envelope = pageEnvelope(rows.map(m => ({
