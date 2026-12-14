@@ -1,0 +1,58 @@
+import { defineWorkspace } from 'vitest/config';
+import path from 'path';
+
+/**
+ * Two projects, because the tests are two different things.
+ *
+ * The database tests share one Postgres. Run in parallel they deadlock on each other's
+ * rows — a real 40P01 in pharmacy-db, and a money-audit drift that was another file's
+ * invoice in flight — and a suite that goes red on a commit which changed a fixtures
+ * script teaches everyone to ignore it. They run one file at a time.
+ *
+ * Everything else keeps its parallelism: it has no shared state, and it is the part that
+ * is fast for a reason.
+ */
+const shared = {
+  resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  // the app uses React's automatic JSX runtime; a screen test that renders a component
+  // in node needs the same transform
+  esbuild: { jsx: 'automatic' as const },
+};
+
+const DB_TESTS = [
+  'src/lib/__tests__/appointment-overlap.test.ts',
+  'src/lib/__tests__/credit-note-number.test.ts',
+  'src/lib/__tests__/credit-notes-db.test.ts',
+  'src/lib/__tests__/doctor-share-credit.test.ts',
+  'src/lib/__tests__/money-audit-db.test.ts',
+  'src/lib/__tests__/money-db.test.ts',
+  'src/lib/__tests__/payout-overlap-db.test.ts',
+  'src/lib/__tests__/pharmacy-db.test.ts',
+  'src/lib/__tests__/rls-deny-all.test.ts',
+  'src/lib/__tests__/whatsapp-db.test.ts',
+  'src/lib/__tests__/whatsapp-session-db.test.ts',
+];
+
+export default defineWorkspace([
+  {
+    ...shared,
+    test: {
+      name: 'unit',
+      environment: 'node',
+      include: ['src/**/*.test.ts'],
+      exclude: ['**/node_modules/**', ...DB_TESTS],
+      setupFiles: ['src/lib/__tests__/db-gate.ts'],
+    },
+  },
+  {
+    ...shared,
+    test: {
+      name: 'db',
+      environment: 'node',
+      include: DB_TESTS,
+      setupFiles: ['src/lib/__tests__/db-gate.ts'],
+      // one database, one file at a time
+      fileParallelism: false,
+    },
+  },
+]);
