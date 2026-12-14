@@ -43,7 +43,7 @@ export default function OverviewPage() {
           )}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 min-[1360px]:grid-cols-4">
         <StatCard label="إجمالي المرضى" value={k.patients} />
         <StatCard label="مواعيد اليوم" value={k.todayAppointments} />
         <StatCard label="محصل الشهر" value={k.revenueMonthMinor} format="money" />

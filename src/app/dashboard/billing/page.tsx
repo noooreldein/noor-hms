@@ -190,7 +190,7 @@ export default function BillingPage() {
   return (
     <>
       <DrawerCard />
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 min-[1360px]:grid-cols-4">
         <StatCard label="إجمالي الفواتير (الكل)" value={summary.invoicedMinor ?? 0} format="money" />
         {/* collected and outstanding are ordinary figures, not good news and a
             fault: an unpaid invoice is a receivable, so neither is coloured */}
