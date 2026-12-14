@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { doctorShareSummary } from '../doctor-share';
+import { createPayout, doctorShareSummary } from '../doctor-share';
 import { issueCreditNote } from '../credit-notes';
 import './db-gate';
 
@@ -99,5 +99,49 @@ describe('a credit note on the doctor statement', () => {
     // the arithmetic the reader does on the screen: lines minus credits equals the total
     expect(fromBreakdown - fromCredits).toBe(summary.shareMinor);
     expect(summary.totalMinor).toBe(summary.shareMinor + summary.adjustmentsMinor);
+    // no payout was raised yet, so nothing claims the period changed after one
+    expect(summary.changedAfterPayout).toBeNull();
+  });
+
+  itDb('says the period moved when a note lands after the statement was raised', async () => {
+    const from = new Date('2026-03-01T00:00:00Z');
+    const to = new Date('2026-04-01T00:00:00Z');
+
+    const invoice = await prisma!.invoice.create({
+      data: {
+        clinicId, patientId, doctorId, number: `INV-SH2-${Date.now()}`,
+        subtotalMinor: 30000, totalMinor: 30000, paidMinor: 30000, status: 'PAID',
+        visitCancelledAt: new Date(),
+        issuedAt: new Date('2026-03-05T10:00:00Z'),
+        lines: { create: [{ description: 'كشف', qty: 1, unitMinor: 30000, lineTotalMinor: 30000, position: 0 }] },
+      },
+    });
+    await prisma!.payment.create({
+      data: {
+        clinicId, invoiceId: invoice.id, patientId, doctorId, receiptNumber: `RCP-SH2-${Date.now()}`,
+        method: 'CASH', amountMinor: 30000, receivedAt: new Date('2026-03-05T10:30:00Z'),
+      },
+    });
+
+    // the statement is raised first: at this point the period owes 90.00 and nothing is flagged
+    const payout = await createPayout({
+      clinicId, doctorId, periodStart: from, periodEnd: to, userId: 'test-user',
+    });
+    const before = await doctorShareSummary({ clinicId, doctorId, from, to });
+    expect(before.shareMinor).toBe(9000);
+    expect(before.changedAfterPayout).toBeNull();
+
+    // then the note lands, dated after the payout was created
+    await issueCreditNote({ clinicId, invoiceId: invoice.id, amountMinor: 10000, reason: 'CANCELLED_VISIT' });
+    const after = await doctorShareSummary({ clinicId, doctorId, from, to });
+    expect(after.shareMinor).toBe(6000);
+    expect(after.changedAfterPayout).not.toBeNull();
+    expect(after.changedAfterPayout!.payoutId).toBe(payout.id);
+    expect(after.changedAfterPayout!.shareMinor).toBe(3000);
+    expect(after.changedAfterPayout!.creditedMinor).toBe(10000);
+
+    // the payout row itself is a snapshot and did not move
+    const stillThere = await prisma!.doctorPayout.findUniqueOrThrow({ where: { id: payout.id } });
+    expect(stillThere.shareMinor).toBe(9000);
   });
 });

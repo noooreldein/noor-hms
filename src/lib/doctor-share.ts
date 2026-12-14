@@ -36,6 +36,19 @@ export interface ShareCreditLine {
   issuedAt: string;
 }
 
+/** A period whose statement was already raised, and a note that landed after it. */
+export interface ShareChangedAfterPayout {
+  payoutId: string;
+  raisedAt: string;
+  periodStart: string;
+  periodEnd: string;
+  status: string;
+  /// what the late note took off this period's share
+  shareMinor: number;
+  creditedMinor: number;
+  noteNumbers: string[];
+}
+
 export interface ShareSummary {
   doctorId: string;
   from: string;
@@ -55,6 +68,10 @@ export interface ShareSummary {
   creditedMinor: number;
   /// the share those notes took back, one line each, so the doctor can read why
   creditLines: ShareCreditLine[];
+  /// set when a note landed on a period whose statement had already been raised: the payout
+  /// is a snapshot and did not move, and the page says so instead of showing a different
+  /// number with no explanation
+  changedAfterPayout: ShareChangedAfterPayout | null;
 }
 
 export class ShareError extends Error {
@@ -226,6 +243,32 @@ export async function doctorShareSummary(params: {
   const creditedMinor = pricedCreditLines.reduce((sum, l) => sum + l.amountMinor, 0);
   // what the doctor is actually paid on: collected, less what the notes reversed
   const baseMinor = Math.max(0, grossBaseMinor - creditedMinor);
+
+  // ---- did this period move after its statement was raised? --------------------
+  // The reversal belongs to the period the money was collected in, so a note issued later can
+  // change a period that was already paid out. The payout is a snapshot and stays as it was;
+  // this flag is what stops a reader seeing a number they remember with no explanation.
+  const payoutsInPeriod = await prisma.doctorPayout.findMany({
+    where: { clinicId, doctorId, periodStart: { lt: to }, periodEnd: { gt: from } },
+    orderBy: { periodStart: 'desc' },
+    select: { id: true, createdAt: true, periodStart: true, periodEnd: true, status: true },
+  });
+  let changedAfterPayout: ShareChangedAfterPayout | null = null;
+  for (const payout of payoutsInPeriod) {
+    const late = pricedCreditLines.filter(l => new Date(l.issuedAt) > payout.createdAt);
+    if (!late.length) continue;
+    changedAfterPayout = {
+      payoutId: payout.id,
+      raisedAt: payout.createdAt.toISOString(),
+      periodStart: payout.periodStart.toISOString(),
+      periodEnd: payout.periodEnd.toISOString(),
+      status: payout.status,
+      shareMinor: late.reduce((sum, l) => sum + l.shareMinor, 0),
+      creditedMinor: late.reduce((sum, l) => sum + l.amountMinor, 0),
+      noteNumbers: [...new Set(late.map(l => l.noteNumber))],
+    };
+    break;
+  }
   const visits = breakdown.reduce((sum, r) => sum + r.visits, 0);
   // the total is what the breakdown pays minus what the notes took back: the two sides of the
   // statement are the same arithmetic, so a breakdown that did not add up could not be built
@@ -247,6 +290,7 @@ export async function doctorShareSummary(params: {
     grossBaseMinor,
     creditedMinor,
     creditLines: pricedCreditLines,
+    changedAfterPayout,
   };
 }
 

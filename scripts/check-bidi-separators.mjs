@@ -30,6 +30,12 @@ function walk(dir) {
   return out;
 }
 
+// A minus sign before a figure is the one separator that is not caught by the patterns above,
+// because it sits next to digits on one side only: in an RTL line it can render at the trailing
+// edge, where it reads as a dash. Parentheses are the accounting convention for a reversal and
+// are unambiguous in both directions, so U+2212 is refused in source outright.
+const MINUS_SIGN = /\u2212/;
+
 const problems = [];
 for (const root of ROOTS) {
   for (const file of walk(root)) {
@@ -39,6 +45,9 @@ for (const root of ROOTS) {
       // dates like 12/11/2026 and ranges like 9-13 are digits on both sides: allowed
       for (const { re, what } of PATTERNS) {
         if (re.test(line)) problems.push(`${file}:${i + 1}: ${what} — ${line.trim().slice(0, 90)}`);
+      }
+      if (MINUS_SIGN.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        problems.push(`${file}:${i + 1}: minus sign in text — use parentheses for a reversal — ${line.trim().slice(0, 80)}`);
       }
     });
   }

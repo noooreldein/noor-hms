@@ -427,13 +427,27 @@ export default function DoctorsPage() {
                     <div key={`${line.noteNumber}-${line.category}-${i}`} className="flex items-center justify-between border-b border-line py-1 text-xs">
                       <span className="font-semibold text-bad-ink">إشعار دائن {line.noteNumber}</span>
                       <span className="font-mono text-soft">{line.invoiceNumber}</span>
-                      <span className="font-mono text-soft">− {fmtEGP(line.amountMinor)}</span>
-                      <span className="font-mono font-bold text-bad-ink">− {fmtEGP(line.shareMinor)}</span>
+                      {/* parentheses, not a leading minus: a minus in front of a number in an
+                          RTL line can render at the trailing edge, and red cannot carry a sign
+                          in black and white or for a reader who cannot see the colour */}
+                      <span className="font-mono text-soft">({fmtEGP(line.amountMinor)})</span>
+                      <span className="font-mono font-bold text-bad-ink">({fmtEGP(line.shareMinor)})</span>
                     </div>
                   ))}
                   {(shareData.summary.creditLines ?? []).length > 0 && (
                     <div className="mt-1 text-[11px] text-soft">
                       الإشعارات دي بترد مبلغ اتحصل على زيارة اتلغت، فالمستحق بيقل بنسبتها — مش النسبة اللي اتغيرت.
+                    </div>
+                  )}
+                  {/* the period moved after its statement was raised: say so, and say that the
+                      payout itself is a snapshot, or a reader sees a number they remember and
+                      has nothing to explain it */}
+                  {shareData.summary.changedAfterPayout && (
+                    <div className="mt-2 rounded-lg bg-warn-fill px-3 py-2 text-[11.5px] leading-6 text-warn-ink">
+                      الفترة دي اتعملها مستخلص قبل الإشعار{(shareData.summary.changedAfterPayout.noteNumbers ?? []).length > 1 ? 'ات' : ''}
+                      {' '}{(shareData.summary.changedAfterPayout.noteNumbers ?? []).join(' · ')}، والرقم فوق اتغير بعدها بمبلغ{' '}
+                      <b className="font-mono">{fmtEGP(shareData.summary.changedAfterPayout.shareMinor)}</b>.
+                      المستخلص اللي اتصرف ثابت زي ما هو — ده بيان الفترة الحالي، والفرق محتاج يتسوى مع الطبيب.
                     </div>
                   )}
 
