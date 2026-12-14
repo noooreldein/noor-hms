@@ -33,7 +33,9 @@ async function main() {
     prisma.prescription.deleteMany(), prisma.vital.deleteMany(), prisma.visitNote.deleteMany(),
     prisma.appointment.deleteMany(), prisma.medicine.deleteMany(), prisma.service.deleteMany(),
     prisma.doctorTimeOff.deleteMany(), prisma.workingHours.deleteMany(), prisma.clinicHours.deleteMany(),
-    prisma.patient.deleteMany(), prisma.doctor.deleteMany(), prisma.user.deleteMany(),
+    prisma.patient.deleteMany(), prisma.patientUser.deleteMany(),
+    prisma.doctor.deleteMany(), prisma.user.deleteMany(),
+    prisma.chatMessage.deleteMany(), prisma.chatThread.deleteMany(),
     prisma.invoiceCounter.deleteMany(), prisma.receiptCounter.deleteMany(), prisma.clinic.deleteMany(),
   ]);
 
@@ -258,6 +260,31 @@ async function main() {
       },
     });
   }
+  // One real conversation, so the messages screen shows what it does on a fresh
+  // deploy instead of an empty inbox. Nothing here is sent: with no WhatsApp
+  // provider connected the clinic's reply is logged in the outbox, which is the
+  // state the settings screen explains in amber.
+  await prisma.chatThread.create({
+    data: {
+      clinicId: clinic.id, doctorId: doctorA.id, patientUserId: patientUser.id,
+      lastMessageAt: at(0, 13, 51),
+      messages: {
+        create: [
+          {
+            senderType: 'PATIENT',
+            body: 'مساء الخير يا دكتور، الضغط النهاردة ١٤٥ على ٩٠. أكمل على نفس الجرعة؟',
+            readAt: at(0, 13, 55), createdAt: at(0, 13, 51),
+          },
+          {
+            senderType: 'DOCTOR',
+            body: 'كمّل على نفس الجرعة يا أستاذ أحمد، وقيس الضغط مرتين في اليوم وسجّله. لو فضل فوق ١٤٠ تعال العيادة بكرة.',
+            readAt: at(0, 14, 40), createdAt: at(0, 14, 34),
+          },
+        ],
+      },
+    },
+  });
+
   await prisma.invoiceCounter.create({ data: { clinicId: clinic.id, lastNumber: 5 } });
   await prisma.receiptCounter.create({ data: { clinicId: clinic.id, lastNumber: receipts.length } });
 

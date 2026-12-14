@@ -29,7 +29,7 @@ export default function ClinicMessagesPage() {
       <div className="grid h-[calc(100vh-13.5rem)] gap-4 lg:h-[calc(100vh-9.5rem)] lg:grid-cols-[320px_1fr]">
         <div className={`${activeThread ? 'hidden lg:block' : ''} max-h-[calc(100vh-11rem)] overflow-y-auto lg:h-full lg:max-h-none lg:pr-1`}>
           <ThreadList threads={threads} activeId={active ?? undefined} onPick={t => setActive(t.id)}
-            renderTitle={t => `${t.patient} — د. ${t.doctor}`} />
+            renderTitle={t => `${t.patient} — ${doctorName(t.doctor)}`} />
         </div>
         {activeThread ? (
           <div className="h-full min-h-0 [&>div]:h-full [&>div]:min-h-0">
