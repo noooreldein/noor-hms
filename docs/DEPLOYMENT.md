@@ -7,7 +7,19 @@
 3. ضعه في `DATABASE_URL` وأضف: `?sslmode=require&pgbouncer=true&connection_limit=1`
    - مثال: `postgresql://postgres.abcxyz:PASS@aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true&connection_limit=1`
 4. محلياً: `npm run db:migrate` لإنشاء الجداول من `prisma/migrations` (استخدم رابط Session pooler المنفذ 5432 لأوامر البناء المحلية)
-5. ملاحظة: لا تفعّل ميزات Supabase الأخرى (Auth/Storage) — النظام يستخدم Prisma مباشرة على Postgres، Supabase هنا مستضيف قاعدة بيانات فقط
+5. **مهم — سطح الـ REST:** Supabase مش «مستضيف قاعدة بيانات» وخلاص. كل مشروع Supabase بينشر
+   سكيما `public` على PostgREST، ودور `anon` بياخد صلاحيات على الجداول افتراضياً. النظام مش
+   بيستخدم الواجهة دي (بيتكلم مع Postgres مباشرة بـ Prisma)، لكن **صلاحية على الجدول هي صلاحية**:
+   من غير RLS، أي حد معاه الـ anon key بتاع المشروع بيقرأ المرضى والفواتير والملاحظات.
+   - الميجريشن `enable_rls_deny_all` بتقفل ده: بتفعّل RLS على **كل** جداول `public` (القائمة
+     بتتقرأ من `pg_tables`، مش مكتوبة بإيد) وبترجع صلاحيات `anon` و`authenticated` عن الجداول
+     والـ sequences والدوال، وبتظبط الـ default privileges عشان أي جدول يتعمل بعد كده يفضل مقفول.
+     مفيش policies: الرفض هو السياسة.
+   - التطبيق مش بيتأثر، لأن الاتصال بيتم بمالك الجداول، والمالك بيتخطى RLS في Postgres.
+   - متضيفش policies إلا لو فيه شاشة بتحتاج تقرأ من Supabase client — النظام كله مش محتاج ده.
+   - متفعّلش ميزات Supabase التانية (Auth/Storage) — مش مستخدمة.
+6. بديل أبسط: Neon أو أي Postgres عادي — مفيش PostgREST من الأساس، فالسطح ده مش موجود.
+   الميجريشن بتشتغل عادي وبتتحول لـ no-op لو الدورين مش موجودين، فاختيار المستضيف مش بيغير حاجة.
 
 ### ترقية نسخة قديمة كانت بتستخدم `prisma db push`
 النسخ اللي قبل الميجريشن بتديها الجداول موجودة بالفعل لكن من غير سجل ميجريشن، فلازم
