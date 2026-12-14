@@ -27,3 +27,30 @@ export function discoverRoutes(dir = join('src', 'app'), segments = [], out = { 
   }
   return out;
 }
+
+/**
+ * A concrete URL for a dynamic route, found by following a link on the screen that lists it.
+ *
+ * A synthetic id (`/dashboard/patients/abc123`) renders a not-found page, and a not-found page
+ * passes every visual gate: no accents, no overflow, nothing to measure. So the gate asks the
+ * app for a real one — visit the parent screen, take the first href that matches the pattern.
+ * When no link exists (a page reachable only from an email, say) the route stays uncovered and
+ * the caller reports it as such rather than pretending.
+ */
+export async function resolveDynamicRoute(page, baseUrl, pattern) {
+  const parent = pattern.replace(/\/\[[^\]]+\].*$/, '') || '/';
+  const prefix = pattern.replace(/\[[^\]]+\]/, '');
+  try {
+    await page.goto(baseUrl + parent, { waitUntil: 'networkidle2' });
+    await new Promise(r => setTimeout(r, 400));
+    const href = await page.evaluate(pfx => {
+      const link = [...document.querySelectorAll('a[href]')]
+        .map(a => a.getAttribute('href'))
+        .find(h => h.startsWith(pfx) && h.length > pfx.length && !h.includes('['));
+      return link || null;
+    }, prefix);
+    return href;
+  } catch {
+    return null;
+  }
+}

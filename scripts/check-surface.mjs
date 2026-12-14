@@ -26,7 +26,7 @@ const BROWSER = process.env.CHROME
   || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync)
   || 'google-chrome';
 
-import { discoverRoutes } from './lib/discover-routes.mjs';
+import { discoverRoutes, resolveDynamicRoute } from './lib/discover-routes.mjs';
 
 const B = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const EMAIL = process.env.STAFF_EMAIL || 'hoda@nileclinic.eg';
@@ -34,7 +34,9 @@ const PASSWORD = process.env.STAFF_PASSWORD || 'clinic-demo-2026';
 const s = ms => new Promise(r => setTimeout(r, ms));
 
 // the screens, discovered from src/app — see scripts/lib/discover-routes.mjs for why
-const { routes: ROUTES, dynamic: DYNAMIC } = discoverRoutes();
+const discovered = discoverRoutes();
+const ROUTES = [...discovered.routes];
+const UNCOVERED = [];
 
 const b = await puppeteer.launch({
   executablePath: BROWSER,
@@ -49,6 +51,13 @@ await p.type('input[type=password]', PASSWORD);
 await p.click('button.btn-primary');
 await p.waitForFunction(() => location.pathname.startsWith('/dashboard'));
 await s(600);
+
+// a dynamic route is covered only when a real record's URL can be found: a synthetic id renders
+// a not-found page, and a not-found page passes every measurement here
+for (const pattern of discovered.dynamic) {
+  const concrete = await resolveDynamicRoute(p, B, pattern);
+  if (concrete) ROUTES.push(concrete); else UNCOVERED.push(pattern);
+}
 
 const accent = await p.evaluate(() => {
   const pill = document.querySelector('nav.nav-strip > [aria-hidden="true"]');
@@ -74,7 +83,7 @@ for (const route of ROUTES) {
   console.log(`  ${route}: ${found.length}${found.length ? ' (' + found.join(', ') + ')' : ''}`);
 }
 
-if (DYNAMIC.length) console.log(`  not covered (dynamic route): ${DYNAMIC.join(', ')}`);
+if (UNCOVERED.length) console.log(`  not covered (no real record to open): ${UNCOVERED.join(', ')}`);
 await b.close();
 if (problems.length) {
   console.error('surface: FAILED — one filled accent per screen');

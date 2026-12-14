@@ -32,16 +32,19 @@ const BROWSER = process.env.CHROME
   || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync)
   || 'google-chrome';
 
-import { discoverRoutes } from './lib/discover-routes.mjs';
+import { discoverRoutes, resolveDynamicRoute } from './lib/discover-routes.mjs';
 
 const B = process.env.BASE_URL || 'http://127.0.0.1:3000';
 const EMAIL = process.env.STAFF_EMAIL || 'hoda@nileclinic.eg';
 const PASSWORD = process.env.STAFF_PASSWORD || 'clinic-demo-2026';
 const WIDTHS = (process.env.WIDTHS || '1440,1366,1280').split(',').map(Number);
-const MIN_CHILD = 24;
 const s = ms => new Promise(r => setTimeout(r, ms));
 
-const { routes: ROUTES, dynamic: DYNAMIC } = discoverRoutes();
+const discovered = discoverRoutes();
+const ROUTES = [...discovered.routes];
+// a dynamic route is covered only when a real record's URL can be found; a synthetic id would
+// render a not-found page and pass every measurement here
+const UNCOVERED = [];
 
 const b = await puppeteer.launch({
   executablePath: BROWSER,
@@ -57,7 +60,14 @@ await p.click('button.btn-primary');
 await p.waitForFunction(() => location.pathname.startsWith('/dashboard'));
 await s(600);
 
-const measure = () => p.evaluate(MIN => {
+// a dynamic route is covered only when a real record's URL can be found: a synthetic id renders
+// a not-found page, and a not-found page passes every measurement here
+for (const pattern of discovered.dynamic) {
+  const concrete = await resolveDynamicRoute(p, B, pattern);
+  if (concrete) ROUTES.push(concrete); else UNCOVERED.push(pattern);
+}
+
+const measure = () => p.evaluate(() => {
   const problems = [];
   const skipped = [];
   const nodes = document.querySelectorAll('div, section, form, ul, li, table, tbody, tr, header, footer, main, aside, article');
@@ -84,27 +94,37 @@ const measure = () => p.evaluate(MIN => {
     const minChild = Math.round(Math.min(...rects.map(r => r.width)));
     const label = `${el.tagName.toLowerCase()}.${(el.className.toString() || '').split(' ').filter(Boolean).slice(0, 3).join('.')}`;
     if (overLeft > 1 || overRight > 1) problems.push({ label, overLeft, overRight, kids: kids.length });
-    else if (minChild < MIN && box.width > 200) {
-      // only a squeezed child that carries words is a defect: an 18px icon and an empty spacer
-      // are the size they are on purpose, and a rule that cannot tell them apart gets switched off
-      const thin = kids.find(k => k.getBoundingClientRect().width < MIN);
-      // a one-character child is a divider («|» between two facts), not a column that lost a
-      // fight with its neighbours; a column needs at least two characters to be a column
-      const words = (thin?.textContent || '').trim();
-      const isDivider = words.length < 2;
-      if (words && !isDivider) problems.push({ label, squeezed: minChild, kids: kids.length, words: words.slice(0, 24) });
+    else {
+      // Width alone is not evidence: «ذكر» at 11px really is 16px wide, and a rule that calls
+      // that a clipped column is a rule someone turns off within a week. The defect is text that
+      // does not fit its own box, so each child's text is measured against its content box.
+      for (const k of kids) {
+        const words = (k.textContent || '').trim();
+        if (words.length < 2) continue; // a one-character child is a divider, not a column
+        const kcs = getComputedStyle(k);
+        const krect = k.getBoundingClientRect();
+        const contentW = krect.width - (parseFloat(kcs.paddingLeft) || 0) - (parseFloat(kcs.paddingRight) || 0);
+        if (k.scrollWidth > k.clientWidth + 1 || contentW < 4) {
+          problems.push({ label, clipped: Math.round(contentW), kids: kids.length, words: words.slice(0, 24) });
+          break;
+        }
+      }
     }
   }
   return { problems, skipped: skipped.length };
-}, MIN_CHILD);
+});
 
 const rows = [];
 const failures = [];
-for (const width of WIDTHS) {
-  await p.setViewport({ width, height: 1000 });
-  for (const route of ROUTES) {
-    await p.goto(B + route, { waitUntil: 'networkidle2' });
-    await s(350);
+// one page load per route, three measurements: the viewport is a property of the window, so
+// re-navigating for each width triples the run time and measures the same DOM
+for (const route of ROUTES) {
+  await p.setViewport({ width: WIDTHS[0], height: 1000 });
+  await p.goto(B + route, { waitUntil: 'networkidle2' });
+  await s(300);
+  for (const width of WIDTHS) {
+    await p.setViewport({ width, height: 1000 });
+    await s(220);
     const { problems, skipped } = await measure();
     const worst = problems.reduce((m, x) => Math.max(m, x.overLeft || 0, x.overRight || 0, x.squeezed ? 1 : 0), 0);
     rows.push({ width, route, problems: problems.length, worst, skipped });
@@ -121,11 +141,11 @@ for (const width of WIDTHS) {
     console.log(`  ${r.route}: ${r.problems ? `${r.problems} overflow` : 'ok'}${r.skipped ? ` (${r.skipped} scrolling container${r.skipped > 1 ? 's' : ''} skipped)` : ''}`);
   }
 }
-if (DYNAMIC.length) console.log(`\nnot covered (dynamic route): ${DYNAMIC.join(', ')}`);
+if (UNCOVERED.length) console.log(`\nnot covered (no real record to open): ${UNCOVERED.join(', ')}`);
 await b.close();
 if (failures.length) {
-  console.error('\noverflow: FAILED — content outside its container, or a column squeezed below 24px');
-  for (const f of failures) for (const x of f.problems) console.error(`  ${f.width}px ${f.route}: ${x.label} ${x.overLeft > 1 ? `overflows the start edge by ${x.overLeft}px ` : ''}${x.overRight > 1 ? `overflows the end edge by ${x.overRight}px ` : ''}${x.squeezed ? `child squeezed to ${x.squeezed}px («${x.words}»)` : ''}`);
+  console.error('\noverflow: FAILED — content outside its container, or text clipped inside its own box');
+  for (const f of failures) for (const x of f.problems) console.error(`  ${f.width}px ${f.route}: ${x.label} ${x.overLeft > 1 ? `overflows the start edge by ${x.overLeft}px ` : ''}${x.overRight > 1 ? `overflows the end edge by ${x.overRight}px ` : ''}${x.clipped ? `text «${x.words}» clipped inside ${x.clipped}px` : ''}`);
   process.exit(1);
 }
 console.log('\noverflow: nothing outside its container at any measured width');

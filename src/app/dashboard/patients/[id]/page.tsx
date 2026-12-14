@@ -114,7 +114,9 @@ export default function PatientFilePage() {
         <div className="flex items-center gap-2">
           <a href={`/api/patients/${id}/export`} className="btn-outline btn-sm inline-block">تصدير الملف</a>
           <Button size="sm" variant="outline" onClick={() => setVisitOpen(true)}>+ زيارة جديدة</Button>
-          <Button size="sm" onClick={startEdit}>تعديل البيانات</Button>
+          {/* the file's single primary action is «إضافة» (a visit, a vital); editing the record is
+              a management action beside it, so it carries the outline, not a second fill */}
+          <Button variant="outline" size="sm" onClick={startEdit}>تعديل البيانات</Button>
         </div>
       </div>
 
@@ -123,11 +125,11 @@ export default function PatientFilePage() {
         <div className="card">
           <div className="card-head"><h3 className="font-bold">البيانات الأساسية</h3></div>
           <div className="card-body text-sm">
-            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الهاتف</span><Ident className="font-mono">{p.phone}</Ident></div>
-            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الرقم القومي</span><span className="font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
-            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
-            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">النوع</span><span>{genderLabel(p.gender)}</span></div>
-            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
+            <div className="flex justify-between gap-3 border-b border-line py-2"><span className="shrink-0 text-soft">الهاتف</span><Ident className="font-mono">{p.phone}</Ident></div>
+            <div className="flex justify-between gap-3 border-b border-line py-2"><span className="shrink-0 text-soft">الرقم القومي</span><span className="whitespace-nowrap font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
+            <div className="flex justify-between gap-3 border-b border-line py-2"><span className="shrink-0 text-soft">البريد</span><span className="min-w-0 truncate" dir="ltr">{p.email || '—'}</span></div>
+            <div className="flex justify-between gap-3 border-b border-line py-2"><span className="shrink-0 text-soft">النوع</span><span className="whitespace-nowrap">{genderLabel(p.gender)}</span></div>
+            <div className="flex justify-between gap-3 border-b border-line py-2"><span className="shrink-0 text-soft">تاريخ الميلاد</span><span className="whitespace-nowrap">{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">العنوان</span><span>{p.address || '—'}</span></div>
             <div className="flex justify-between py-2"><span className="text-soft">مسجل منذ</span><span><DateText value={p.createdAt} /></span></div>
           </div>
