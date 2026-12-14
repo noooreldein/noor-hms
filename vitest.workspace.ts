@@ -33,26 +33,27 @@ const DB_TESTS = [
   'src/lib/__tests__/whatsapp-session-db.test.ts',
 ];
 
+// held in variables, not written inline: vitest 2 honours `fileParallelism` per project at
+// runtime but its ProjectConfig type does not list it, and a fresh object literal in the
+// array is excess-property checked
+const unitTest = {
+  name: 'unit',
+  environment: 'node',
+  include: ['src/**/*.test.ts'],
+  exclude: ['**/node_modules/**', ...DB_TESTS],
+  setupFiles: ['src/lib/__tests__/db-gate.ts'],
+};
+
+const dbTest = {
+  name: 'db',
+  environment: 'node',
+  include: DB_TESTS,
+  setupFiles: ['src/lib/__tests__/db-gate.ts'],
+  // one database, one file at a time
+  fileParallelism: false,
+};
+
 export default defineWorkspace([
-  {
-    ...shared,
-    test: {
-      name: 'unit',
-      environment: 'node',
-      include: ['src/**/*.test.ts'],
-      exclude: ['**/node_modules/**', ...DB_TESTS],
-      setupFiles: ['src/lib/__tests__/db-gate.ts'],
-    },
-  },
-  {
-    ...shared,
-    test: {
-      name: 'db',
-      environment: 'node',
-      include: DB_TESTS,
-      setupFiles: ['src/lib/__tests__/db-gate.ts'],
-      // one database, one file at a time
-      fileParallelism: false,
-    },
-  },
+  { ...shared, test: unitTest },
+  { ...shared, test: dbTest },
 ]);
