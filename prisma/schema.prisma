@@ -52,6 +52,9 @@ model Clinic {
   waConnectedAt        DateTime?
   /// Why the last connection attempt failed, in the clinic's words.
   waLastError          String?
+  /// The registration number a clinic prints on its invoices. Optional and never a gate:
+  /// a clinic without one still issues invoices, and the sheets simply print nothing.
+  taxRegistrationNumber String?
   createdAt            DateTime        @default(now())
   /// IANA zone the clinic works in. Every stored instant is UTC; this only
   /// turns wall-clock working hours into instants and back.

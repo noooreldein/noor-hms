@@ -135,12 +135,13 @@ export default function SettingsPage() {
         {/* Clinic info */}
         <div className="card">
           <div className="card-head"><h3 className="font-bold">بيانات العيادة</h3>
-            {isOwner && <Button size="sm" variant="outline" onClick={() => setClinicForm({ name: c.name, specialty: c.specialty ?? '', phone: c.phone ?? '', address: c.address ?? '' })}>تعديل</Button>}</div>
+            {isOwner && <Button size="sm" variant="outline" onClick={() => setClinicForm({ name: c.name, specialty: c.specialty ?? '', phone: c.phone ?? '', address: c.address ?? '', taxRegistrationNumber: c.taxRegistrationNumber ?? '' })}>تعديل</Button>}</div>
           <div className="card-body text-sm">
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الاسم</span><b>{c.name}</b></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">التخصص</span><span>{c.specialty || '—'}</span></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الهاتف</span><Ident className="font-mono text-xs">{c.phone || '—'}</Ident></div>
-            <div className="flex justify-between py-2"><span className="text-soft">العنوان</span><span>{c.address || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">العنوان</span><span>{c.address || '—'}</span></div>
+            <div className="flex justify-between py-2"><span className="text-soft">الرقم الضريبي</span><Ident className="font-mono text-xs">{c.taxRegistrationNumber || '—'}</Ident></div>
           </div>
         </div>
 
@@ -379,6 +380,13 @@ export default function SettingsPage() {
               <input className="inp" dir="ltr" value={clinicForm.phone} onChange={e => setClinicForm({ ...clinicForm, phone: e.target.value })} /></div>
             <div className="col-span-2"><label className="field-label">العنوان</label>
               <input className="inp" value={clinicForm.address} onChange={e => setClinicForm({ ...clinicForm, address: e.target.value })} /></div>
+            {/* optional on purpose: printing it matters for the clinic's records, but a
+                missing number must never stop an invoice from being issued */}
+            <div className="col-span-2"><label className="field-label">الرقم الضريبي (اختياري)</label>
+              <input className="inp" dir="ltr" value={clinicForm.taxRegistrationNumber ?? ''}
+                onChange={e => setClinicForm({ ...clinicForm, taxRegistrationNumber: e.target.value })} />
+              <p className="mt-1 text-[11px] text-soft">بيظهر على كل فاتورة وإشعار دائن مطبوع. لو فاضي، المستندات بتطبع من غيره.</p>
+            </div>
             {/* the term decides when an invoice falls due, so «فات ميعادها» is a
                 fact the system can state rather than a guess */}
             <div className="col-span-2"><label className="field-label">مدة السداد (بالأيام)</label>

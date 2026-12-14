@@ -14,6 +14,9 @@ export interface SheetClinic {
   specialty?: string | null;
   phone?: string | null;
   address?: string | null;
+  /// Printed under the identity line when the clinic has one. Never a reason to refuse a
+  /// document: a clinic that has not filled it in still issues invoices.
+  taxRegistrationNumber?: string | null;
 }
 
 export interface SheetContext {
@@ -45,6 +48,10 @@ export async function startSheet(
   const subtitle = [clinic.specialty, clinic.phone, clinic.address].filter(Boolean).join('  ·  ');
   if (subtitle) {
     drawLine(page, font, subtitle, { x: rightX, y, size: 10, color: MUTED });
+    y -= 16;
+  }
+  if (clinic.taxRegistrationNumber) {
+    drawLine(page, font, `الرقم الضريبي: ${clinic.taxRegistrationNumber}`, { x: rightX, y, size: 10, color: MUTED });
     y -= 16;
   }
   rule(page, y - 6, leftX, rightX);

@@ -17,7 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     include: {
       patient: { select: { name: true, phone: true } },
       invoice: { select: { number: true } },
-      clinic: { select: { name: true, specialty: true, phone: true, address: true, timezone: true } },
+      clinic: { select: { name: true, specialty: true, phone: true, address: true, timezone: true, taxRegistrationNumber: true } },
     },
   });
   if (!note) return bad('الإشعار غير موجود', 404);

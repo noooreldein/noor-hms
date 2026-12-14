@@ -20,7 +20,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       lines: { orderBy: { position: 'asc' } },
       patient: { select: { name: true, phone: true, nationalId: true, deletedAt: true } },
       doctor: { select: { name: true } },
-      clinic: { select: { name: true, specialty: true, phone: true, address: true, timezone: true } },
+      clinic: { select: { name: true, specialty: true, phone: true, address: true, timezone: true, taxRegistrationNumber: true } },
     },
   });
   if (!invoice || invoice.patient.deletedAt) return bad('الفاتورة غير موجودة', 404);

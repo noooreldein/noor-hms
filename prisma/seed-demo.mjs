@@ -52,6 +52,9 @@ async function main() {
       specialty: 'باطنة وأطفال',
       phone: '050 234 7788',
       address: '27 شارع الجمهورية، المنصورة، الدقهلية',
+      // printed on every invoice and credit note; optional in the product, present on the
+      // demo so the documents show what a clinic that has one looks like
+      taxRegistrationNumber: '123456789',
       timezone: CAIRO,
     },
   });
