@@ -93,7 +93,12 @@ export default function PatientsPage() {
               {genderWord === '—' ? <span className="text-soft">—</span> : <Badge tone="gray">{genderWord}</Badge>}
             </td>,
             <td key="b" className="td hidden text-xs text-soft sm:table-cell">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
-            <td key="no" className="td hidden max-w-48 truncate text-xs text-soft sm:table-cell" title={p.notes || undefined}>{p.notes || '—'}</td>,
+            // two lines, then an ellipsis only where the text actually overflows: a single
+            // line clipped all nine notes at the same point, so the column read as nine
+            // cut-off sentences rather than as nine notes
+            <td key="no" className="td hidden max-w-64 text-xs leading-5 text-soft sm:table-cell" title={p.notes || undefined}>
+              <span className="line-clamp-2">{p.notes || '—'}</span>
+            </td>,
             <td key="a" className="td whitespace-nowrap text-end">
               {p.deletedAt ? (
                 <Button size="sm" variant="outline" onClick={() => restore(p.id)}>استرجاع</Button>

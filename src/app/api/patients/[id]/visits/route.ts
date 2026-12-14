@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const where = { patientId: params.id, clinicId, deletedAt: null };
   const [visits, total] = await Promise.all([
     prisma.visitNote.findMany({
-      where, orderBy: { createdAt: 'desc' },
+      where, orderBy: [{ noteDate: 'desc' }, { createdAt: 'desc' }],
       include: {
         doctor: { select: { id: true, name: true, specialty: true } },
         prescription: { select: { id: true, diagnosis: true, medications: true } },
@@ -59,11 +59,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!doctor) return bad('اختر الطبيب');
 
   let appointmentId: string | null = body.appointmentId ? String(body.appointmentId) : null;
+  let appointmentDate: Date | null = null;
   if (appointmentId) {
     const appointment = await prisma.appointment.findFirst({
       where: { id: appointmentId, clinicId, patientId: params.id, deletedAt: null },
     });
     if (!appointment) return bad('الموعد غير موجود لهذا المريض');
+    appointmentDate = appointment.date;
     const taken = await prisma.visitNote.findFirst({ where: { appointmentId, deletedAt: null } });
     if (taken) return bad('الموعد له زيارة مسجلة بالفعل');
   } else {
@@ -83,6 +85,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
     if (!source) return bad('الزيارة السابقة غير موجودة');
   }
+
+  // The clinical date, never the insertion time. A note written from an appointment
+  // happened on that appointment's day; a note written without one is dated by the desk,
+  // which may correct it with noteDate.
+  const noteDate = body.noteDate
+    ? new Date(String(body.noteDate))
+    : appointmentDate ?? new Date();
+  if (Number.isNaN(noteDate.getTime())) return bad('تاريخ الزيارة غير صالح');
 
   const complaint = String(body.complaint ?? source?.complaint ?? '').trim();
   if (!complaint) return bad('الشكوى مطلوبة');
@@ -122,6 +132,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       patientId: params.id,
       doctorId,
       appointmentId,
+      noteDate,
       complaint,
       examination,
       diagnoses: diagnosesResult.diagnoses as unknown as never,

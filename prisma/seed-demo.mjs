@@ -125,6 +125,20 @@ async function main() {
     ['حسين عادل', '01089012345', 'M', '1958-08-25', '25808250109012'],
   ];
   // The clinical note each demo patient carries, in the same order as patientSpecs.
+  // A featured frame should show a complete record: two of the six rows in the file's
+  // basic-data card were dashes on every patient because the seed never set them.
+  const CONTACT = [
+    ['ahmed.samir@example.eg', 'شارع الجمهورية، المنصورة، الدقهلية'],
+    ['mona.abdelrahman@example.eg', 'شارع الجيش، المنصورة، الدقهلية'],
+    ['mahmoud.hassan@example.eg', 'شارع بورسعيد، طلخا، الدقهلية'],
+    ['fatma.mohamed@example.eg', 'شارع الترعة، المنصورة، الدقهلية'],
+    ['youssef.ibrahim@example.eg', 'شارع السكة الحديد، ميت غمر، الدقهلية'],
+    ['sara.kamel@example.eg', 'شارع المديرية، المنصورة، الدقهلية'],
+    ['omar.abdelaal@example.eg', 'شارع قناة السويس، المنصورة، الدقهلية'],
+    ['nour.saad@example.eg', 'شارع الأزهر، المنصورة، الدقهلية'],
+    ['hussain.adel@example.eg', 'شارع عبد السلام الشاذلي، المنصورة، الدقهلية'],
+  ];
+
   const NOTES = [
     'حساسية من البنسلين. ضغط الدم مرتفع من 2023، ملتزم بالعلاج. ممنوع الكافيين بعد العصر.',
     'حساسية موسمية في الربيع. تطعيمات الطفل مكتملة حتى سن 4 سنوات.',
@@ -149,6 +163,7 @@ async function main() {
         nameNorm: name.replace(/\s+/g, ' ').trim(),
         phoneNorm: phone.replace(/\D/g, ''),
         ...(notes ? { notes } : {}),
+        ...(CONTACT[patients.length] ? { email: CONTACT[patients.length][0], address: CONTACT[patients.length][1] } : {}),
       },
     }));
   }
@@ -199,9 +214,12 @@ async function main() {
 
   // visit notes and vitals for patient 0 (three visits)
   const completedToday = appts.slice(0, 3);
-  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: completedToday[0].id, complaint: 'صداع وارتفاع في الضغط', examination: 'الضغط 150/95، النبض 88', plan: 'تعديل جرعة الدواء ومتابعة بعد أسبوعين' } });
-  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: reviewAppt.id, complaint: 'متابعة الضغط', examination: 'الضغط 138/86', plan: 'الاستمرار على نفس الجرعة' } });
-  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: null, complaint: 'فحص دوري', examination: 'سكر صائم 112', plan: 'تحليل تراكمي بعد ثلاثة أشهر' } });
+  // noteDate is the day the patient was seen. Without it all three notes carry the
+  // second the seed ran, which put three visits stamped 04:19 beside a history spanning
+  // two weeks — a record that lies about the day it describes.
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: completedToday[0].id, noteDate: completedToday[0].date, complaint: 'صداع وارتفاع في الضغط', examination: 'الضغط 150/95، النبض 88', plan: 'تعديل جرعة الدواء ومتابعة بعد أسبوعين' } });
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: reviewAppt.id, noteDate: reviewAppt.date, complaint: 'متابعة الضغط', examination: 'الضغط 138/86', plan: 'الاستمرار على نفس الجرعة' } });
+  await prisma.visitNote.create({ data: { clinicId: clinic.id, patientId: patients[0].id, doctorId: doctorA.id, appointmentId: null, noteDate: at(-9, 11), complaint: 'فحص دوري', examination: 'سكر صائم 112', plan: 'تحليل تراكمي بعد ثلاثة أشهر' } });
 
   const vitalRows = [
     ['BLOOD_PRESSURE', 150, 95, 'mmHg', false, ['انقباضي مرتفع', 'انبساطي مرتفع']],

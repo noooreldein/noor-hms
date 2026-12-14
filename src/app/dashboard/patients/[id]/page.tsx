@@ -173,7 +173,8 @@ export default function PatientFilePage() {
               <div key={v.id} className="border-b border-line py-3 last:border-0">
                 <div className="mb-1 flex items-center justify-between">
                   <div className="text-sm font-semibold">{doctorName(v.doctor?.name)} <span className="text-[11px] font-normal text-soft">{v.doctor?.specialty}</span></div>
-                  <div className="text-[11px] text-soft"><DateText value={v.createdAt} time /></div>
+                  {/* the day of the visit, not the moment the row was written */}
+                  <div className="text-[11px] text-soft"><DateText value={v.noteDate ?? v.createdAt} /></div>
                 </div>
                 <div className="grid gap-1 text-[13px]">
                   <div><span className="text-soft">الشكوى: </span>{iso(v.complaint)}</div>

@@ -851,6 +851,10 @@ model VisitNote {
   appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
   /// الشكوى
+  /// When the patient was seen, which is not when the row was written: a note typed the
+  /// next morning belongs to the day of the visit, and printing createdAt told a
+  /// clinician the patient was seen at the moment somebody pressed save.
+  noteDate       DateTime      @default(now())
   complaint      String
   /// الفحص
   examination    String?
