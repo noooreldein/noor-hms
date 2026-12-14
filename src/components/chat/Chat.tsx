@@ -84,8 +84,9 @@ export function ChatWindow({ threadId, meSide, title, subtitle, onBack }: {
               <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${mine ? 'rounded-ee-sm bg-brand-600 text-white' : 'rounded-es-sm bg-white border border-slate-200'}`}>
                 <div className="whitespace-pre-wrap break-words">{m.body}</div>
                 <div className={`mt-1 text-[10px] ${mine ? 'text-white/60' : 'text-slate-400'}`}>
-                  {fmtTime(m.createdAt)}
-                  {mine ? (m.readAt ? ' ✓✓' : ' ✓') : ''}
+                  {/* the time and its tick are one left-to-right unit: unisolated in an
+                      RTL bubble the neutral tick jumps to the wrong side of the digits */}
+                  {`\u2066${fmtTime(m.createdAt)}${mine ? (m.readAt ? ' ✓✓' : ' ✓') : ''}\u2069`}
                 </div>
               </div>
             </div>
