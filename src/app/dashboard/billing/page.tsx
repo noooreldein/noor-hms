@@ -154,16 +154,21 @@ export default function BillingPage() {
       </div>
 
       <div className="card card-body p-0">
-        <Table cols={['الرقم', 'المريض', 'الطبيب', 'التاريخ', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
-          headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '', '']}
+        <Table cols={['الرقم', 'المريض', 'التاريخ', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة', '']} rows={rows}
+          headClasses={['hidden sm:table-cell', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '', '']}
           render={inv => {
             const s = statusBadge(inv.status);
             // red means one thing on this screen: the money is past its due date
             const late = isOverdue(inv);
             return [
               <td key="n" className="td hidden font-mono text-xs sm:table-cell"><Ident>{inv.number}</Ident></td>,
-              <td key="p" className="td font-semibold">{inv.patient}</td>,
-              <td key="dr" className="td hidden text-xs text-soft sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
+              // the doctor moves under the patient: it repeats on every row of a filtered
+              // list, and as its own column it cost enough width that a full Arabic name
+              // wrapped to three lines
+              <td key="p" className="td whitespace-nowrap font-semibold">
+                {inv.patient}
+                {inv.doctor && <div className="text-[11px] font-normal text-soft">{doctorName(inv.doctor)}</div>}
+              </td>,
               <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-soft sm:table-cell"><DateText value={inv.issuedAt} /></td>,
               <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
@@ -188,20 +193,19 @@ export default function BillingPage() {
                   <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
                   <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                     className="btn-outline btn-sm inline-block">طباعة</a>{' '}
-                  {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                    ? <span className="text-[11px] text-soft">عليها دفعات</span>
-                    : (
-                      <div className="relative">
+                  <div className="relative">
                         <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
                           className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
                         {menuFor === inv.id && (<>
                           <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                           <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
-                            <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف الفاتورة</button>
+                            <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
+                              title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
+                              className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
+                              onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف الفاتورة</button>
                           </div>
                         </>)}
                       </div>
-                    )}
                 </div>
                 <div className="flex items-center justify-end sm:hidden">
                   <div className="relative">
@@ -214,9 +218,10 @@ export default function BillingPage() {
                         <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setPayFor(inv); }}>الدفعات</button>
                         <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                           className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas">طباعة</a>
-                        {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                          ? <span className="block w-full px-3 py-2 text-start text-[11px] text-soft">عليها دفعات</span>
-                          : <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف</button>}
+                        <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
+                          title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
+                          className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
+                          onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف</button>
                       </div>
                     </>)}
                   </div>

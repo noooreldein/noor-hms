@@ -93,12 +93,13 @@ async function main() {
   ];
   // each doctor is on a contract, because a roster where every row reads
   // «افتراضي» tells a manager nothing about the clinic's actual deals
+  const rosterDoctors = [];
   for (const [i, [name, specialty, phone, fee, slot]] of roster.entries()) {
     const shareBp = [3000, 2500, 3500][i % 3];
     const visitFeeMinor = i % 2 === 0 ? EGP(20) : 0;
-    await prisma.doctor.create({
+    rosterDoctors.push(await prisma.doctor.create({
       data: { clinicId: clinic.id, name, specialty, phone, feeMinor: EGP(fee), slotMinutes: slot, shareBp, visitFeeMinor },
-    });
+    }));
   }
 
   for (const [weekday, start, end] of [[6, 540, 1260], [0, 540, 1260], [1, 540, 1260], [2, 540, 1260], [3, 540, 1260], [4, 540, 900]]) {
@@ -211,6 +212,32 @@ async function main() {
       checkedInAt: at(-1, 10, 50), reviewToken: randomBytes(24).toString('hex'),
     },
   });
+
+  // The rest of the roster works too. Before this, only two of eleven doctors had a
+  // single appointment in December, so «زيارات الشهر» read 23, 1 and nine dashes — a
+  // column that told a reader the product was half-filled rather than that the clinic was
+  // quiet. A handful of finished visits each, spread across the last two weeks.
+  const otherDoctors = rosterDoctors;
+  for (const [i, d] of otherDoctors.entries()) {
+    const visits = 3 + (i % 5); // 3 to 7, so the column reads as a distribution
+    for (let k = 0; k < visits; k++) {
+      // the day moves with k and 3 is invertible mod 13, so no two visits for one doctor
+      // land on the same slot: the database refuses an overlapping appointment
+      // (Appointment_no_overlap) and a seed that trips its own constraint is a seed
+      // that half-runs
+      const day = -(2 + ((i * 7 + k * 3) % 13));
+      await add({
+        patientId: patients[(i + k) % patients.length].id,
+        doctorId: d.id,
+        serviceId: services[k % services.length].id,
+        date: at(day, 9 + (k % 6)),
+        endsAt: at(day, 9 + (k % 6), 20),
+        status: 'COMPLETED',
+        reason: ['متابعة دورية', 'كشف جديد', 'متابعة نتائج تحاليل', 'إعادة تقييم'][k % 4],
+        checkedInAt: at(day, 9 + (k % 6), -6),
+      });
+    }
+  }
 
   // visit notes and vitals for patient 0 (three visits)
   const completedToday = appts.slice(0, 3);
