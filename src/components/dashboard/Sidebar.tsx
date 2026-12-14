@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { DEMO_NOTICE, PUBLIC_DEMO } from '@/lib/demo';
 import { Ico } from '@/components/ui/Icon';
 
 const ICONS: Record<string, string> = {
@@ -86,6 +87,12 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-primary-ink">{clinicName}</div>
           <div className="text-[10px]">مدار HMS</div>
+          {/* The user card with the licence line is hidden below md, so on a phone the clinic
+              showed no demo notice at all — and a phone is how most visitors will open this.
+              The notice lives in the header here, where nothing covers a row. */}
+          {PUBLIC_DEMO && (
+            <div className="text-[9px] leading-tight text-inverse-muted md:hidden">{DEMO_NOTICE}</div>
+          )}
         </div>
         <button onClick={logout} aria-label="تسجيل الخروج"
           className="ms-auto rounded-lg border border-line/10 px-2.5 py-1.5 text-xs text-inverse-muted md:hidden"><Ico name="power" className="h-4 w-4" /></button>
