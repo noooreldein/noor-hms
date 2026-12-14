@@ -169,7 +169,14 @@ export default function BillingPage() {
                 {inv.patient}
                 {inv.doctor && <div className="text-[11px] font-normal text-soft">{doctorName(inv.doctor)}</div>}
               </td>,
-              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-soft sm:table-cell"><DateText value={inv.issuedAt} /></td>,
+              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-soft sm:table-cell">
+                <DateText value={inv.issuedAt} />
+                {inv.dueAt && (
+                  <div className={`text-[10px] ${late ? 'font-bold text-bad-ink' : ''}`}>
+                    تستحق <DateText value={inv.dueAt} />
+                  </div>
+                )}
+              </td>,
               <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
                 {/* money received on this invoice, from whoever sent it: the
