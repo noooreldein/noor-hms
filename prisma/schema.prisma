@@ -76,6 +76,8 @@ model Clinic {
   cashPoints CashPoint[]
   doctorPayouts DoctorPayout[]
   payers Payer[]
+  creditNotes CreditNote[]
+  creditNoteCounter CreditNoteCounter?
 }
 
 model Patient {
@@ -108,6 +110,7 @@ model Patient {
   attachments   MedicalAttachment[]
   visitNotes    VisitNote[]
   vitals        Vital[]
+  creditNotes   CreditNote[]
   payments      Payment[]
   dispenses     Dispense[]
 
@@ -278,6 +281,7 @@ model Payer {
   createdAt    DateTime @default(now())
   invoices     Invoice[]
   payments     PayerPayment[]
+  creditNotes  CreditNote[]
 
   @@index([clinicId, name])
 }
@@ -470,6 +474,11 @@ model Invoice {
   /// invoice is not voided and no money moves: it becomes a decision the desk has to
   /// make, and until it does it is money to resolve rather than money to chase.
   visitCancelledAt DateTime?
+  /// Sum of the live credit notes against this invoice. Written only in the transaction
+  /// that issues a note, the way paidMinor is written only by payments, so the notes stay
+  /// the record and this stays a cache of them.
+  creditedMinor    Int             @default(0)
+  creditNotes      CreditNote[]
   resolutionKind   ResolutionKind?
   resolvedAt       DateTime?
   resolvedById     String?
@@ -490,6 +499,45 @@ model Invoice {
 
 /// Monotonic per-clinic invoice sequence. Never decremented, so deleting an
 /// invoice cannot hand its number to the next one.
+/// A document that reverses part or all of an invoice.
+///
+/// Its own numbered series, linked to the invoice it reverses, with the tax figures it was
+/// issued with rather than figures read back later from an invoice that can be corrected.
+/// The invoice keeps its status and its payments; the note is what explains the gap.
+model CreditNote {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId String
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  payerId   String?
+  payer     Payer?   @relation(fields: [payerId], references: [id], onDelete: SetNull)
+  number    String
+  reason    CreditNoteReason
+  /// Required when reason is OTHER: the sentence a reviewer needs.
+  reasonNote   String?
+  amountMinor  Int
+  subtotalMinor Int @default(0)
+  taxMinor      Int @default(0)
+  taxBp         Int @default(0)
+  totalMinor    Int @default(0)
+  issuedAt      DateTime @default(now())
+  issuedById    String?
+  deletedAt     DateTime?
+
+  @@unique([clinicId, number])
+  @@index([clinicId, invoiceId])
+}
+
+/// The credit note number series, per clinic. Only ever moves forward.
+model CreditNoteCounter {
+  clinicId   String @id
+  clinic     Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  lastNumber Int    @default(0)
+}
+
 model InvoiceCounter {
   clinicId   String   @id
   lastNumber Int      @default(0)
@@ -524,6 +572,16 @@ enum InvoiceStatus {
   PAID
   PARTIAL
   UNPAID
+}
+
+/// Why a credit note was issued. A note without a stated reason cannot be reviewed by
+/// anyone who did not issue it, so the reason is a required choice and «other» carries a
+/// sentence.
+enum CreditNoteReason {
+  CANCELLED_VISIT
+  WRONG_AMOUNT
+  DUPLICATE
+  OTHER
 }
 
 /// What the desk decided about an invoice whose visit was cancelled. Deliberately not
