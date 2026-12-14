@@ -124,17 +124,24 @@ async function main() {
     ['نور الهدى سعد', '01578901234', 'F', '2001-12-02', '30112020108901'],
     ['حسين عادل', '01089012345', 'M', '1958-08-25', '25808250109012'],
   ];
+  // The clinical note each demo patient carries, in the same order as patientSpecs.
+  const NOTES = [
+    'حساسية من البنسلين. ضغط الدم مرتفع من ٢٠٢٣، ملتزم بالعلاج. ممنوع الكافيين بعد العصر.',
+    'حساسية موسمية في الربيع. تطعيمات الطفل مكتملة حتى سن ٤ سنوات.',
+    'سكر نوع ٢ من ٢٠٢١ · آخر تحليل تراكمي ٧.١ · متابعة كل ثلاثة أشهر.',
+    'أنيميا نقص حديد، بتاخد مكملات من ٦ شهور. حساسية من الأسبرين.',
+    'طفل: ربو شعبي متكرر مع البرد، بيستخدم بخاخ موسع عند اللزوم.',
+    'مفيش أمراض مزمنة. حساسية من المكسرات. آخر تحليل دم سليم.',
+    'قصور في وظائف الكلى (مرحلة أولى) · متابعة كل ستة أشهر · ممنوع المسكنات القوية.',
+    'حساسية من اللاكتوز. التطعيمات مكتملة. مفيش أدوية مزمنة.',
+    'قلب: قسطرة تشخيصية ٢٠٢٢ · بياخد مضاد تجلط يومي · متابعة الضغط كل شهر.',
+  ];
   const patients = [];
   for (const [name, phone, gender, birth, nid] of patientSpecs) {
-    // a patient with no medical note leaves the file's notes card empty, which
-    // reads as a record nobody has filled in rather than a healthy patient
-    const notes = patients.length === 0
-      ? 'حساسية من البنسلين. ضغط الدم مرتفع من ٢٠٢٣، ملتزم بالعلاج. ممنوع الكافيين بعد العصر.'
-      : patients.length === 1
-        ? 'حساسية موسمية في الربيع. تطعيمات الطفل مكتملة حتى سن ٤ سنوات.'
-        : patients.length === 2
-          ? 'سكر نوع ٢ من ٢٠٢١ — آخر تحليل تراكمي ٧.١. متابعة كل ثلاثة أشهر.'
-          : null;
+    // Every patient carries a note. A «ملاحظات» column that is a dash on every row is
+    // worse than no column at all: it takes a quarter of the table and tells the reader
+    // the record is empty, when what it means is that nobody filled it in.
+    const notes = NOTES[patients.length] ?? null;
     patients.push(await prisma.patient.create({
       data: {
         clinicId: clinic.id, name, phone, gender, nationalId: nid,

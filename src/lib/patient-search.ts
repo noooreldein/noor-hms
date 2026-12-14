@@ -13,6 +13,7 @@
 import type { Prisma } from '@prisma/client';
 import { normalizeArabic, normalizePhone } from './arabic-text';
 import { foldArabicDigits, parseNationalId } from './national-id';
+import { normalizeGender } from './gender';
 
 /** Folded name key: letters and digits only, one space between words. */
 export function searchNameKey(input: unknown): string {
@@ -107,7 +108,9 @@ export function buildPatientWrite(body: PatientWriteInput, opts: { partial?: boo
       // The ID is authoritative for date of birth and gender; fill what is
       // missing and warn when the typed value disagrees.
       const derivedBirth = parsed.info.birthDate;
-      const derivedGender = parsed.info.gender;
+      // the parser says MALE/FEMALE, the clinic stores M/F: one vocabulary, decided in
+      // src/lib/gender.ts, so a stored value can never be a third spelling again
+      const derivedGender = normalizeGender(parsed.info.gender);
       const typedBirth = body.birthDate ? new Date(String(body.birthDate)) : null;
       const typedBirthKey = typedBirth && !Number.isNaN(typedBirth.getTime())
         ? typedBirth.toISOString().slice(0, 10)
@@ -117,10 +120,10 @@ export function buildPatientWrite(body: PatientWriteInput, opts: { partial?: boo
       } else if (typedBirthKey !== derivedBirth) {
         warnings.push(`تاريخ الميلاد المسجل (${typedBirthKey}) لا يطابق الرقم القومي (${derivedBirth})`);
       }
-      const typedGender = body.gender ? String(body.gender).toUpperCase() : '';
+      const typedGender = normalizeGender(body.gender);
       if (!typedGender) {
         data.gender = derivedGender;
-      } else if (typedGender !== derivedGender && typedGender !== (derivedGender === 'MALE' ? 'M' : 'F')) {
+      } else if (typedGender !== derivedGender) {
         warnings.push('النوع المسجل لا يطابق الرقم القومي');
       }
     }
@@ -132,7 +135,7 @@ export function buildPatientWrite(body: PatientWriteInput, opts: { partial?: boo
   if (body.birthDate !== undefined && !data.birthDate) {
     data.birthDate = body.birthDate ? new Date(String(body.birthDate)) : null;
   }
-  if (body.gender !== undefined && !data.gender) data.gender = body.gender ? String(body.gender).toUpperCase() : null;
+  if (body.gender !== undefined && !data.gender) data.gender = normalizeGender(body.gender);
 
   return { ok: true, data: data as Prisma.PatientUncheckedCreateInput, warnings, checksumOk };
 }

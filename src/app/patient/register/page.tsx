@@ -3,6 +3,7 @@ import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
 import { DateField } from '@/components/ui/DateField';
+import { GENDER_OPTIONS } from '@/lib/gender';
 
 export default function PatientRegisterPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', gender: '', birthDate: '' });
@@ -39,7 +40,8 @@ export default function PatientRegisterPage() {
             <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" required value={form.phone} onChange={e => set('phone', e.target.value)} /></div>
           <div><label className="field-label">النوع</label>
             <select className="inp" value={form.gender} onChange={e => set('gender', e.target.value)}>
-              <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
+              <option value="">—</option>
+              {GENDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select></div>
           <div><label className="field-label">تاريخ الميلاد</label>
             <DateField value={form.birthDate} onChange={iso => set('birthDate', iso)} /></div>

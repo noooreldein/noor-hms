@@ -7,19 +7,32 @@ import React from 'react';
  * class goes there. A desk screen on a phone keeps the columns it acts on and
  * hides the ones it only reads.
  */
-export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانات بعد', headClasses = [] }: {
+export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانات بعد', headClasses = [], onRowClick }: {
   cols: string[];
   rows: T[];
   render: (row: T) => React.ReactNode[];
   empty?: string;
   headClasses?: string[];
+  /** A list of records opens them: the whole row is a target, not only the name. */
+  onRowClick?: (row: T) => void;
 }) {
   if (!rows.length) return <div className="py-10 text-center text-sm text-soft">{empty}</div>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
         <thead><tr>{cols.map((c, i) => <th key={c} className={`th ${headClasses[i] ?? ''}`}>{c}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="hover:bg-primary-50/60">{render(r)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => (
+          <tr key={i} className={`hover:bg-primary-50/60 ${onRowClick ? 'cursor-pointer' : ''}`}
+            onClick={onRowClick ? (e) => {
+              // the row opens its record, but not when the click was aimed at something
+              // inside it: an edit button, the row menu, or a link the person wanted
+              const el = e.target as HTMLElement | null;
+              if (el?.closest?.('a,button,input,select,textarea,[role="menu"],[data-no-row-click]')) return;
+              onRowClick(r);
+            } : undefined}>
+            {render(r)}
+          </tr>
+        ))}</tbody>
       </table>
     </div>
   );

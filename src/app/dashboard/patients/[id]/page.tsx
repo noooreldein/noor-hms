@@ -10,6 +10,7 @@ import { Badge, statusBadge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { fmtEGP } from '@/lib/money';
+import { GENDER_OPTIONS, genderLabel } from '@/lib/gender';
 import { VisitNoteEditor } from '@/components/VisitNoteEditor';
 import { VitalsPanel } from '@/components/VitalsPanel';
 import { isolateLtrRuns } from '@/lib/ltr-isolate';
@@ -125,7 +126,7 @@ export default function PatientFilePage() {
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الهاتف</span><Ident className="font-mono">{p.phone}</Ident></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الرقم القومي</span><span className="font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
-            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">النوع</span><span>{p.gender || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">النوع</span><span>{genderLabel(p.gender)}</span></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
             <div className="flex justify-between border-b border-line py-2"><span className="text-soft">العنوان</span><span>{p.address || '—'}</span></div>
             <div className="flex justify-between py-2"><span className="text-soft">مسجل منذ</span><span><DateText value={p.createdAt} /></span></div>
@@ -271,7 +272,8 @@ export default function PatientFilePage() {
             <div><label className="field-label">الهاتف</label><input className="inp" dir="ltr" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
             <div><label className="field-label">النوع</label>
               <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
-                <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
+                <option value="">—</option>
+                {GENDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select></div>
             <div><label className="field-label">الرقم القومي</label>
               <input className="inp" dir="ltr" inputMode="numeric" maxLength={14} value={form.nationalId ?? ''}

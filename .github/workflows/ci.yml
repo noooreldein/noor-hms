@@ -53,6 +53,13 @@ jobs:
       - name: No colour literals in components
         run: npm run check:tokens
 
+      # A screen that prints a stored value («M», «draft», «PARTIAL») instead of a word
+      # is the defect that makes an Arabic product read as unfinished, and it is invisible
+      # to every other check: the value is right, the cell renders it, and each screen is
+      # internally consistent. Latin identifiers are not the target — invoice numbers stay.
+      - name: No screen prints a stored state value
+        run: npm run check:cells
+
       - name: Types
         run: npx tsc --noEmit
       - name: Unit and database tests

@@ -72,8 +72,20 @@ describe('patient write with a national ID', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect((result.data.birthDate as Date).toISOString().slice(0, 10)).toBe('2001-01-01');
-    // 13th digit is 5 (odd) -> male
-    expect(result.data.gender).toBe('MALE');
+    // 13th digit is 5 (odd) -> male, stored as M: the ID parser says MALE, the
+    // clinic stores one vocabulary, and the screen reads it through genderLabel
+    expect(result.data.gender).toBe('M');
+  });
+
+  it('accepts every spelling a form or an import can produce, and stores one', () => {
+    // the three spellings that had accumulated in the database before this existed:
+    // the parser's MALE/FEMALE, the seed's M/F, and the Arabic word a form sent
+    for (const [typed, stored] of [['M', 'M'], ['MALE', 'M'], ['ذكر', 'M'], ['F', 'F'], ['FEMALE', 'F'], ['أنثى', 'F'], ['انثى', 'F']]) {
+      const r = buildPatientWrite({ name: 'سارة', gender: typed });
+      expect(r.ok).toBe(true);
+      if (!r.ok) continue;
+      expect(r.data.gender).toBe(stored);
+    }
   });
 
   it('keeps the typed value and warns when it disagrees with the ID', () => {

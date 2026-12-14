@@ -37,6 +37,13 @@ export default function DoctorsPage() {
   }, [toast]);
   useEffect(load, [load]);
 
+  // The row worth opening comes first. Sorted by when the doctor was added, the roster
+  // put whoever was entered last at the top, and the statement that opens from that row
+  // was a page of zeros as often as not — a demonstration of nothing, shown to the one
+  // person who needed to read a real figure.
+  const roster = [...rows].sort((a, b) =>
+    (b.visitsThisMonth ?? 0) - (a.visitsThisMonth ?? 0) || String(a.name).localeCompare(String(b.name), 'ar'));
+
   const save = async () => {
     const body: any = { ...form };
     if (form.sharePercent !== undefined) {
@@ -65,11 +72,11 @@ export default function DoctorsPage() {
     } catch (e: any) { toast(e.message, 'err'); }
   };
 
-  const loadShareMonth = async () => {
+  const loadShareMonth = async (monthOffset = 0) => {
     if (!shareFor) return;
     const now = new Date();
-    const from = new Date(now.getFullYear(), now.getMonth(), 1);
-    const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const from = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+    const to = new Date(now.getFullYear(), now.getMonth() + monthOffset + 1, 1);
     try {
       setShareData(await api<any>(`/api/doctors/${shareFor.id}/share?from=${from.toISOString()}&to=${to.toISOString()}`));
     } catch (e: any) { toast(e.message, 'err'); }
@@ -164,6 +171,7 @@ export default function DoctorsPage() {
             <thead><tr>
               <th className="th text-start">الطبيب</th>
               <th className="th text-start">التخصص</th>
+              <th className="th text-start">زيارات الشهر</th>
               <th className="th text-start">الكشف</th>
               <th className="th text-start">مدة الكشف</th>
               <th className="th text-start">الاتفاق</th>
@@ -171,17 +179,20 @@ export default function DoctorsPage() {
               <th className="th text-start"> </th>
             </tr></thead>
             <tbody>
-              {rows.map(d => (
+              {roster.map(d => (
                 <tr key={d.id} className="group">
                   <td className="td">
                     <div className="flex items-center gap-2.5">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-xs font-extrabold text-primary-text">
                         {d.name.replace('د. ', '').charAt(0)}
                       </span>
-                      <span className="font-semibold">{d.name}</span>
+                      <span className="whitespace-nowrap font-semibold">{d.name}</span>
                     </div>
                   </td>
                   <td className="td"><Badge tone="primary">{d.specialty}</Badge></td>
+                  <td className="td whitespace-nowrap font-mono text-xs">
+                    {d.visitsThisMonth ? d.visitsThisMonth : <span className="text-soft">—</span>}
+                  </td>
                   <td className="td font-mono text-xs whitespace-nowrap">{fmtEGP(d.feeMinor)}</td>
                   <td className="td whitespace-nowrap text-soft">{d.slotMinutes ?? 20} دقيقة</td>
                   <td className="td whitespace-nowrap text-xs text-soft">
@@ -204,7 +215,7 @@ export default function DoctorsPage() {
                         {menuFor === d.id && (<>
                           <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
                           <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
-                            <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(d); }}>حذف الطبيب</button>
+                            <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(d); }}>حذف {d.name}</button>
                           </div>
                         </>)}
                       </div>
@@ -352,6 +363,15 @@ export default function DoctorsPage() {
                   <div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div>
                 </div>
               </div>
+              {/* A doctor with nothing in the period greets the reader with six zeros, and
+                  zeros look like a broken calculation rather than an empty month. Say which
+                  one it is, and point at the month that has figures. */}
+              {shareData.summary.visits === 0 && shareData.summary.baseMinor === 0 && !(shareData.summary.breakdown ?? []).length && (
+                <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-xs text-soft">
+                  مفيش زيارات مكتملة ولا تحصيل للطبيب في الفترة دي، فالأرقام فوق كلها صفر — الحساب سليم والفترة هي الفاضية.
+                  جرّب «الشهر اللي فات»، أو افتح مستخلص طبيب تاني من القايمة — الزيارات مكتوبة جنب كل طبيب.
+                </div>
+              )}
               <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-sm">
                 المستحق: <span className="font-mono font-bold">{fmtEGP(shareData.summary.shareMinor)}</span>
                 {/* The working printed here must be the working the calculation
@@ -396,8 +416,12 @@ export default function DoctorsPage() {
               )}
               <div className="mt-2 flex items-center gap-2 text-xs">
                 <span className="text-soft">الفترة:</span>
-                <span className="font-mono"><DateText value={shareData.summary.from} /> → <DateText value={shareData.summary.to} /></span>
-                <Button size="sm" variant="outline" onClick={() => loadShareMonth()}>الشهر الحالي</Button>
+                {/* «من … إلى …» rather than an arrow: in a right-to-left line the arrow
+                    points at the start date, so the period reads backwards, and a reader
+                    checking a payout should not have to work out which end is which */}
+                <span className="font-mono">من <DateText value={shareData.summary.from} /> إلى <DateText value={shareData.summary.to} /></span>
+                <Button size="sm" variant="outline" onClick={() => loadShareMonth(0)}>الشهر الحالي</Button>
+                <Button size="sm" variant="outline" onClick={() => loadShareMonth(-1)}>الشهر اللي فات</Button>
               </div>
               <div className="mt-3 flex justify-end">
                 <Button size="sm" onClick={raisePayout}>اعمل مستخلص الشهر</Button>
@@ -407,7 +431,7 @@ export default function DoctorsPage() {
                 {!(shareData.payouts ?? []).length && <div className="text-xs text-soft">مفيش مستخلصات لسه</div>}
                 {(shareData.payouts ?? []).map((p: any) => (
                   <div key={p.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
-                    <span className="font-mono"><DateText value={p.periodStart} /> → <DateText value={p.periodEnd} /></span>
+                    <span className="font-mono">من <DateText value={p.periodStart} /> إلى <DateText value={p.periodEnd} /></span>
                     <span className="font-mono font-bold">{fmtEGP(p.totalMinor)}</span>
                     <span className={p.status === 'paid' ? 'text-soft' : 'text-warn-ink'}>{p.status === 'paid' ? 'مصروف' : 'غير مصروف'}</span>
                     {p.status !== 'paid' && <Button size="sm" variant="outline" onClick={() => payOut(p.id)}>تم الصرف</Button>}

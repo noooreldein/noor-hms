@@ -25,7 +25,28 @@ export async function GET(req: NextRequest) {
     prisma.doctor.findMany({ where, orderBy: { createdAt: 'desc' }, skip: page.skip, take: page.take }),
     prisma.doctor.count({ where }),
   ]);
-  return ok(pageEnvelope(rows, total, page));
+  // What each doctor actually did this month, because the statement opens on this month.
+  // A roster that only shows a fee leaves the person choosing a row to find out by
+  // opening it, and the first row they try is as likely as not to be a doctor with no
+  // visits at all — a drawer of zeros that teaches them nothing.
+  const now = new Date();
+  const from = new Date(now.getFullYear(), now.getMonth(), 1);
+  const to = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const counts = rows.length
+    ? await prisma.appointment.groupBy({
+        by: ['doctorId'],
+        where: {
+          clinicId: session.clinicId!, doctorId: { in: rows.map(r => r.id) },
+          status: 'COMPLETED', deletedAt: null, date: { gte: from, lt: to },
+        },
+        _count: { _all: true },
+      })
+    : [];
+  const visits = new Map(counts.map(c => [c.doctorId, c._count._all]));
+  return ok(pageEnvelope(
+    rows.map(r => ({ ...r, visitsThisMonth: visits.get(r.id) ?? 0 })),
+    total, page,
+  ));
 }
 
 export async function POST(req: NextRequest) {

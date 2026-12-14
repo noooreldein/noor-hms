@@ -1,19 +1,24 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
+import { RowMenu } from '@/components/ui/RowMenu';
 import { SearchBox } from '@/components/ui/SearchBox';
 import { useToast } from '@/components/ui/Toast';
 import { fmtDate } from '@/lib/dates';
 import { DateField } from '@/components/ui/DateField';
 import { Ident } from '@/components/ui/Ident';
+import { GENDER_OPTIONS, genderLabel } from '@/lib/gender';
 
 const empty = { name: '', phone: '', email: '', gender: '', birthDate: '', address: '', notes: '', nationalId: '' };
 
 export default function PatientsPage() {
+  const router = useRouter();
   const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState('');
   const [form, setForm] = useState<any>(null);
@@ -70,26 +75,43 @@ export default function PatientsPage() {
       <div className="card card-body p-0">
         <Table cols={['الاسم', 'الهاتف', 'النوع', 'تاريخ الميلاد', 'ملاحظات', '']} rows={rows}
           headClasses={['', '', 'hidden sm:table-cell', 'hidden sm:table-cell', 'hidden sm:table-cell', '']}
-          render={p => [
+          onRowClick={p => { if (!p.deletedAt) router.push(`/dashboard/patients/${p.id}`); }}
+          render={p => {
+            const genderWord = genderLabel(p.gender);
+            return [
+            // the name is the anchor, so the file can be middle-clicked into a new tab
+            // like any list of records; the row around it is the same link for the people
+            // who click the line instead of the word
             <td key="n" className="td font-semibold">
-              {p.name}
+              {p.deletedAt
+                ? <span>{p.name}</span>
+                : <Link href={`/dashboard/patients/${p.id}`} className="text-primary-700 hover:underline">{p.name}</Link>}
               {p.deletedAt && <Badge tone="red">محذوف</Badge>}
             </td>,
             <td key="p" className="td font-mono text-xs"><Ident>{p.phone}</Ident></td>,
-            <td key="g" className="td hidden sm:table-cell">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
+            <td key="g" className="td hidden sm:table-cell">
+              {genderWord === '—' ? <span className="text-soft">—</span> : <Badge tone="gray">{genderWord}</Badge>}
+            </td>,
             <td key="b" className="td hidden text-xs text-soft sm:table-cell">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
-            <td key="no" className="td hidden max-w-48 truncate text-xs text-soft sm:table-cell">{p.notes || '—'}</td>,
-            <td key="a" className="td whitespace-nowrap">
+            <td key="no" className="td hidden max-w-48 truncate text-xs text-soft sm:table-cell" title={p.notes || undefined}>{p.notes || '—'}</td>,
+            <td key="a" className="td whitespace-nowrap text-end">
               {p.deletedAt ? (
                 <Button size="sm" variant="outline" onClick={() => restore(p.id)}>استرجاع</Button>
               ) : (
-                <>
-                  <Button size="sm" variant="outline" onClick={() => setForm({ ...empty, ...p, birthDate: p.birthDate?.slice(0, 10) })}>تعديل</Button>
-                  {' '}<Button size="sm" variant="danger" onClick={() => setDelId(p.id)}>حذف</Button>
-                </>
+                <RowMenu
+                  heading={p.name}
+                  actions={[
+                    { label: 'فتح الملف', onClick: () => router.push(`/dashboard/patients/${p.id}`) },
+                    { label: 'تعديل', onClick: () => setForm({ ...empty, ...p, birthDate: p.birthDate?.slice(0, 10) }) },
+                    // a filled red button on every row read as nine alarms; the menu
+                    // carries it, and it names the patient it will remove
+                    { label: `حذف ${p.name}`, dangerous: true, onClick: () => setDelId(p.id) },
+                  ]}
+                />
               )}
             </td>,
-          ]} />
+          ]; }}
+        />
       </div>
       {form && (
         <Modal title={form.id ? 'تعديل مريض' : 'مريض جديد'} onClose={() => setForm(null)}>
@@ -104,7 +126,8 @@ export default function PatientsPage() {
               <p className="mt-1 text-[11px] text-soft">لو كتبته بنملأ تاريخ الميلاد والنوع منه، وبنراجع الرقم قبل الحفظ.</p></div>
             <div><label className="field-label">النوع</label>
               <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
-                <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
+                <option value="">—</option>
+                {GENDER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select></div>
             <div><label className="field-label">تاريخ الميلاد</label>
               <DateField value={form.birthDate} onChange={iso => setForm({ ...form, birthDate: iso })} /></div>
