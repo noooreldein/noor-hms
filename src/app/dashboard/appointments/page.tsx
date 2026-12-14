@@ -38,10 +38,14 @@ export default function AppointmentsPage() {
   const [moveReason, setMoveReason] = useState('');
   const [closeDay, setCloseDay] = useState(false);
   const [ctx, setCtx] = useState<any>(null);
+  /** What today's patients still owe, summed by the database over the whole day. */
+  const [owed, setOwed] = useState<{ owedMinor: number; owingCount: number } | null>(null);
   const { toast } = useToast();
 
   const load = useCallback(() => {
-    api(`/api/appointments${status ? `?status=${status}` : ''}`).then(r => setRows(listOf(r))).catch(e => toast(e.message, 'err'));
+    api(`/api/appointments${status ? `?status=${status}` : ''}`)
+      .then((r: any) => { setRows(listOf(r)); setOwed(r?.summary ?? null); })
+      .catch(e => toast(e.message, 'err'));
   }, [status, toast]);
   useEffect(load, [load]);
 
@@ -158,7 +162,21 @@ export default function AppointmentsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div>
           <h1 className="text-xl font-extrabold">المواعيد</h1>
-          <div className="text-xs text-soft">{rows.length} موعد</div>
+          <div className="text-xs text-soft">
+            {rows.length} موعد
+            {owed && owed.owedMinor > 0 && (
+              <>
+                <span className="mx-1.5 text-line">·</span>
+                {/* the number a desk cannot work out by looking: what the people in the list
+                    still owe between them. It says «في القائمة», not «اليوم», because the list
+                    is whatever the filter shows and a total that claims a day it did not measure
+                    is the kind of label this product keeps getting wrong. */}
+                <span className="font-semibold text-bad-ink">
+                  متبقي على {owed.owingCount} زيارة في القائمة: <span className="font-mono">{fmtEGP(owed.owedMinor)}</span>
+                </span>
+              </>
+            )}
+          </div>
         </div>
         <div className="grow" />
         {STATUSES.map(s => (
@@ -218,6 +236,11 @@ export default function AppointmentsPage() {
                       className="text-primary-700 underline decoration-dotted underline-offset-2 hover:text-primary-600">
                       فاتورة <span className="whitespace-nowrap">{a.invoiceNumber}</span>
                     </a>
+                    {a.outstandingMinor > 0 && (
+                      <div className="mt-0.5 font-semibold text-bad-ink">
+                        متبقي <span className="whitespace-nowrap font-mono">{fmtEGP(a.outstandingMinor)}</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </td>,

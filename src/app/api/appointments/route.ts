@@ -12,6 +12,7 @@ import { formatInZone } from '@/lib/time';
 import {
   SLOT_TAKEN_MESSAGE, SLOT_UNAVAILABLE_MESSAGE, SLOTS_NOT_CONFIGURED_MESSAGE, isOverlapViolation,
 } from '@/lib/appointment-conflict';
+import { outstandingOf } from '@/lib/invoice-status';
 
 export async function GET(req: NextRequest) {
   const { session, error } = await requireSession();
@@ -28,7 +29,13 @@ export async function GET(req: NextRequest) {
   const [timezone, appointments, total] = await Promise.all([
     getClinicTimezone(cid),
     prisma.appointment.findMany({
-      where, include: { patient: true, doctor: true, invoice: { select: { id: true, number: true, status: true, totalMinor: true } } },
+      where,
+      include: {
+        patient: true, doctor: true,
+        // the paid amounts, not just the total: what a patient still owes is the difference,
+        // and a day list that shows only the total makes the desk open every invoice to find it
+        invoice: { select: { id: true, number: true, status: true, totalMinor: true, paidMinor: true, payerPaidMinor: true } },
+      },
       // Chronological, with a stable second key. `desc` was nobody's decision:
       // it put tomorrow above the next patient and 6pm above 5pm.
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
@@ -36,7 +43,22 @@ export async function GET(req: NextRequest) {
     }),
     prisma.appointment.count({ where }),
   ]);
-  return ok(pageEnvelope(appointments.map(a => ({
+  // The day's total comes from the database, not from the page: the list is paginated, and a
+  // total that changes when you turn the page is a number the desk cannot trust.
+  const owing = await prisma.invoice.findMany({
+    where: {
+      clinicId: cid,
+      ...NOT_DELETED,
+      appointment: { date: where.date, ...NOT_DELETED, patient: { deletedAt: null } },
+    },
+    select: { totalMinor: true, paidMinor: true, payerPaidMinor: true },
+  });
+  const summary = {
+    owedMinor: owing.reduce((sum, i) => sum + outstandingOf(i), 0),
+    owingCount: owing.filter(i => outstandingOf(i) > 0).length,
+  };
+
+  const envelope = pageEnvelope(appointments.map(a => ({
     id: a.id, date: a.date, endsAt: a.endsAt,
     // pre-rendered in the clinic timezone so the UI never guesses
     dateLabel: `${fmtDate(a.date, timezone)} · ${formatInZone(a.date, timezone, { timeStyle: 'short' })}`,
@@ -51,7 +73,11 @@ export async function GET(req: NextRequest) {
     invoiced: !!a.invoice, invoiceId: a.invoice?.id ?? null,
     invoiceNumber: a.invoice?.number ?? null, invoiceStatus: a.invoice?.status ?? null,
     invoiceTotalMinor: a.invoice?.totalMinor ?? null,
-  })), total, page));
+    // what this visit still owes. One function computes it for the day list, the invoice list
+    // and the patient file, so the three cannot disagree about the same bill.
+    outstandingMinor: a.invoice ? outstandingOf(a.invoice) : null,
+  })), total, page);
+  return ok({ ...envelope, summary });
 }
 
 export async function POST(req: NextRequest) {
