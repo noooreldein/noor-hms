@@ -15,6 +15,12 @@
  *   --lower-cache      the cache was written by something that should not have and no money was
  *                      taken. Lowers paidMinor to the rows and recomputes the status.
  *
+ * Which one is right is a question about who wrote the cache. When a seed wrote it — the demo
+ * seed set paidMinor on the invoice and created no payment, in six places — the cache is the wrong
+ * side, there is no drawer and no clinic behind it, and --lower-cache is the repair. --record-payments
+ * exists for the other case: a real database where someone knows the money was taken and the row
+ * was never written. That one is a person's decision; this script will not take it by default.
+ *
  * Payer allocations are replayed from the transfers and corrected either way, because that
  * allocation is derived from rows and has one right answer.
  */

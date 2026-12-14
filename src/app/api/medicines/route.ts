@@ -33,11 +33,26 @@ export async function GET(req: NextRequest) {
   // the where clause; it is a small table, so the shelf is filtered here.
   const rows = filter === 'low' ? medicines.filter(m => m.stock <= m.minStock) : medicines;
 
-  return ok(pageEnvelope(rows.map(m => ({
+  // The three figures at the top of the shelf are about the shelf, not about the page. Computed
+  // from the page they would shrink to whatever the page size happens to be — a total that
+  // depends on how much is on screen is wrong for a reason nobody will guess. The table is small,
+  // so the whole matching set is read for these three numbers and nothing else.
+  const shelf = await prisma.medicine.findMany({
+    where,
+    select: { stock: true, minStock: true, priceMinor: true, expiryDate: true },
+  });
+  const summary = {
+    inventoryValueMinor: shelf.reduce((sum, m) => sum + m.stock * m.priceMinor, 0),
+    lowCount: shelf.filter(m => m.stock <= m.minStock).length,
+    expiringCount: shelf.filter(m => ['expiring', 'expired'].includes(expiryState(m.expiryDate, now))).length,
+  };
+
+  const envelope = pageEnvelope(rows.map(m => ({
     ...m,
     expiryState: expiryState(m.expiryDate, now),
     low: m.stock <= m.minStock,
-  })), filter === 'low' ? rows.length : total, p));
+  })), filter === 'low' ? rows.length : total, p);
+  return ok({ ...envelope, summary });
 }
 
 /** Add a medicine to the shelf, with an opening count if there is one. */

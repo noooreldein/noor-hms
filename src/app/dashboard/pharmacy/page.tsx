@@ -30,6 +30,9 @@ const REASON_LABEL: Record<string, string> = {
 
 export default function PharmacyPage() {
   const [rows, setRows] = useState<any[]>([]);
+  /** The shelf figures, computed by the API over every matching medicine rather than the page. */
+  const [summary, setSummary] = useState<any>(null);
+  const [total, setTotal] = useState<number | null>(null);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | 'low' | 'expiring' | 'expired'>('all');
   const [form, setForm] = useState<any>(null);
@@ -46,7 +49,7 @@ export default function PharmacyPage() {
     const query = new URLSearchParams({ q });
     if (filter !== 'all') query.set('filter', filter);
     api<any>(`/api/medicines?${query}`)
-      .then(r => setRows(Array.isArray(r) ? r : r.items ?? []))
+      .then(r => { setRows(Array.isArray(r) ? r : r.items ?? []); setSummary(r?.summary ?? null); setTotal(r?.total ?? null); })
       .catch(e => toast(e.message, 'err'));
     api<any>('/api/dispenses?pageSize=25')
       .then(r => setDispenses(Array.isArray(r) ? r : r.items ?? []))
@@ -71,6 +74,12 @@ export default function PharmacyPage() {
 
   const low = rows.filter(m => m.low);
   const expiring = rows.filter(m => m.expiryState === 'expiring' || m.expiryState === 'expired');
+  // the shelf figures come from the API over the whole matching set; the row lists above are only
+  // what is on screen, and are used for the row badges, not for the totals
+  const shelf = (summary as any) ?? {
+    inventoryValueMinor: rows.reduce((sum, m) => sum + m.stock * m.priceMinor, 0),
+    lowCount: low.length, expiringCount: expiring.length,
+  };
   const value = rows.reduce((s, m) => s + m.stock * m.priceMinor, 0);
 
   // colour marks a problem and nothing else: a healthy count is plain ink, so
@@ -98,10 +107,10 @@ export default function PharmacyPage() {
   return (
     <>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 min-[1360px]:grid-cols-4">
-        <StatCard label="أدوية مسجلة" value={rows.length} />
-        <StatCard label="قيمة المخزون" value={value} format="money" />
-        <StatCard label="تحت حد الطلب" value={low.length} tone={low.length ? 'text-warn-ink' : 'text-ink'} />
-        <StatCard label="أدوية قاربت على الانتهاء" value={expiring.length} tone={expiring.length ? 'text-bad-ink' : 'text-ink'} />
+        <StatCard label="أدوية مسجلة" value={total ?? rows.length} />
+        <StatCard label="قيمة المخزون" value={shelf.inventoryValueMinor} format="money" />
+        <StatCard label="تحت حد الطلب" value={shelf.lowCount} tone={shelf.lowCount ? 'text-warn-ink' : 'text-ink'} />
+        <StatCard label="أدوية قاربت على الانتهاء" value={shelf.expiringCount} tone={shelf.expiringCount ? 'text-bad-ink' : 'text-ink'} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
