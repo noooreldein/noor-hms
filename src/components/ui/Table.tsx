@@ -24,7 +24,10 @@ export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانا
       <table className="w-full border-collapse">
         <thead><tr>{cols.map((c, i) => <th key={i} className={`th ${headClasses[i] ?? ''}`}>{c}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
-          <tr key={i} className={`hover:bg-primary-50/60 ${onRowClick ? 'cursor-pointer' : ''}`}
+          // every table sweeps in row by row with the divisor stagger, so the motion language
+          // reaches the list screens too rather than only the ones with counters and charts
+          <tr key={i} className={`row-in hover:bg-primary-50/60 ${onRowClick ? 'cursor-pointer' : ''}`}
+            style={{ ['--reveal-i' as string]: i, ['--reveal-count' as string]: rows.length }}
             onClick={onRowClick ? (e) => {
               // the row opens its record, but not when the click was aimed at something
               // inside it: an edit button, the row menu, or a link the person wanted
