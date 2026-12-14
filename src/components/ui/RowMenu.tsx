@@ -30,10 +30,20 @@ export function RowMenu({ actions, label = 'إجراءات الصف', heading }:
 
   useEffect(() => {
     if (!open) return;
+    // focus follows the menu: a keyboard user who opens it with Enter lands on its first
+    // action instead of having to Tab past everything else on the row
+    const items = () => [...(box.current?.parentElement?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    items()[0]?.focus();
     const onDown = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        // and it comes back to the control that opened it, not to the top of the page
+        trigger.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -70,7 +80,7 @@ export function RowMenu({ actions, label = 'إجراءات الصف', heading }:
           )}
           {ordered.map(a => (
             <button key={a.label} role="menuitem" disabled={a.disabled} title={a.title}
-              onClick={() => { setOpen(false); a.onClick(); }}
+              onClick={() => { setOpen(false); trigger.current?.focus(); a.onClick(); }}
               className={`block w-full rounded-md px-2 py-1.5 text-start text-xs font-semibold disabled:opacity-45 ${
                 a.dangerous ? 'text-bad-ink hover:bg-bad-fill' : 'text-ink hover:bg-canvas'
               }`}>

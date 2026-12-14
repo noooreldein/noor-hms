@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Table } from '@/components/ui/Table';
+import { RowMenu } from '@/components/ui/RowMenu';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { StatCard } from '@/components/ui/StatCard';
@@ -73,7 +74,6 @@ export default function BillingPage() {
   const [draft, setDraft] = useState<any>(null);
   const [payFor, setPayFor] = useState<any>(null);
   const [delId, setDelId] = useState<any>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
   // the decision a cancelled visit left on an invoice
   const [resolveFor, setResolveFor] = useState<any>(null);
   const [resolveBusy, setResolveBusy] = useState(false);
@@ -288,48 +288,39 @@ export default function BillingPage() {
                 <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
                   {inv.balanceMinor > 0 && <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>تحصيل</Button>}{' '}
                   <Button size="sm" variant="outline" onClick={() => setPayFor(inv)}>الدفعات</Button>{' '}
-                  <div className="relative">
-                        <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
-                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
-                        {menuFor === inv.id && (<>
-                          <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
-                          <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-float">
-                            <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
-                              className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas">طباعة</a>
-                            {inv.visitCancelledAt && !inv.resolutionKind && (
-                              <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-canvas"
-                                onClick={() => { setMenuFor(null); setResolveFor(inv); }}>قرار الفاتورة</button>
-                            )}
-                            {inv.visitCancelledAt && (inv.creditedMinor ?? 0) < inv.paidMinor + (inv.payerPaidMinor ?? 0) && (
-                              <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas"
-                                onClick={() => { setMenuFor(null); setNoteFor(inv); }}>إصدار إشعار دائن</button>
-                            )}
-                            <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
-                              title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
-                              className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
-                              onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف الفاتورة</button>
-                          </div>
-                        </>)}
-                      </div>
+                  {/* the shared menu, not a copy of one: the copy here had no aria-haspopup, no
+                      role=menu and no Escape, so a keyboard user who opened it could not close it */}
+                  <RowMenu label="إجراءات أكتر" heading={`فاتورة ${inv.number}`} actions={[
+                    { label: 'طباعة', onClick: () => window.open(`/api/invoices/${inv.id}/pdf`, '_blank', 'noreferrer') },
+                    ...(inv.visitCancelledAt && !inv.resolutionKind
+                      ? [{ label: 'قرار الفاتورة', onClick: () => setResolveFor(inv) }] : []),
+                    ...(inv.visitCancelledAt && (inv.creditedMinor ?? 0) < inv.paidMinor + (inv.payerPaidMinor ?? 0)
+                      ? [{ label: 'إصدار إشعار دائن', onClick: () => setNoteFor(inv) }] : []),
+                    {
+                      label: 'حذف الفاتورة',
+                      dangerous: true,
+                      disabled: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0,
+                      title: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
+                        ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined,
+                      onClick: () => setDelId(inv),
+                    },
+                  ]} />
                 </div>
                 <div className="flex items-center justify-end sm:hidden">
-                  <div className="relative">
-                    <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
-                      className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
-                    {menuFor === inv.id && (<>
-                      <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
-                      <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
-                        {inv.balanceMinor > 0 && <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-canvas" onClick={() => { setMenuFor(null); setPayFor(inv); }}>تحصيل</button>}
-                        <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setPayFor(inv); }}>الدفعات</button>
-                        <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
-                          className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas">طباعة</a>
-                        <button disabled={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0}
-                          title={inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0 ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined}
-                          className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill disabled:opacity-45 disabled:hover:bg-transparent"
-                          onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف</button>
-                      </div>
-                    </>)}
-                  </div>
+                  <RowMenu label="إجراءات أكتر" heading={`فاتورة ${inv.number}`} actions={[
+                    ...(inv.balanceMinor > 0 ? [{ label: 'تحصيل', onClick: () => setPayFor(inv) }] : []),
+                    { label: 'الدفعات', onClick: () => setPayFor(inv) },
+                    { label: 'طباعة', onClick: () => window.open(`/api/invoices/${inv.id}/pdf`, '_blank', 'noreferrer') },
+                    ...(inv.visitCancelledAt && !inv.resolutionKind
+                      ? [{ label: 'قرار الفاتورة', onClick: () => setResolveFor(inv) }] : []),
+                    {
+                      label: 'حذف', dangerous: true,
+                      disabled: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0,
+                      title: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
+                        ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined,
+                      onClick: () => setDelId(inv),
+                    },
+                  ]} />
                 </div>
               </td>,
             ];

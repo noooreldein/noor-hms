@@ -6,6 +6,7 @@ import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Table } from '@/components/ui/Table';
+import { RowMenu } from '@/components/ui/RowMenu';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useToast } from '@/components/ui/Toast';
@@ -23,7 +24,6 @@ const STATUSES = [
 export default function AppointmentsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const [invBusy, setInvBusy] = useState<string | null>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [cancelFor, setCancelFor] = useState<any>(null);
   const [status, setStatus] = useState('');
   const [patients, setPatients] = useState<any[]>([]);
@@ -246,20 +246,15 @@ export default function AppointmentsPage() {
                   {/* an invoiced visit keeps its number on the phone too — the desk
                       shows it, and without it the row looks like nothing happened */}
 
+                  {/* the shared menu: role=menu, aria-haspopup, Escape, and focus kept in the
+                      right place — the inline copy had none of those */}
                   {a.status === 'SCHEDULED' && (
-                    <div className="relative">
-                      <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === a.id ? null : a.id)}
-                        className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
-                      {menuFor === a.id && (<>
-                        <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
-                        <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
-                          {!a.checkedInAt && <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setSt(a.id, 'COMPLETED'); }}>تم ✓</button>}
-                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setSlot(null); setReschedule(a); }}>تأجيل</button>
-                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setSt(a.id, 'NO_SHOW'); }}>لم يحضر</button>
-                          <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setCancelFor(a); }}>إلغاء</button>
-                        </div>
-                      </>)}
-                    </div>
+                    <RowMenu label="إجراءات أكتر" heading={`${a.patient} · ${a.doctor}`} actions={[
+                      ...(!a.checkedInAt ? [{ label: 'تم ✓', onClick: () => setSt(a.id, 'COMPLETED') }] : []),
+                      { label: 'تأجيل', onClick: () => { setSlot(null); setReschedule(a); } },
+                      { label: 'لم يحضر', onClick: () => setSt(a.id, 'NO_SHOW') },
+                      { label: 'إلغاء الموعد', dangerous: true, onClick: () => setCancelFor(a) },
+                    ]} />
                   )}
                 </div>
               </td>,
