@@ -101,7 +101,10 @@ const patientId = fixtures['GET /api/patients']?.items?.[0]?.id;
 const invoiceId = fixtures['GET /api/invoices']?.items?.[0]?.id;
 const apptId = fixtures['GET /api/appointments']?.items?.[0]?.id;
 const medicineId = fixtures['GET /api/medicines']?.items?.[0]?.id;
-if (patientId) await capture(`/api/patients/${patientId}`);
+// every patient in the list opens a file in the demo, so every file is captured: one
+// patient was enough for the numbers and left the other eight screens spinning forever
+const patientIds = (fixtures['GET /api/patients']?.items ?? []).map(p => p.id).filter(Boolean);
+for (const id of patientIds) await capture(`/api/patients/${id}`);
 if (invoiceId) await capture(`/api/invoices/${invoiceId}`);
 if (medicineId) await capture(`/api/medicines/${medicineId}/movements?pageSize=100`);
 if (doctorId) await capture(`/api/doctors/${doctorId}/share`);
