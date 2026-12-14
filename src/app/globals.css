@@ -2,7 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
+:root {
+  color-scheme: light;
+
+  /* The accent, in one place. Every accent-coloured thing in the app reads these
+     five numbers through Tailwind's `brand` scale, so changing the product's
+     accent is changing this block and nothing else. Values are RGB triplets
+     because Tailwind needs the channels to build alpha variants
+     (`bg-brand-600/20`); today's values are the indigo the app shipped with. */
+  --accent-50: 238 242 255;
+  --accent-100: 224 231 255;
+  --accent-500: 99 102 241;
+  --accent-600: 79 70 229;
+  --accent-700: 67 56 202;
+  --accent-900: 49 46 129;
+
+  /* Chart series. Not the accent: a series needs colours that stay apart from
+     each other, so these are their own tokens rather than shades of one hue. */
+  --series-1: 79 70 229;
+  --series-2: 16 185 129;
+  --series-3: 245 158 11;
+  --series-4: 239 68 68;
+  --series-5: 59 130 246;
+  --series-6: 139 92 246;
+  --series-7: 236 72 153;
+}
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;

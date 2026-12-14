@@ -3,15 +3,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/client';
+import { Ico, type IconName } from '@/components/ui/Icon';
 
-const NAV = [
-  { href: '/patient', label: 'الرئيسية', icon: '◧' },
-  { href: '/patient/doctors', label: 'احجز دكتور', icon: '⌕' },
-  { href: '/patient/appointments', label: 'مواعيدي', icon: '◷' },
-  { href: '/patient/prescriptions', label: 'روشتاتي', icon: '℞' },
-  { href: '/patient/file', label: 'ملفي الطبي', icon: '❤' },
-  { href: '/patient/invoices', label: 'فواتيري', icon: '▤' },
-  { href: '/patient/messages', label: 'رسائلي', icon: '✉' },
+// Glyphs like ◧ ⌕ ❤ ▤ render differently on every device and in their own
+// colours; the portal uses the same stroked icon set as the desk.
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: '/patient', label: 'الرئيسية', icon: 'home' },
+  { href: '/patient/doctors', label: 'احجز دكتور', icon: 'search' },
+  { href: '/patient/appointments', label: 'مواعيدي', icon: 'clock' },
+  { href: '/patient/prescriptions', label: 'روشتاتي', icon: 'rx' },
+  { href: '/patient/file', label: 'ملفي الطبي', icon: 'heart' },
+  { href: '/patient/invoices', label: 'فواتيري', icon: 'receipt' },
+  { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },
 ];
 
 export function PortalSidebar({ name }: { name: string }) {
@@ -44,7 +47,7 @@ export function PortalSidebar({ name }: { name: string }) {
           return (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition ${active ? 'bg-emerald-600 font-semibold text-white' : 'hover:bg-white/5 hover:text-slate-200'}`}>
-              <span className="w-4 text-center">{n.icon}</span>{n.label}
+              <Ico name={n.icon} />{n.label}
               {n.href === '/patient/messages' && unread > 0 && (
                 <span className="ms-auto rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">{unread}</span>
               )}

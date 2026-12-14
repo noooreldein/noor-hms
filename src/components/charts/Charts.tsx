@@ -40,25 +40,25 @@ export function LineChart({ data, height = 220 }: { data: { label: string; value
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={height} role="img">
       <defs>
         <linearGradient id="lgArea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.02" />
+          <stop offset="0%" style={{ stopColor: 'var(--accent-600)' }} stopOpacity="0.25" />
+          <stop offset="100%" style={{ stopColor: 'var(--accent-600)' }} stopOpacity="0.02" />
         </linearGradient>
       </defs>
       {gridYs.map(g => (
         <line key={g} x1={PL} x2={W - PL} y1={PT + innerH * g} y2={PT + innerH * g}
-          stroke="#e2e8f0" strokeWidth="1" strokeDasharray={g === 1 ? '0' : '4 4'} />
+          style={{ stroke: 'var(--chart-grid, #e2e8f0)' }} strokeWidth="1" strokeDasharray={g === 1 ? '0' : '4 4'} />
       ))}
       <polygon points={`${PL},${PT + innerH} ${pts} ${W - PL},${PT + innerH}`} fill="url(#lgArea)" />
-      <polyline points={pts} fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} fill="none" style={{ stroke: 'var(--accent-600)' }} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {data.map((d, i) => (
         <g key={i}>
-          <circle cx={x(i)} cy={y(d.value)} r="4" fill="#fff" stroke="#4f46e5" strokeWidth="2.5" />
+          <circle cx={x(i)} cy={y(d.value)} r="4" style={{ fill: 'var(--chart-point-fill, #fff)', stroke: 'var(--accent-600)' }} strokeWidth="2.5" />
           {d.value > 0 && (
-            <text x={x(i)} y={y(d.value) - 10} fontSize="12" fontWeight="700" textAnchor="middle" fill="#0f172a">
+            <text x={x(i)} y={y(d.value) - 10} fontSize="12" fontWeight="700" textAnchor="middle" style={{ fill: 'var(--chart-ink, #0f172a)' }}>
               {fmtInt(d.value)}
             </text>
           )}
-          <text x={x(i)} y={H - 8} fontSize="12" fill="#94a3b8" direction="ltr"
+          <text x={x(i)} y={H - 8} fontSize="12" style={{ fill: 'var(--chart-muted, #94a3b8)' }} direction="ltr"
             textAnchor={i === 0 ? 'start' : i === data.length - 1 ? 'end' : 'middle'}>{d.label}</text>
         </g>
       ))}
@@ -66,7 +66,13 @@ export function LineChart({ data, height = 220 }: { data: { label: string; value
   );
 }
 
-const PALETTE = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899'];
+// Series colours are tokens too (src/app/globals.css): a chart's job is telling
+// seven categories apart, which is a different problem from the product's accent.
+const PALETTE = [
+  'rgb(var(--series-1))', 'rgb(var(--series-2))', 'rgb(var(--series-3))',
+  'rgb(var(--series-4))', 'rgb(var(--series-5))', 'rgb(var(--series-6))',
+  'rgb(var(--series-7))',
+];
 
 export function DonutChart({ data, size = 170 }: { data: { label: string; value: number }[]; size?: number }) {
   const items = data.filter(d => d.value > 0);
