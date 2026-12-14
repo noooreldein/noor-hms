@@ -126,7 +126,7 @@ export function VisitNoteEditor({
         <div key={i} className="mb-1.5 flex items-center gap-2">
           <input className="inp w-28" dir="ltr" placeholder="كود (اختياري)" value={d.code} onChange={e => setLine(i, { code: e.target.value })} />
           <input className="inp grow" placeholder="التشخيص" value={d.text} onChange={e => setLine(i, { text: e.target.value })} />
-          <button type="button" className="text-xs text-red-400 hover:text-red-600"
+          <button type="button" className="text-xs text-bad-ink hover:text-bad-ink"
             onClick={() => setForm(f => ({ ...f, diagnoses: f.diagnoses.length > 1 ? f.diagnoses.filter((_, x) => x !== i) : [emptyLine()] }))}>✕</button>
         </div>
       ))}

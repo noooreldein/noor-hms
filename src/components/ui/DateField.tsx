@@ -45,7 +45,7 @@ export function DateField({
     <div className={`flex items-stretch gap-1 ${className}`}>
       <input
         id={id}
-        className={`inp font-mono ${invalid ? 'border-red-400' : ''}`}
+        className={`inp font-mono ${invalid ? 'border-bad' : ''}`}
         dir="ltr"
         inputMode="numeric"
         placeholder={placeholder}

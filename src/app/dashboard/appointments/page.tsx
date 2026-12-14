@@ -157,12 +157,12 @@ export default function AppointmentsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div>
           <h1 className="text-xl font-extrabold">المواعيد</h1>
-          <div className="text-xs text-slate-500">{rows.length} موعد</div>
+          <div className="text-xs text-soft">{rows.length} موعد</div>
         </div>
         <div className="grow" />
         {STATUSES.map(s => (
           <button key={s.key} onClick={() => setStatus(s.key)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${status === s.key ? 'bg-primary-600 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${status === s.key ? 'bg-primary-600 text-primary-ink' : 'border border-line bg-surface text-soft'}`}>
             {s.label}
           </button>
         ))}
@@ -192,20 +192,20 @@ export default function AppointmentsPage() {
                     ? <><span className="whitespace-nowrap">{m[1]}</span>{' '}<span className="whitespace-nowrap">{m[2]}</span></>
                     : <span className="whitespace-nowrap">{t}</span>;
                 })()}
-                {a.isWalkIn && <span className="ms-1 text-[10px] text-amber-600">بدون حجز</span>}
+                {a.isWalkIn && <span className="ms-1 text-[10px] text-warn-ink">بدون حجز</span>}
               </td>,
               <td key="p" className="td !px-2 font-semibold sm:!px-3">{a.patient}</td>,
-              <td key="dr" className="td hidden text-slate-500 sm:table-cell">{a.doctor}</td>,
-              <td key="r" className="td hidden text-xs text-slate-500 sm:table-cell">{a.reason || '—'}</td>,
+              <td key="dr" className="td hidden text-soft sm:table-cell">{a.doctor}</td>,
+              <td key="r" className="td hidden text-xs text-soft sm:table-cell">{a.reason || '—'}</td>,
               <td key="s" className="td !px-2 sm:!px-3">
                 <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
-                {a.checkedInAt && <div className="mt-1 text-[10px] text-slate-500">حضر ✓</div>}
+                {a.checkedInAt && <div className="mt-1 text-[10px] text-soft">حضر ✓</div>}
               </td>,
               <td key="a" className="td !px-2 sm:!px-3">
                 {/* desktop: every action inline */}
                 <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
                   {a.status === 'COMPLETED' && (a.invoiced
-                    ? <span className="text-xs text-slate-500">فاتورة {a.invoiceNumber}</span>
+                    ? <span className="text-xs text-soft">فاتورة {a.invoiceNumber}</span>
                     : <Button size="sm" variant="outline" disabled={invBusy === a.id}
                         onClick={() => invoiceVisit(a.id)}>فاتورة</Button>)}
                   {a.status === 'SCHEDULED' && <>
@@ -228,18 +228,18 @@ export default function AppointmentsPage() {
                   {/* an invoiced visit keeps its number on the phone too — the desk
                       shows it, and without it the row looks like nothing happened */}
                   {a.status === 'COMPLETED' && a.invoiced &&
-                    <span className="text-[11px] text-slate-500">فاتورة <span className="whitespace-nowrap">{a.invoiceNumber}</span></span>}
+                    <span className="text-[11px] text-soft">فاتورة <span className="whitespace-nowrap">{a.invoiceNumber}</span></span>}
                   {a.status === 'SCHEDULED' && (
                     <div className="relative">
                       <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === a.id ? null : a.id)}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600">⋯</button>
+                        className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
                       {menuFor === a.id && (<>
                         <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
-                        <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                          {!a.checkedInAt && <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSt(a.id, 'COMPLETED'); }}>تم ✓</button>}
-                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSlot(null); setReschedule(a); }}>تأجيل</button>
-                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setSt(a.id, 'NO_SHOW'); }}>لم يحضر</button>
-                          <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setCancelFor(a); }}>إلغاء</button>
+                        <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
+                          {!a.checkedInAt && <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setSt(a.id, 'COMPLETED'); }}>تم ✓</button>}
+                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setSlot(null); setReschedule(a); }}>تأجيل</button>
+                          <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setSt(a.id, 'NO_SHOW'); }}>لم يحضر</button>
+                          <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setCancelFor(a); }}>إلغاء</button>
                         </div>
                       </>)}
                     </div>
@@ -259,30 +259,30 @@ export default function AppointmentsPage() {
           </select>
         </div>
         <div className="card-body p-0">
-          {!queue && <div className="px-5 py-4 text-xs text-slate-500">اختر طبيباً لعرض الطابور</div>}
+          {!queue && <div className="px-5 py-4 text-xs text-soft">اختر طبيباً لعرض الطابور</div>}
           {queue && !queue.queue.length && (
-            <div className="px-5 py-4 text-xs text-slate-500">لا أحد في الانتظار حالياً — يظهر المريض بعد تسجيل حضوره.</div>
+            <div className="px-5 py-4 text-xs text-soft">لا أحد في الانتظار حالياً — يظهر المريض بعد تسجيل حضوره.</div>
           )}
           {queue?.queue.map((q: any) => (
-            <div key={q.appointmentId} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-3 last:border-0 sm:px-5 sm:py-2.5">
+            <div key={q.appointmentId} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-3 last:border-0 sm:px-5 sm:py-2.5">
               <div className="flex items-center gap-3">
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${q.position === 1 ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{q.position}</span>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${q.position === 1 ? 'bg-ok text-primary-ink' : 'bg-canvas text-soft'}`}>{q.position}</span>
                 <div>
                   <div className="text-sm font-semibold">{q.patientName}
-                    {q.isWalkIn && <span className="ms-2 text-[10px] text-amber-600">بدون حجز</span>}</div>
-                  <div className="text-[11px] text-slate-500">حضر {q.checkedInLabel} · موعده {q.scheduledLabel}</div>
+                    {q.isWalkIn && <span className="ms-2 text-[10px] text-warn-ink">بدون حجز</span>}</div>
+                  <div className="text-[11px] text-soft">حضر {q.checkedInLabel} · موعده {q.scheduledLabel}</div>
                   {q.moved && (
-                    <div className="mt-0.5 text-[10px] text-amber-700">
+                    <div className="mt-0.5 text-[10px] text-warn-ink">
                       اتحرك من مكانه{q.movedAtLabel ? ` الساعة ${q.movedAtLabel}` : ''} — {q.movedBy ?? 'الاستقبال'}: {q.moveReason ?? 'بدون سبب مسجل'}
                     </div>
                   )}
                 </div>
               </div>
               <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
-                <button className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
+                <button className="rounded-md border border-line px-3 py-2 text-sm text-soft disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
                   disabled={q.position === 1}
                   onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'up' }); setMoveReason(''); }}>↑</button>
-                <button className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
+                <button className="rounded-md border border-line px-3 py-2 text-sm text-soft disabled:opacity-40 sm:px-2 sm:py-1 sm:text-[11px]"
                   disabled={q.position === queue.queue.length}
                   onClick={() => { setMove({ id: q.appointmentId, name: q.patientName, direction: 'down' }); setMoveReason(''); }}>↓</button>
                 <Button size="sm" variant="outline" onClick={() => setSt(q.appointmentId, 'COMPLETED')}>تم ✓</Button>
@@ -291,31 +291,31 @@ export default function AppointmentsPage() {
             </div>
           ))}
           {!!queue?.moves?.length && (
-            <div className="border-t border-slate-100 px-5 py-3">
-              <div className="mb-2 text-[11px] font-bold text-slate-500">سجل تحركات الطابور النهاردة</div>
+            <div className="border-t border-line px-5 py-3">
+              <div className="mb-2 text-[11px] font-bold text-soft">سجل تحركات الطابور النهاردة</div>
               <div className="space-y-2">
                 {queue.moves.map((m: any) => (
-                  <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+                  <div key={m.id} className="rounded-lg bg-canvas px-3 py-2 text-[11px] text-ink">
                     <div>
                       <b>{m.atLabel}</b> — {m.movedByName} حرّك <b>{m.patientName}</b> من {m.fromPosition} لـ {m.toPosition}
                       {m.reason ? `: ${m.reason}` : ''}
                     </div>
-                    <div className="mt-1 text-slate-500">
+                    <div className="mt-1 text-soft">
                       الترتيب بعدها: {(m.afterOrder ?? []).map((o: any) => o.patientName).join(' ← ')}
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-1 text-[10px] text-slate-400">
+              <div className="mt-1 text-[10px] text-soft">
                 كل تحريك سطر لوحده — لو اترجع، هيبقى تحريك تاني بنفس الطريقة، مش تعديل بيمسح الأول.
               </div>
             </div>
           )}
 
           {!!queue?.waitingToArrive?.length && (
-            <div className="border-t border-slate-100 px-5 py-3">
+            <div className="border-t border-line px-5 py-3">
               <div className="mb-1 flex items-center justify-between">
-                <div className="text-[11px] font-bold text-amber-700">
+                <div className="text-[11px] font-bold text-warn-ink">
                   متأخر عن ميعاده — {queue.waitingToArrive.length} (لسه في الطابور ومكانه محفوظ)
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setCloseDay(true)}>
@@ -323,55 +323,55 @@ export default function AppointmentsPage() {
                 </Button>
               </div>
               {queue.waitingToArrive.map((w: any) => (
-                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-slate-600">
+                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-soft">
                   <span>
                     {w.patient} · {w.scheduledFor}
-                    {w.slotPassed && <span className="ms-2 text-[10px] text-amber-700">فات ميعاده</span>}
+                    {w.slotPassed && <span className="ms-2 text-[10px] text-warn-ink">فات ميعاده</span>}
                   </span>
                   <Button size="sm" variant="outline" onClick={() => checkIn(w.appointmentId)}>جه / تسجيل حضور</Button>
                 </div>
               ))}
-              <div className="mt-1 text-[10px] text-slate-400">
+              <div className="mt-1 text-[10px] text-soft">
                 المتأخر بيفضل في الطابور ومكانه محفوظ. مفيش حد بيتحول لـ «مش جاي» غير لما الاستقبال يقفل يوم الطبيب.
               </div>
             </div>
           )}
 
           {!!queue?.noShows?.length && (
-            <div className="border-t border-slate-100 px-5 py-3">
-              <div className="mb-1 text-[11px] font-bold text-slate-500">
+            <div className="border-t border-line px-5 py-3">
+              <div className="mb-1 text-[11px] font-bold text-soft">
                 مواعيد لم تحضر — {queue.noShows.length}
                 {queue.dayClosedBy ? ` (يوم ${queue.doctor} اتقفل بواسطة ${queue.dayClosedBy})` : ''}
               </div>
               {queue.noShows.map((w: any) => (
-                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-slate-500">
+                <div key={w.appointmentId} className="flex items-center justify-between py-1 text-xs text-soft">
                   <span>{w.patient} · {w.scheduledFor}</span>
                   <Button size="sm" variant="outline" onClick={() => checkIn(w.appointmentId)}>جه متأخر</Button>
                 </div>
               ))}
-              <div className="mt-1 text-[10px] text-slate-400">
+              <div className="mt-1 text-[10px] text-soft">
                 لو حد جه بعد ما اتقفل، «جه متأخر» بيرجّعه للطابور في الآخر ويسجل إن الغياب اترجع — مفيش حاجة بتتمسح.
               </div>
             </div>
           )}
 
           {!!queue?.moves?.length && (
-            <div className="border-t border-slate-100 px-5 py-3">
-              <div className="mb-2 text-[11px] font-bold text-slate-500">سجل تحركات الطابور النهاردة</div>
+            <div className="border-t border-line px-5 py-3">
+              <div className="mb-2 text-[11px] font-bold text-soft">سجل تحركات الطابور النهاردة</div>
               <div className="space-y-2">
                 {queue.moves.map((m: any) => (
-                  <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+                  <div key={m.id} className="rounded-lg bg-canvas px-3 py-2 text-[11px] text-ink">
                     <div>
                       <b>{m.atLabel}</b> — {m.movedByName} حرّك <b>{m.patientName}</b> من {m.fromPosition} لـ {m.toPosition}
                       {m.reason ? `: ${m.reason}` : ''}
                     </div>
-                    <div className="mt-1 text-slate-500">
+                    <div className="mt-1 text-soft">
                       الترتيب بعدها: {(m.afterOrder ?? []).map((o: any) => o.patientName).join(' ← ')}
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="mt-1 text-[10px] text-slate-400">
+              <div className="mt-1 text-[10px] text-soft">
                 كل تحريك سطر لوحده — لو اترجع، هيبقى تحريك تاني بنفس الطريقة، مش تعديل بيمسح الأول.
               </div>
             </div>
@@ -385,7 +385,7 @@ export default function AppointmentsPage() {
           <p className="text-sm leading-6">
             هتلغي موعد <b>{cancelFor?.patient}</b> — {cancelFor?.dateLabel ?? (cancelFor ? fmtDateTime(cancelFor.date) : '')} مع {cancelFor?.doctor}.
           </p>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="mt-2 text-sm leading-6 text-soft">
             الموعد هيفضل في السجل كـ«ملغي» ومش هيرجع تاني. لو المريض عايز وقت تاني، ده حجز جديد.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
@@ -398,28 +398,28 @@ export default function AppointmentsPage() {
       {closeDay && (
         <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
           {passedLate.length === 0 && (
-            <div className="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+            <div className="mb-2 rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
               مفيش مواعيد فاتت من القفل اللي قبله — مفيش حاجة هتتغير.
             </div>
           )}
           {!!queue?.dayCloses?.length && (
-            <div className="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+            <div className="mb-2 rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
               {queue.dayCloses.map((c: any, i: number) => (
                 <div key={i}>قفل {i + 1}: {c.at} — {c.by} — {c.noShowCount} موعد</div>
               ))}
-              <div className="mt-1 font-bold text-slate-800">
+              <div className="mt-1 font-bold text-ink">
                 قفل تاني — {passedLate.length} مواعيد فاتت بعد القفل الأول.
               </div>
             </div>
           )}
-          <div className="text-sm text-slate-600">
+          <div className="text-sm text-soft">
             هيتحول <b>{passedLate.length}</b> موعد لـ «مواعيد لم تحضر» — اللي فات ميعادهم ومحضروش.
             {stillLate.length > 0 && <> و<b>{stillLate.length}</b> موعد لسه جاي النهاردة هيفضل «متأخر».</>}
             {' '}ولو حد جه بعد كده، «جه متأخر» بيرجّعه للطابور ويسجل إن الغياب اترجع.
-            <div className="mt-2 font-bold text-slate-800">القفل مش بيتفتح تاني — الغياب بيتسجل النهاردة.</div>
+            <div className="mt-2 font-bold text-ink">القفل مش بيتفتح تاني — الغياب بيتسجل النهاردة.</div>
           </div>
           {passedLate.length > 0 && (
-            <div className="mt-2 max-h-40 overflow-auto rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+            <div className="mt-2 max-h-40 overflow-auto rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
               {passedLate.map((w: any) => <div key={w.appointmentId}>{w.patient} · {w.scheduledFor}</div>)}
             </div>
           )}
@@ -435,7 +435,7 @@ export default function AppointmentsPage() {
       {move && (
         <Modal title={`تغيير الترتيب — ${move.name}`} onClose={() => setMove(null)} width={420}>
           <div className="grid gap-3">
-            <div className="text-sm text-slate-600">
+            <div className="text-sm text-soft">
               {move.direction === 'up' ? 'هيتقدم مكان واحد' : 'هيتأخر مكان واحد'} في الطابور، والسبب هيتكتب على اسمه
               عشان اللي يسأل يلاقي إجابة.
             </div>
@@ -463,12 +463,12 @@ export default function AppointmentsPage() {
               </select></div>
             <div className="col-span-2">
               {!!ctx?.sameDay?.length && (
-                <div className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                <div className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">
                   عنده موعد نفس اليوم: {ctx.sameDay.map((a: any) => `${a.time} (${a.doctor})`).join(' · ')} — عادي، بس اعرف.
                 </div>
               )}
               {!!ctx?.noShows?.length && (
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-soft">
                   لم يحضر موعد {ctx.noShows.map((n: any) => `${n.time} — ${n.date}`).join(' · ')}
                 </div>
               )}
@@ -486,7 +486,7 @@ export default function AppointmentsPage() {
 
       {reschedule && (
         <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setSlot(null); }} width={480}>
-          <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+          <div className="mb-3 rounded-lg bg-canvas p-3 text-xs text-soft">
             {reschedule.patient} · {doctorName(reschedule.doctor)} — الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
           </div>
           <SlotPicker doctorId={reschedule.doctorId} value={slot} onChange={setSlot} label="الموعد الجديد" />
@@ -499,7 +499,7 @@ export default function AppointmentsPage() {
 
       {walkin && (
         <Modal title="زيارة بدون حجز" onClose={() => setWalkin(null)} width={460}>
-          <p className="mb-3 text-xs text-slate-500">تُسجَّل الزيارة في الطابور من الآن، بدون موعد مسبق.</p>
+          <p className="mb-3 text-xs text-soft">تُسجَّل الزيارة في الطابور من الآن، بدون موعد مسبق.</p>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="field-label">المريض</label>
               <select className="inp" value={walkin.patientId} onChange={e => setWalkin({ ...walkin, patientId: e.target.value })}>

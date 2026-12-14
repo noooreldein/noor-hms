@@ -14,7 +14,7 @@ export function Table<T>({ cols, rows, render, empty = 'لا توجد بيانا
   empty?: string;
   headClasses?: string[];
 }) {
-  if (!rows.length) return <div className="py-10 text-center text-sm text-slate-500">{empty}</div>;
+  if (!rows.length) return <div className="py-10 text-center text-sm text-soft">{empty}</div>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">

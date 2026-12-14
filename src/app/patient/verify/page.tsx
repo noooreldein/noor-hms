@@ -21,14 +21,14 @@ export default function VerifyEmailPage() {
   }, []);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-900 via-slate-900 to-slate-800 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-2xl">
-        {state === 'working' && <p className="text-sm text-slate-500">جاري تأكيد البريد...</p>}
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-ok via-inverse to-inverse p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-surface p-8 text-center shadow-2xl">
+        {state === 'working' && <p className="text-sm text-soft">جاري تأكيد البريد...</p>}
         {state === 'done' && (
           <>
             <div className="text-5xl">✅</div>
             <h1 className="mt-3 text-lg font-extrabold">تم تأكيد بريدك</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-soft">
               حسابك دلوقتي مؤكد — تقدر تربطه بملفك الطبي في العيادة لما تحجز.
             </p>
             <Link href="/patient" className="btn-primary mt-5 inline-block w-full">الدخول للبوابة</Link>
@@ -38,11 +38,11 @@ export default function VerifyEmailPage() {
           <>
             <div className="text-5xl">⚠️</div>
             <h1 className="mt-3 text-lg font-extrabold">التأكيد لم يكتمل</h1>
-            <p className="mt-1 text-sm text-slate-500">{message}</p>
+            <p className="mt-1 text-sm text-soft">{message}</p>
             <Link href="/patient" className="btn-outline mt-5 inline-block w-full">رجوع للبوابة</Link>
           </>
         )}
-        <p className="mt-6 text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</p>
+        <p className="mt-6 text-[10px] text-soft">مدار HMS — نظام إدارة العيادات</p>
       </div>
     </main>
   );

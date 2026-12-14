@@ -33,7 +33,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
   };
 
   if (!isPublic && name === null) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">جاري التحميل...</div>;
+    return <div className="flex min-h-screen items-center justify-center text-sm text-soft">جاري التحميل...</div>;
   }
 
   if (isPublic) return <>{children}</>;
@@ -44,7 +44,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
       <PortalMobileNav />
       <main className="min-w-0 flex-1 p-4 md:p-8">
         {verified === false && (
-          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warn bg-warn-fill px-4 py-3 text-sm text-warn-ink">
             <span>
               بريدك لسه مش مؤكد — التأكيد مطلوب قبل ما نقدر نربط حسابك بملفك الطبي في العيادة.
             </span>
@@ -52,7 +52,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
               <span className="text-xs font-bold">بعتنالك رابط التأكيد على بريدك ✓</span>
             ) : (
               <button onClick={resend} disabled={sending}
-                className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-60">
+                className="rounded-lg bg-warn px-3 py-1 text-xs font-bold text-primary-ink disabled:opacity-60">
                 {sending ? 'جاري الإرسال...' : 'ابعت رابط التأكيد'}
               </button>
             )}

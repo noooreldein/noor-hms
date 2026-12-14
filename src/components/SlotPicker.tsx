@@ -75,10 +75,10 @@ export function SlotPicker({
         <button type="button" className="btn btn-outline btn-sm" onClick={() => load(addDaysToDateKey(date, 1), value)} disabled={!date}>›</button>
       </div>
 
-      {loading && <div className="mt-2 text-xs text-slate-500">جاري تحميل المواعيد المتاحة...</div>}
+      {loading && <div className="mt-2 text-xs text-soft">جاري تحميل المواعيد المتاحة...</div>}
 
       {!loading && !slots.length && (
-        <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+        <div className="mt-2 rounded-lg bg-canvas px-3 py-2 text-xs text-soft">
           {!configured
             ? 'لم تُضبط مواعيد العمل بعد — تواصل مع العيادة'
             : dayOff
@@ -92,15 +92,15 @@ export function SlotPicker({
           {slots.map(s => (
             <button key={s.start} type="button" onClick={() => onChange(s.start)}
               className={`rounded-lg border px-2 py-1.5 text-xs font-semibold tabular-nums transition ${value === s.start
-                ? 'border-emerald-600 bg-emerald-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400'}`}>
+                ? 'border-ok bg-ok text-primary-ink'
+                : 'border-line bg-surface text-ink hover:border-ok'}`}>
               {s.label}
             </button>
           ))}
         </div>
       )}
 
-      {timezone && <div className="mt-1.5 text-[10px] text-slate-400">بتوقيت العيادة ({timezone})</div>}
+      {timezone && <div className="mt-1.5 text-[10px] text-soft">بتوقيت العيادة ({timezone})</div>}
     </div>
   );
 }

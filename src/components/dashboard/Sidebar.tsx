@@ -47,43 +47,43 @@ export function Sidebar({ clinicName }: { clinicName: string }) {
   return (
     // On a phone the same nav is a strip across the top: the desk works standing
     // up with a tablet, and a 240px sidebar leaves 150px of screen for the queue.
-    <aside className="sticky top-0 z-30 flex w-full shrink-0 flex-col bg-slate-900 text-slate-400 md:h-screen md:w-60">
+    <aside className="sticky top-0 z-30 flex w-full shrink-0 flex-col bg-inverse text-soft md:h-screen md:w-60">
       <div className="flex items-center gap-2.5 px-4 py-3 md:py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-white">M</div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-primary-ink">M</div>
         <div className="min-w-0">
-          <div className="truncate text-sm font-bold text-white">{clinicName}</div>
+          <div className="truncate text-sm font-bold text-primary-ink">{clinicName}</div>
           <div className="text-[10px]">مدار HMS</div>
         </div>
         <button onClick={logout} aria-label="تسجيل الخروج"
-          className="ms-auto rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-slate-300 md:hidden">⏻</button>
+          className="ms-auto rounded-lg border border-line/10 px-2.5 py-1.5 text-xs text-inverse-muted md:hidden">⏻</button>
       </div>
       <nav className="flex w-full min-w-0 flex-1 gap-0.5 overflow-x-auto px-3 pb-2 md:flex-col md:overflow-y-auto md:pb-0">
         {NAV.map(n => {
           const active = pathname === n.href;
           return (
             <Link key={n.href} href={n.href}
-              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'bg-primary-600 font-semibold text-white shadow-lg shadow-primary-600/25' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'}`}>
+              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'bg-primary-600 font-semibold text-primary-ink shadow-lg shadow-primary-600/25' : 'text-soft hover:bg-surface/5 hover:text-inverse-muted'}`}>
               <Ico d={ICONS[n.icon]} />
               <span>{n.label}</span>
               {n.href === '/dashboard/messages' && unread > 0 && (
-                <span className="ms-auto rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white shadow-sm">{unread}</span>
+                <span className="ms-auto rounded-full bg-bad px-1.5 text-[10px] font-bold text-primary-ink shadow-sm">{unread}</span>
               )}
             </Link>
           );
         })}
       </nav>
-      <div className="mx-3 mb-4 hidden rounded-xl border border-white/10 bg-white/5 p-3 md:block">
+      <div className="mx-3 mb-4 hidden rounded-xl border border-line/10 bg-surface/5 p-3 md:block">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-500/30 text-sm font-bold text-white">م</div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-500/30 text-sm font-bold text-primary-ink">م</div>
           <div className="min-w-0 grow">
-            <div className="truncate text-xs font-semibold text-white">{clinicName}</div>
+            <div className="truncate text-xs font-semibold text-primary-ink">{clinicName}</div>
             {/* This line used to read «حساب مفعّل ✓» — a claim nothing computed.
                 The real licence state is rendered by LicenseBanner from the signed
                 header; until that state is passed down here, saying nothing is
                 better than asserting a state this component cannot see. */}
           </div>
         </div>
-        <button onClick={logout} className="mt-2.5 w-full rounded-lg bg-white/5 px-3 py-1.5 text-[11px] text-slate-300 transition hover:bg-red-500/15 hover:text-red-300">
+        <button onClick={logout} className="mt-2.5 w-full rounded-lg bg-surface/5 px-3 py-1.5 text-[11px] text-inverse-muted transition hover:bg-bad/15 hover:text-bad-ink">
           ⏻ تسجيل الخروج
         </button>
       </div>

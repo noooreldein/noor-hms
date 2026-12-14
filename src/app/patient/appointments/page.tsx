@@ -62,11 +62,11 @@ export default function MyAppointmentsPage() {
         <div className="card mb-5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-slate-500">
+              <div className="text-xs font-semibold text-soft">
                 {queue.checkedIn ? 'انت في الطابور دلوقتي' : upcoming ? 'زيارتك القادمة' : 'مفيش موعد جاي'}
               </div>
               <div className="text-sm font-bold">{doctorName(queue.appointment.doctor)}</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-soft">
                 {/* a slot that has passed is not "the coming visit": while the
                     patient is in the queue the card shows the place, not a
                     clock time from eleven hours ago */}
@@ -75,15 +75,15 @@ export default function MyAppointmentsPage() {
             </div>
             {queue.checkedIn ? (
               <div className="text-center">
-                <div className={`text-2xl font-extrabold tabular-nums ${queue.myTurn ? 'text-primary-700' : 'text-slate-900'}`}>
+                <div className={`text-2xl font-extrabold tabular-nums ${queue.myTurn ? 'text-primary-700' : 'text-ink'}`}>
                   {queue.myTurn ? 'دورك الآن' : `${queue.position}`}
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-soft">
                   {queue.myTurn ? 'تفضل بالدخول 🩺' : `متقدمك ${queue.ahead} · انتظار ~${queue.estimatedWaitMin} د`}
                 </div>
               </div>
             ) : queue.isToday ? (
-              <div className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+              <div className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">
                 لم يتم تسجيل حضورك بعد — سجّل في الاستقبال ليظهر دورك
               </div>
             ) : null}
@@ -104,13 +104,13 @@ export default function MyAppointmentsPage() {
                   const raw = a.dateLabel ?? fmtDateTime(a.date);
                   const m = raw.match(/^(.*?)[\s·]+(\S+\s+\S+)$/);
                   return m
-                    ? <><div className="whitespace-nowrap">{m[1]}</div><div className="whitespace-nowrap text-slate-500">{m[2]}</div></>
+                    ? <><div className="whitespace-nowrap">{m[1]}</div><div className="whitespace-nowrap text-soft">{m[2]}</div></>
                     : <span className="whitespace-nowrap">{raw}</span>;
                 })()}
               </td>,
               <td key="dr" className="td font-semibold">{doctorName(a.doctor)}
-                <div className="hidden text-[11px] font-normal text-slate-500 sm:block">{a.specialty}</div></td>,
-              <td key="c" className="td hidden text-slate-500 sm:table-cell">{a.clinic}</td>,
+                <div className="hidden text-[11px] font-normal text-soft sm:block">{a.specialty}</div></td>,
+              <td key="c" className="td hidden text-soft sm:table-cell">{a.clinic}</td>,
               // the phone drops the chip rather than the buttons: the actions a row
               // offers already say what state it is in, and a row with no way to
               // postpone or cancel is worse than one without a label
@@ -132,7 +132,7 @@ export default function MyAppointmentsPage() {
 
       {cancelId && (
         <Modal title="إلغاء الموعد" onClose={() => setCancelId(null)} width={400}>
-          <p className="text-sm text-slate-600">سيتم إلغاء موعدك ويتحرر الموعد لغيره. متأكد؟</p>
+          <p className="text-sm text-soft">سيتم إلغاء موعدك ويتحرر الموعد لغيره. متأكد؟</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setCancelId(null)}>رجوع</Button>
             <Button variant="danger" onClick={cancel}>تأكيد الإلغاء</Button>
@@ -142,9 +142,9 @@ export default function MyAppointmentsPage() {
 
       {reschedule && (
         <Modal title="تأجيل الموعد" onClose={() => { setReschedule(null); setNewSlot(null); }} width={480}>
-          <div className="mb-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+          <div className="mb-3 rounded-lg bg-canvas p-3 text-xs text-soft">
             {doctorName(reschedule.doctor)} · {reschedule.clinic} — الموعد الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
-            <div className="mt-1 text-slate-500">
+            <div className="mt-1 text-soft">
               اختيار موعد جديد بينقل الموعد فعلاً ويفتح القديم لغيره — مش طلب بيتسجل ومستني.
             </div>
           </div>
@@ -160,13 +160,13 @@ export default function MyAppointmentsPage() {
         <Modal title={`تقييم ${doctorName(rateDoc.doctor)}`} onClose={() => setRateDoc(null)} width={420}>
           <div className="mb-3 text-center">
             {[1, 2, 3, 4, 5].map(i => (
-              <button key={i} onClick={() => setStars(i)} className={`text-3xl ${i <= stars ? 'text-amber-400' : 'text-slate-300'}`}>★</button>
+              <button key={i} onClick={() => setStars(i)} className={`text-3xl ${i <= stars ? 'text-warn-ink' : 'text-inverse-muted'}`}>★</button>
             ))}
           </div>
           <input className="inp" placeholder="اكتب تجربتك (اختياري)" value={comment} onChange={e => setComment(e.target.value)} />
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRateDoc(null)}>إلغاء</Button>
-            <Button className="!bg-emerald-600 hover:!bg-emerald-700" onClick={submitReview}>إرسال التقييم</Button>
+            <Button className="!bg-primary hover:!bg-primary" onClick={submitReview}>إرسال التقييم</Button>
           </div>
         </Modal>
       )}

@@ -8,7 +8,7 @@ import { LicenseBanner } from '@/components/dashboard/LicenseBanner';
 export default function LoginLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="border-b border-slate-200 bg-white">
+      <div className="border-b border-line bg-surface">
         <div className="mx-auto max-w-6xl px-4 py-2">
           <LicenseBanner />
         </div>

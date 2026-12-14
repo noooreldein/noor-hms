@@ -163,14 +163,14 @@ export default function BillingPage() {
             return [
               <td key="n" className="td hidden font-mono text-xs sm:table-cell"><Ident>{inv.number}</Ident></td>,
               <td key="p" className="td font-semibold">{inv.patient}</td>,
-              <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
-              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-slate-500 sm:table-cell"><DateText value={inv.issuedAt} /></td>,
+              <td key="dr" className="td hidden text-xs text-soft sm:table-cell">{inv.doctor ? doctorName(inv.doctor) : '—'}</td>,
+              <td key="d" className="td hidden whitespace-nowrap font-mono text-xs text-soft sm:table-cell"><DateText value={inv.issuedAt} /></td>,
               <td key="t" className="td hidden whitespace-nowrap font-mono font-bold sm:table-cell">{fmtEGP(inv.totalMinor)}</td>,
               <td key="pd" className="td hidden whitespace-nowrap font-mono text-xs sm:table-cell">
                 {/* money received on this invoice, from whoever sent it: the
                     row has to add up against الإجمالي and المتبقي */}
                 {fmtEGP(inv.paidMinor + (inv.payerPaidMinor ?? 0))}
-                {inv.payerPaidMinor ? <div className="text-[10px] font-sans text-slate-500">{(inv.payerPaidMinor / 100).toFixed(2)} من جهة</div> : null}
+                {inv.payerPaidMinor ? <div className="text-[10px] font-sans text-soft">{(inv.payerPaidMinor / 100).toFixed(2)} من جهة</div> : null}
               </td>,
               <td key="b" className="td whitespace-nowrap font-mono text-xs">{inv.balanceMinor ? fmtEGP(inv.balanceMinor) : '—'}</td>,
               <td key="s" className="td">
@@ -189,7 +189,7 @@ export default function BillingPage() {
                   <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
                     className="btn-outline btn-sm inline-block">طباعة</a>{' '}
                   {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                    ? <span className="text-[11px] text-slate-400">عليها دفعات</span>
+                    ? <span className="text-[11px] text-soft">عليها دفعات</span>
                     : (
                       <div className="relative">
                         <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
@@ -206,17 +206,17 @@ export default function BillingPage() {
                 <div className="flex items-center justify-end sm:hidden">
                   <div className="relative">
                     <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === inv.id ? null : inv.id)}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600">⋯</button>
+                      className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
                     {menuFor === inv.id && (<>
                       <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
-                      <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                        {inv.balanceMinor > 0 && <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-slate-50" onClick={() => { setMenuFor(null); setPayFor(inv); }}>تحصيل</button>}
-                        <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setPayFor(inv); }}>الدفعات</button>
+                      <div className="absolute end-0 top-full z-50 mt-1 w-36 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
+                        {inv.balanceMinor > 0 && <button className="block w-full px-3 py-2 text-start text-xs font-semibold hover:bg-canvas" onClick={() => { setMenuFor(null); setPayFor(inv); }}>تحصيل</button>}
+                        <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setPayFor(inv); }}>الدفعات</button>
                         <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" rel="noreferrer"
-                          className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50">طباعة</a>
+                          className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas">طباعة</a>
                         {inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                          ? <span className="block w-full px-3 py-2 text-start text-[11px] text-slate-400">عليها دفعات</span>
-                          : <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف</button>}
+                          ? <span className="block w-full px-3 py-2 text-start text-[11px] text-soft">عليها دفعات</span>
+                          : <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(inv); }}>حذف</button>}
                       </div>
                     </>)}
                   </div>
@@ -235,37 +235,37 @@ export default function BillingPage() {
                 <Button size="sm" variant="outline" onClick={() => setPayerStatement(null)}>رجوع</Button>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
-                <div><div className="text-xs text-slate-500">مستحق على الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.billedMinor)}</div></div>
-                <div><div className="text-xs text-slate-500">وارد من الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.paidMinor)}</div></div>
-                <div><div className="text-xs text-slate-500">الباقي</div><div className="font-mono font-bold">{fmtEGP(payerStatement.outstandingMinor)}</div></div>
+                <div><div className="text-xs text-soft">مستحق على الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.billedMinor)}</div></div>
+                <div><div className="text-xs text-soft">وارد من الجهة</div><div className="font-mono font-bold">{fmtEGP(payerStatement.paidMinor)}</div></div>
+                <div><div className="text-xs text-soft">الباقي</div><div className="font-mono font-bold">{fmtEGP(payerStatement.outstandingMinor)}</div></div>
               </div>
               <div className="mt-3 max-h-56 overflow-y-auto">
                 {(payerStatement.invoices ?? []).map((i: any) => (
-                  <div key={i.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
+                  <div key={i.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
                     <Ident className="font-mono">{i.number}</Ident>
                     <span>{i.patient}</span>
                     <span className="font-mono">{fmtEGP(i.payerShareMinor)}</span>
-                    <span className={i.remainingByPayerMinor ? 'text-amber-700' : 'text-slate-500'}>
+                    <span className={i.remainingByPayerMinor ? 'text-warn-ink' : 'text-soft'}>
                       {i.remainingByPayerMinor ? `باقي ${fmtEGP(i.remainingByPayerMinor)}` : 'مسددة'}
                     </span>
                   </div>
                 ))}
-                {!(payerStatement.invoices ?? []).length && <div className="text-xs text-slate-400">مفيش فواتير على الجهة دي</div>}
+                {!(payerStatement.invoices ?? []).length && <div className="text-xs text-soft">مفيش فواتير على الجهة دي</div>}
               </div>
             </>
           ) : (
             <>
-              <div className="mb-2 text-xs text-slate-500">
+              <div className="mb-2 text-xs text-soft">
                 الجهة بتتحمل نسبة من الفاتورة، والباقي على المريض. وارد الجهة بيتسجل لوحده ومش بيلمس حساب المريض.
               </div>
               {(payers ?? []).map((p: any) => (
-                <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-2 text-sm last:border-0">
+                <div key={p.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0">
                   <span className="font-semibold">{p.name}</span>
-                  <span className="text-xs text-slate-500">بتغطي {(p.coverageBp / 100).toFixed(0)}%</span>
+                  <span className="text-xs text-soft">بتغطي {(p.coverageBp / 100).toFixed(0)}%</span>
                   <Button size="sm" variant="outline" onClick={async () => setPayerStatement(await api(`/api/payers/${p.id}`))}>كشف الحساب</Button>
                 </div>
               ))}
-              {!(payers ?? []).length && <div className="text-xs text-slate-400">مفيش جهات لسه</div>}
+              {!(payers ?? []).length && <div className="text-xs text-soft">مفيش جهات لسه</div>}
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div><label className="field-label">الاسم</label>
                   <input className="inp" value={newPayer.name} onChange={e => setNewPayer({ ...newPayer, name: e.target.value })} /></div>
@@ -319,7 +319,7 @@ export default function BillingPage() {
               const t = draftTotals(draft).totals;
               const payerShare = Math.round((t.totalMinor * (payer?.coverageBp ?? 0)) / 10000);
               return (
-                <div className="col-span-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                <div className="col-span-2 rounded-xl bg-canvas px-3 py-2 text-xs">
                   الجهة بتتحمل <b className="font-mono">{fmtEGP(payerShare)}</b> والمريض <b className="font-mono">{fmtEGP(t.totalMinor - payerShare)}</b>
                 </div>
               );
@@ -335,7 +335,7 @@ export default function BillingPage() {
                 onChange={e => setLine(i, { qty: e.target.value })} />
               <input className="inp col-span-3" dir="ltr" inputMode="decimal" placeholder="السعر (ج.م)" value={it.price}
                 onChange={e => setLine(i, { price: e.target.value })} />
-              <div className="col-span-1 flex items-center justify-end font-mono text-xs text-slate-500">
+              <div className="col-span-1 flex items-center justify-end font-mono text-xs text-soft">
                 {fmtEGP((live.parsed[i].ok ? (live.parsed[i] as any).minor : 0) * qtyOf(it))}
               </div>
               <button className="btn-danger btn-sm col-span-1"
@@ -371,7 +371,7 @@ export default function BillingPage() {
             <div className="flex justify-between"><span>الإجمالي قبل الخصم</span>
               <span className="font-mono">{fmtEGP(live.totals.subtotalMinor)}</span></div>
             {live.totals.discountMinor > 0 && (
-              <div className="flex justify-between text-red-700"><span>الخصم</span>
+              <div className="flex justify-between text-bad-ink"><span>الخصم</span>
                 <span className="font-mono">- {fmtEGP(live.totals.discountMinor)}</span></div>
             )}
             {live.totals.taxMinor > 0 && (
@@ -396,7 +396,7 @@ export default function BillingPage() {
           <p className="text-sm leading-6">
             هتحذف فاتورة <b className="font-mono">{delId.number}</b> — <b>{delId.patient}</b> بمبلغ <b>{fmtEGP(delId.totalMinor)}</b>.
           </p>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="mt-2 text-sm leading-6 text-soft">
             الفاتورة هتتشال من القائمة ورقمها مش هيتعاد استخدامه، ومش هترجع تاني. الفواتير اللي عليها دفعات ما بتتحذفش.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
@@ -460,13 +460,13 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
 
   return (
     <Modal title={`دفعات فاتورة ${invoice.number}`} onClose={onClose} width={640}>
-      <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 px-4 py-3 text-sm">
-        <div><div className="text-[11px] text-slate-500">الإجمالي</div>
+      <div className="grid grid-cols-3 gap-2 rounded-lg bg-canvas px-4 py-3 text-sm">
+        <div><div className="text-[11px] text-soft">الإجمالي</div>
           <div className="font-mono font-bold">{fmtEGP(invoice.totalMinor)}</div></div>
-        <div><div className="text-[11px] text-slate-500">المدفوع</div>
-          <div className="font-mono font-bold text-emerald-700">{fmtEGP(invoice.paidMinor)}</div></div>
-        <div><div className="text-[11px] text-slate-500">المتبقي</div>
-          <div className="font-mono font-bold text-red-700">{fmtEGP(invoice.balanceMinor)}</div></div>
+        <div><div className="text-[11px] text-soft">المدفوع</div>
+          <div className="font-mono font-bold text-ok-ink">{fmtEGP(invoice.paidMinor)}</div></div>
+        <div><div className="text-[11px] text-soft">المتبقي</div>
+          <div className="font-mono font-bold text-bad-ink">{fmtEGP(invoice.balanceMinor)}</div></div>
       </div>
 
       <div className="mt-3">
@@ -488,7 +488,7 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
                     <a href={`/api/payments/${p.id}/receipt`} target="_blank" rel="noreferrer"
                       className="text-[11px] font-bold text-primary-600">إيصال</a>
                     {!p.voidedAt && (
-                      <button className="ms-2 text-[11px] text-red-500" onClick={async () => {
+                      <button className="ms-2 text-[11px] text-bad-ink" onClick={async () => {
                         try { await api(`/api/payments/${p.id}`, { method: 'DELETE', body: { reason: 'إلغاء من شاشة الدفعات' } }); load(); toast('تم إلغاء الدفعة'); }
                         catch (e: any) { toast(e.message, 'err'); }
                       }}>إلغاء</button>
@@ -498,11 +498,11 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
               ))}
             </tbody>
           </table>
-        ) : <div className="py-4 text-center text-xs text-slate-500">لا دفعات بعد على هذه الفاتورة</div>}
+        ) : <div className="py-4 text-center text-xs text-soft">لا دفعات بعد على هذه الفاتورة</div>}
       </div>
 
       {invoice.balanceMinor > 0 && (
-        <div className="mt-4 border-t border-slate-100 pt-3">
+        <div className="mt-4 border-t border-line pt-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div>
               <label className="field-label">المبلغ (ج.م)</label>
@@ -528,10 +528,10 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
             </div>
           </div>
           {change > 0 && (
-            <div className="mt-2 text-xs font-bold text-emerald-700">الباقي للمريض: {fmtEGP(change)}</div>
+            <div className="mt-2 text-xs font-bold text-ok-ink">الباقي للمريض: {fmtEGP(change)}</div>
           )}
           <div className="mt-3 flex items-center justify-between">
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-soft">
               {last && <>آخر إيصال: <b className="font-mono">{last.receiptNumber}</b>{' '}
                 <a href={`/api/payments/${last.id}/receipt`} target="_blank" rel="noreferrer"
                   className="font-bold text-primary-600">طباعة</a></>}
@@ -572,7 +572,7 @@ function DrawerCard() {
 // both are wrong, in different ways, so they do not get the same colour. Neither
 // is ever green: a drawer that does not match is never good news.
 const diffTone = (minor: number | null | undefined) =>
-  minor == null || minor === 0 ? '' : minor < 0 ? 'text-rose-700' : 'text-amber-700';
+  minor == null || minor === 0 ? '' : minor < 0 ? 'text-bad-ink' : 'text-warn-ink';
 
 const closedToday = board?.myClosed ?? null;
   const myHand = board?.myHandover ?? null;
@@ -624,13 +624,13 @@ const closedToday = board?.myClosed ?? null;
     <div className="card mb-4">
       <div className="card-head">
         <h3 className="font-bold">درج الكاشير — النهاردة</h3>
-        {board?.day && <span className="text-xs text-slate-500"><DateText value={`${board.day}T00:00:00Z`} /></span>}
+        {board?.day && <span className="text-xs text-soft"><DateText value={`${board.day}T00:00:00Z`} /></span>}
       </div>
       <div className="card-body">
-        {!board ? <div className="text-sm text-slate-500">جاري التحميل...</div> : (board.awaiting ?? []).length > 0 ? (
+        {!board ? <div className="text-sm text-soft">جاري التحميل...</div> : (board.awaiting ?? []).length > 0 ? (
           <>
             {(board.awaiting ?? []).map((a: any) => (
-              <div key={a.pointId} className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              <div key={a.pointId} className="mb-2 rounded-xl bg-warn-fill px-3 py-2 text-sm text-warn-ink">
                 <b>{a.name}</b> عدّ <b className="font-mono">{fmtEGP(a.countedMinor ?? 0)}</b> ومستني المستلم يعدّ —
                 الدرج مش بيتقفل غير لما الطرفين يعدّوا.
               </div>
@@ -644,16 +644,16 @@ const closedToday = board?.myClosed ?? null;
             </div>
           </>
         ) : mine && mine.status === 'awaiting_handover' ? (
-          <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <div className="rounded-xl bg-warn-fill px-3 py-2 text-sm text-warn-ink">
             جردك <b className="font-mono">{fmtEGP(mine.countedMinor ?? 0)}</b> متسجل، والدرج مستني عدّ المستلم.
             مفيش قبض كاش لحد ما يتقفل.
           </div>
         ) : mine ? (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div><div className="text-xs text-slate-500">عُهدة افتتاحية</div><div className="font-mono font-bold">{fmtEGP(mine.openingFloatMinor)}</div></div>
-              <div><div className="text-xs text-slate-500">كاش متحصل</div><div className="font-mono font-bold text-emerald-700">{fmtEGP(mine.takenMinor)}</div></div>
-              <div><div className="text-xs text-slate-500">المفروض في الدرج</div><div className="font-mono font-bold">{fmtEGP(mine.expectedMinor)}</div></div>
+              <div><div className="text-xs text-soft">عُهدة افتتاحية</div><div className="font-mono font-bold">{fmtEGP(mine.openingFloatMinor)}</div></div>
+              <div><div className="text-xs text-soft">كاش متحصل</div><div className="font-mono font-bold text-ok-ink">{fmtEGP(mine.takenMinor)}</div></div>
+              <div><div className="text-xs text-soft">المفروض في الدرج</div><div className="font-mono font-bold">{fmtEGP(mine.expectedMinor)}</div></div>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-4">
               <div><label className="field-label">الجرد (اللي عدّيته)</label>
@@ -662,14 +662,14 @@ const closedToday = board?.myClosed ?? null;
                 <input className="inp" value={note} onChange={e => setNote(e.target.value)} /></div>
               <div className="flex items-end"><Button disabled={busy} onClick={close}>اقفل الدرج</Button></div>
             </div>
-            <div className="mt-2 text-xs text-slate-500">
+            <div className="mt-2 text-xs text-soft">
               الكاش مش بيتقبض من غير درج مفتوح، والمفروض محسوب من الدفعات مش مكتوب بإيدك. عدّك لوحده مش بيقفل الدرج —
               المستلم بيعدّ هو كمان على شاشته، والفرق بيتسجل زي ما هو.
             </div>
           </>
         ) : (
           <>
-            <div className="text-sm text-slate-600">
+            <div className="text-sm text-soft">
               {myHand
                 ? `${myHand.amGiver ? 'سلّمت الدرج' : 'استلمت الدرج'} — ${myHand.amGiver ? 'انت عدّيت' : 'اللي سلّم عدّ'} ${fmtEGP(myHand.amGiver ? myHand.givenMinor : myHand.givenMinor)}، ${myHand.amGiver ? 'والمستلم عدّ' : 'وانت عدّيت'} ${fmtEGP(myHand.receivedMinor)} — ${fmtDrawerDiff(myHand.differenceMinor)}.`
                 : closedToday
@@ -682,7 +682,7 @@ const closedToday = board?.myClosed ?? null;
                   placeholder={board?.lastReceivedMinor != null ? String(board.lastReceivedMinor / 100) : '0.00'} /></div>
               <Button disabled={busy || !!closedToday} onClick={open}>افتح الدرج</Button>
               {board?.lastReceivedMinor != null && (
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-soft">
                   سايبه فاضي؟ الدرج هيفتح على آخر استلام {fmtEGP(board.lastReceivedMinor)}.
                 </span>
               )}

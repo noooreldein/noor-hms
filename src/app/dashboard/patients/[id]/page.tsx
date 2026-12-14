@@ -43,7 +43,7 @@ export default function PatientFilePage() {
   useEffect(load, [load]);
   useEffect(() => { api('/api/doctors').then(d => setDoctors(listOf(d))).catch(() => {}); }, []);
 
-  if (!data) return <div className="text-sm text-slate-500">جاري تحميل الملف...</div>;
+  if (!data) return <div className="text-sm text-soft">جاري تحميل الملف...</div>;
   const p = data.patient;
   const labs = data.attachments.filter((a: any) => a.kind === 'LAB');
   const imaging = data.attachments.filter((a: any) => a.kind === 'IMAGING');
@@ -87,17 +87,17 @@ export default function PatientFilePage() {
   const AttachmentList = ({ items, kind }: { items: any[]; kind: string }) => (
     <div className="grid gap-2.5 sm:grid-cols-2">
       {items.map(a => (
-        <div key={a.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+        <div key={a.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-lg">{a.mimeType.includes('pdf') ? '📄' : '🖼️'}</div>
           <div className="min-w-0 grow">
             <div className="truncate text-sm font-semibold">{a.name}</div>
-            <div className="text-[11px] text-slate-500"><DateText value={a.createdAt} />{a.notes ? ` · ${a.notes}` : ''}</div>
+            <div className="text-[11px] text-soft"><DateText value={a.createdAt} />{a.notes ? ` · ${a.notes}` : ''}</div>
           </div>
           <a href={`/api/attachments/${a.id}`} target="_blank" className="text-xs font-bold text-primary-600">عرض</a>
-          <button onClick={() => delAttachment(a.id)} className="text-xs text-red-400 hover:text-red-600">حذف</button>
+          <button onClick={() => delAttachment(a.id)} className="text-xs text-bad-ink hover:text-bad-ink">حذف</button>
         </div>
       ))}
-      {!items.length && <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">لا يوجد {KIND_LABEL[kind]} مرفق</div>}
+      {!items.length && <div className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-soft">لا يوجد {KIND_LABEL[kind]} مرفق</div>}
       <button onClick={() => setUpload({ kind })} className="rounded-xl border border-dashed border-primary-300 p-3 text-xs font-bold text-primary-600 hover:bg-primary-50">+ إضافة {KIND_LABEL[kind]}</button>
     </div>
   );
@@ -106,9 +106,9 @@ export default function PatientFilePage() {
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/dashboard/patients" className="text-xs text-slate-400 hover:text-slate-600">→ كل المرضى</Link>
+          <Link href="/dashboard/patients" className="text-xs text-soft hover:text-soft">→ كل المرضى</Link>
           <h1 className="text-xl font-extrabold">الملف الطبي — {p.name}</h1>
-          <div className="text-xs text-slate-500">كل ما يخص المريض: زيارات، روشتات، تحاليل، أشعة</div>
+          <div className="text-xs text-soft">كل ما يخص المريض: زيارات، روشتات، تحاليل، أشعة</div>
         </div>
         <div className="flex items-center gap-2">
           <a href={`/api/patients/${id}/export`} className="btn-outline btn-sm inline-block">تصدير الملف</a>
@@ -122,13 +122,13 @@ export default function PatientFilePage() {
         <div className="card">
           <div className="card-head"><h3 className="font-bold">البيانات الأساسية</h3></div>
           <div className="card-body text-sm">
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><Ident className="font-mono">{p.phone}</Ident></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الرقم القومي</span><span className="font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">النوع</span><span>{p.gender || '—'}</span></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">العنوان</span><span>{p.address || '—'}</span></div>
-            <div className="flex justify-between py-2"><span className="text-slate-500">مسجل منذ</span><span><DateText value={p.createdAt} /></span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الهاتف</span><Ident className="font-mono">{p.phone}</Ident></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الرقم القومي</span><span className="font-mono" dir="ltr">{p.nationalId || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">البريد</span><span dir="ltr">{p.email || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">النوع</span><span>{p.gender || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">تاريخ الميلاد</span><span>{p.birthDate ? fmtDate(p.birthDate) : '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">العنوان</span><span>{p.address || '—'}</span></div>
+            <div className="flex justify-between py-2"><span className="text-soft">مسجل منذ</span><span><DateText value={p.createdAt} /></span></div>
           </div>
         </div>
 
@@ -139,16 +139,16 @@ export default function PatientFilePage() {
             {data.visits.map((v: any) => {
               const s = statusBadge(v.status);
               return (
-                <div key={v.id} className="flex items-center justify-between border-b border-slate-100 py-2.5 last:border-0">
+                <div key={v.id} className="flex items-center justify-between border-b border-line py-2.5 last:border-0">
                   <div>
-                    <div className="text-sm font-semibold">{doctorName(v.doctor.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor.specialty}</span></div>
-                    <div className="text-[11px] text-slate-500"><DateText value={v.date} time />{v.reason ? ` · ${v.reason}` : ''}</div>
+                    <div className="text-sm font-semibold">{doctorName(v.doctor.name)} <span className="text-[11px] font-normal text-soft">{v.doctor.specialty}</span></div>
+                    <div className="text-[11px] text-soft"><DateText value={v.date} time />{v.reason ? ` · ${v.reason}` : ''}</div>
                   </div>
                   <Badge tone={s.tone} shape={s.shape}>{s.label}</Badge>
                 </div>
               );
             })}
-            {!data.visits.length && <div className="py-6 text-center text-sm text-slate-500">لا زيارات بعد</div>}
+            {!data.visits.length && <div className="py-6 text-center text-sm text-soft">لا زيارات بعد</div>}
           </div>
         </div>
 
@@ -156,8 +156,8 @@ export default function PatientFilePage() {
         <div className="card lg:col-span-3">
           <div className="card-head"><h3 className="font-bold">ملاحظات طبية</h3></div>
           <div className="card-body text-sm">
-            {p.notes ? <div className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3">{p.notes}</div>
-              : <div className="text-slate-400">لا ملاحظات — أضفها من "تعديل البيانات"</div>}
+            {p.notes ? <div className="whitespace-pre-wrap rounded-lg bg-canvas p-3">{p.notes}</div>
+              : <div className="text-soft">لا ملاحظات — أضفها من "تعديل البيانات"</div>}
           </div>
         </div>
 
@@ -169,30 +169,30 @@ export default function PatientFilePage() {
           </div>
           <div className="card-body max-h-[28rem] overflow-y-auto">
             {(data.visitNotes ?? []).map((v: any) => (
-              <div key={v.id} className="border-b border-slate-100 py-3 last:border-0">
+              <div key={v.id} className="border-b border-line py-3 last:border-0">
                 <div className="mb-1 flex items-center justify-between">
-                  <div className="text-sm font-semibold">{doctorName(v.doctor?.name)} <span className="text-[11px] font-normal text-slate-500">{v.doctor?.specialty}</span></div>
-                  <div className="text-[11px] text-slate-500"><DateText value={v.createdAt} time /></div>
+                  <div className="text-sm font-semibold">{doctorName(v.doctor?.name)} <span className="text-[11px] font-normal text-soft">{v.doctor?.specialty}</span></div>
+                  <div className="text-[11px] text-soft"><DateText value={v.createdAt} time /></div>
                 </div>
                 <div className="grid gap-1 text-[13px]">
-                  <div><span className="text-slate-500">الشكوى: </span>{iso(v.complaint)}</div>
-                  {v.examination && <div><span className="text-slate-500">الفحص: </span>{iso(v.examination)}</div>}
+                  <div><span className="text-soft">الشكوى: </span>{iso(v.complaint)}</div>
+                  {v.examination && <div><span className="text-soft">الفحص: </span>{iso(v.examination)}</div>}
                   {Array.isArray(v.diagnoses) && v.diagnoses.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="text-slate-500">التشخيص: </span>
+                      <span className="text-soft">التشخيص: </span>
                       {v.diagnoses.map((d: any, i: number) => (
-                        <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">
-                          {d.code ? <span className="font-mono text-[10px] text-slate-500" dir="ltr">{d.code} </span> : null}{iso(d.text)}
+                        <span key={i} className="rounded bg-canvas px-1.5 py-0.5 text-[11px]">
+                          {d.code ? <span className="font-mono text-[10px] text-soft" dir="ltr">{d.code} </span> : null}{iso(d.text)}
                         </span>
                       ))}
                     </div>
                   )}
-                  {v.plan && <div><span className="text-slate-500">الخطة: </span>{iso(v.plan)}</div>}
+                  {v.plan && <div><span className="text-soft">الخطة: </span>{iso(v.plan)}</div>}
                   {v.followUpAt && <div className="text-[11px] text-primary-700">متابعة: <DateText value={v.followUpAt} /></div>}
                 </div>
                 <div className="mt-1 flex items-center gap-3">
                   {v.prescription && <a href={`/api/prescriptions/${v.prescription.id}/pdf`} target="_blank" className="text-[11px] font-bold text-primary-600">طباعة الروشتة</a>}
-                  <button className="text-[11px] text-slate-500 hover:text-slate-700"
+                  <button className="text-[11px] text-soft hover:text-ink"
                     onClick={async () => {
                       try {
                         await api(`/api/patients/${id}/visits`, { method: 'POST', body: { doctorId: v.doctorId, copyFromId: v.id } });
@@ -203,7 +203,7 @@ export default function PatientFilePage() {
               </div>
             ))}
             {!(data.visitNotes ?? []).length && (
-              <div className="py-6 text-center text-sm text-slate-500">لا زيارات مسجلة — اضغط «+ زيارة جديدة»</div>
+              <div className="py-6 text-center text-sm text-soft">لا زيارات مسجلة — اضغط «+ زيارة جديدة»</div>
             )}
           </div>
         </div>
@@ -215,20 +215,20 @@ export default function PatientFilePage() {
           <div className="card-head"><h3 className="font-bold">الروشتات</h3><span className="badge bg-primary-50 text-primary-700">{data.prescriptions.length}</span></div>
           <div className="card-body max-h-80 overflow-y-auto">
             {data.prescriptions.map((rx: any) => (
-              <div key={rx.id} className="border-b border-slate-100 py-2.5 last:border-0">
-                <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-slate-500"><DateText value={rx.createdAt} /></span></div>
-                <div className="text-[11px] text-slate-500">{doctorName(rx.doctor.name)} · {(rx.medications as any[]).length} دواء
+              <div key={rx.id} className="border-b border-line py-2.5 last:border-0">
+                <div className="flex justify-between"><span className="text-sm font-semibold">{iso(rx.diagnosis)}</span><span className="text-[11px] text-soft"><DateText value={rx.createdAt} /></span></div>
+                <div className="text-[11px] text-soft">{doctorName(rx.doctor.name)} · {(rx.medications as any[]).length} دواء
                   <a href={`/api/prescriptions/${rx.id}/pdf`} target="_blank" className="ms-2 font-bold text-primary-600">طباعة</a>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {(rx.medications as any[]).slice(0, 4).map((m, i) => (
-                    <span key={i} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{iso(m.name)}</span>
+                    <span key={i} className="rounded bg-canvas px-1.5 py-0.5 text-[10px]">{iso(m.name)}</span>
                   ))}
-                  {(rx.medications as any[]).length > 4 && <span className="text-[10px] text-slate-400">+{(rx.medications as any[]).length - 4}</span>}
+                  {(rx.medications as any[]).length > 4 && <span className="text-[10px] text-soft">+{(rx.medications as any[]).length - 4}</span>}
                 </div>
               </div>
             ))}
-            {!data.prescriptions.length && <div className="py-6 text-center text-sm text-slate-500">لا روشتات بعد</div>}
+            {!data.prescriptions.length && <div className="py-6 text-center text-sm text-soft">لا روشتات بعد</div>}
           </div>
         </div>
 
@@ -237,7 +237,7 @@ export default function PatientFilePage() {
           <div className="card-head"><h3 className="font-bold">الفواتير</h3></div>
           <div className="card-body max-h-80 overflow-y-auto text-sm">
             {data.invoices.map((inv: any) => (
-              <div key={inv.id} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
+              <div key={inv.id} className="flex justify-between border-b border-line py-2 last:border-0">
                 <Ident className="font-mono text-xs">{inv.number}</Ident>
                 <span className="flex items-center gap-2">
                   <a href={`/api/invoices/${inv.id}/pdf`} target="_blank" className="text-[11px] font-bold text-primary-600">طباعة</a>
@@ -245,13 +245,13 @@ export default function PatientFilePage() {
                 </span>
               </div>
             ))}
-            {!data.invoices.length && <div className="py-6 text-center text-slate-500">لا فواتير</div>}
+            {!data.invoices.length && <div className="py-6 text-center text-soft">لا فواتير</div>}
           </div>
         </div>
 
         {/* labs */}
         <div className="card lg:col-span-3">
-          <div className="card-head"><h3 className="font-bold">التحاليل</h3><span className="badge bg-emerald-50 text-emerald-700">{labs.length}</span></div>
+          <div className="card-head"><h3 className="font-bold">التحاليل</h3><span className="badge bg-ok-fill text-ok-ink">{labs.length}</span></div>
           <div className="card-body"><AttachmentList items={labs} kind="LAB" /></div>
         </div>
         <div className="card lg:col-span-2">
@@ -283,7 +283,7 @@ export default function PatientFilePage() {
               <textarea className="inp min-h-24" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
           </div>
           {warn && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{warn}</p>
+            <p className="mt-3 rounded-lg bg-warn-fill px-3 py-2 text-xs font-semibold text-warn-ink">{warn}</p>
           )}
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => { setEditing(false); setWarn(''); }}>إغلاق</Button>
@@ -312,8 +312,8 @@ export default function PatientFilePage() {
           <input className="inp" value={upNotes} onChange={e => setUpNotes(e.target.value)} placeholder="النتيجة أو ملخص" />
           <label className="field-label mt-2">الملف (صورة أو PDF — حتى 3 ميجا)</label>
           <input type="file" accept="image/*,application/pdf" onChange={onFile}
-            className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
-          {upData && <p className="mt-1 text-[11px] text-emerald-600">تم تجهيز الملف ✓</p>}
+            className="w-full rounded-lg border border-line p-2 text-xs" />
+          {upData && <p className="mt-1 text-[11px] text-ok-ink">تم تجهيز الملف ✓</p>}
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setUpload(null)}>إلغاء</Button>
             <Button onClick={submitUpload} disabled={busy}>{busy ? 'جاري الرفع...' : 'إرفاق في الملف'}</Button>

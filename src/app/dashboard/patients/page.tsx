@@ -58,7 +58,7 @@ export default function PatientsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div>
           <h1 className="text-xl font-extrabold">المرضى</h1>
-          <div className="text-xs text-slate-500">سجل مرضى عيادتك — معزول تماماً عن باقي الحسابات</div>
+          <div className="text-xs text-soft">سجل مرضى عيادتك — معزول تماماً عن باقي الحسابات</div>
         </div>
         <div className="grow" />
         <SearchBox value={q} onChange={setQ} placeholder="بحث بالاسم أو الهاتف أو الرقم القومي..." />
@@ -77,8 +77,8 @@ export default function PatientsPage() {
             </td>,
             <td key="p" className="td font-mono text-xs"><Ident>{p.phone}</Ident></td>,
             <td key="g" className="td hidden sm:table-cell">{p.gender ? <Badge tone="primary">{p.gender}</Badge> : '—'}</td>,
-            <td key="b" className="td hidden text-xs text-slate-500 sm:table-cell">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
-            <td key="no" className="td hidden max-w-48 truncate text-xs text-slate-500 sm:table-cell">{p.notes || '—'}</td>,
+            <td key="b" className="td hidden text-xs text-soft sm:table-cell">{p.birthDate ? fmtDate(p.birthDate) : '—'}</td>,
+            <td key="no" className="td hidden max-w-48 truncate text-xs text-soft sm:table-cell">{p.notes || '—'}</td>,
             <td key="a" className="td whitespace-nowrap">
               {p.deletedAt ? (
                 <Button size="sm" variant="outline" onClick={() => restore(p.id)}>استرجاع</Button>
@@ -101,7 +101,7 @@ export default function PatientsPage() {
             <div className="col-span-2"><label className="field-label">الرقم القومي (اختياري)</label>
               <input className="inp" dir="ltr" inputMode="numeric" maxLength={14} placeholder="14 رقماً"
                 value={form.nationalId ?? ''} onChange={e => setForm({ ...form, nationalId: e.target.value })} />
-              <p className="mt-1 text-[11px] text-slate-500">لو كتبته بنملأ تاريخ الميلاد والنوع منه، وبنراجع الرقم قبل الحفظ.</p></div>
+              <p className="mt-1 text-[11px] text-soft">لو كتبته بنملأ تاريخ الميلاد والنوع منه، وبنراجع الرقم قبل الحفظ.</p></div>
             <div><label className="field-label">النوع</label>
               <select className="inp" value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}>
                 <option value="">—</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option>
@@ -116,7 +116,7 @@ export default function PatientsPage() {
               <textarea className="inp" rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
           </div>
           {warn && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">{warn}</p>
+            <p className="mt-3 rounded-lg bg-warn-fill px-3 py-2 text-xs font-semibold text-warn-ink">{warn}</p>
           )}
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => { setForm(null); setWarn(''); }}>إغلاق</Button>
@@ -126,7 +126,7 @@ export default function PatientsPage() {
       )}
       {delId && (
         <Modal title="حذف المريض" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-soft">
             هيتنقل المريض وكل مواعيده وروشتاته وفواتيره ومرفقاته لقائمة المحذوفة، ومش هتظهر في السجلات.
             تقدر ترجعه في أي وقت من زرار «المحذوفة».
           </p>

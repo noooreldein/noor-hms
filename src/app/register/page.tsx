@@ -21,13 +21,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-900 via-slate-900 to-slate-800 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-2xl">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-900 via-inverse to-inverse p-4">
+      <div className="w-full max-w-lg rounded-2xl bg-surface p-8 shadow-2xl">
         <div className="mb-1 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-white">M</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-primary-ink">M</div>
           <div>
             <div className="text-base font-bold">أنشئ حساب عيادتك</div>
-            <div className="text-[11px] text-slate-500">نسخة كاملة لعيادتك — بياناتك على السيرفر بتاعك</div>
+            <div className="text-[11px] text-soft">نسخة كاملة لعيادتك — بياناتك على السيرفر بتاعك</div>
           </div>
         </div>
         <form onSubmit={submit} className="mt-4 grid grid-cols-2 gap-3">
@@ -55,12 +55,12 @@ export default function RegisterPage() {
             <label className="field-label">كلمة المرور * (8 أحرف ورقم على الأقل)</label>
             <input className="inp" type="password" required value={form.password} onChange={e => set('password', e.target.value)} />
           </div>
-          {err && <div className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{err}</div>}
+          {err && <div className="col-span-2 rounded-lg bg-bad-fill px-3 py-2 text-xs text-bad-ink">{err}</div>}
           <button className="btn-primary col-span-2 mt-2 w-full" disabled={busy}>
             {busy ? 'جاري إنشاء الحساب...' : 'إنشاء العيادة والبدء'}
           </button>
         </form>
-        <p className="mt-5 text-center text-xs text-slate-500">
+        <p className="mt-5 text-center text-xs text-soft">
           لديك حساب؟ <Link href="/login" className="font-bold text-primary-600">سجل الدخول</Link>
         </p>
       </div>

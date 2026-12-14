@@ -21,13 +21,13 @@ export default function PatientRegisterPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-emerald-900 via-slate-900 to-slate-800 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-ok via-inverse to-inverse p-4">
+      <div className="w-full max-w-md rounded-2xl bg-surface p-8 shadow-2xl">
         <div className="mb-1 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-xl font-extrabold text-white">M</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xl font-extrabold text-primary-ink">M</div>
           <div>
             <div className="text-base font-bold">حساب مريض جديد</div>
-            <div className="text-[11px] text-slate-500">احجز دكتوردك وشوف روشتاتك أونلاين</div>
+            <div className="text-[11px] text-soft">احجز دكتوردك وشوف روشتاتك أونلاين</div>
           </div>
         </div>
         <form onSubmit={submit} className="mt-4 grid grid-cols-2 gap-3">
@@ -45,13 +45,13 @@ export default function PatientRegisterPage() {
             <DateField value={form.birthDate} onChange={iso => set('birthDate', iso)} /></div>
           <div className="col-span-2"><label className="field-label">كلمة المرور * (8 أحرف ورقم)</label>
             <input className="inp" type="password" required value={form.password} onChange={e => set('password', e.target.value)} /></div>
-          {err && <div className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{err}</div>}
-          <button className="btn-primary col-span-2 mt-2 w-full !bg-emerald-600 hover:!bg-emerald-700" disabled={busy}>
+          {err && <div className="col-span-2 rounded-lg bg-bad-fill px-3 py-2 text-xs text-bad-ink">{err}</div>}
+          <button className="btn-primary col-span-2 mt-2 w-full !bg-primary hover:!bg-primary" disabled={busy}>
             {busy ? 'جاري الإنشاء...' : 'إنشاء الحساب'}
           </button>
         </form>
-        <p className="mt-5 text-center text-xs text-slate-500">
-          لديك حساب؟ <Link href="/patient/login" className="font-bold text-emerald-600">سجل الدخول</Link>
+        <p className="mt-5 text-center text-xs text-soft">
+          لديك حساب؟ <Link href="/patient/login" className="font-bold text-primary-text">سجل الدخول</Link>
         </p>
       </div>
     </main>

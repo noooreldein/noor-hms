@@ -28,15 +28,15 @@ export function WorkingHoursEditor({
       {ARABIC_WEEK.map(day => {
         const own = ranges.filter(r => r.weekday === day.weekday);
         return (
-          <div key={day.weekday} className="rounded-lg border border-slate-200 p-2">
+          <div key={day.weekday} className="rounded-lg border border-line p-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700">{day.label}</span>
-              <button type="button" disabled={disabled} className="text-[11px] font-semibold text-emerald-700 disabled:text-slate-300"
+              <span className="text-xs font-bold text-ink">{day.label}</span>
+              <button type="button" disabled={disabled} className="text-[11px] font-semibold text-ok-ink disabled:text-inverse-muted"
                 onClick={() => set([...ranges, { weekday: day.weekday, startMinute: 9 * 60, endMinute: 14 * 60 }])}>
                 + فترة
               </button>
             </div>
-            {!own.length && <div className="mt-1 text-[11px] text-slate-400">مغلق</div>}
+            {!own.length && <div className="mt-1 text-[11px] text-soft">مغلق</div>}
             {own.map((r, i) => {
               const at = ranges.indexOf(r);
               return (
@@ -49,7 +49,7 @@ export function WorkingHoursEditor({
                       next[at] = { ...r, startMinute: m };
                       set(next);
                     }} />
-                  <span className="text-xs text-slate-400">إلى</span>
+                  <span className="text-xs text-soft">إلى</span>
                   <input className="inp !py-1 !text-xs" type="time" value={minutesToLabel(r.endMinute)} disabled={disabled}
                     onChange={e => {
                       const m = labelToMinutes(e.target.value);
@@ -58,7 +58,7 @@ export function WorkingHoursEditor({
                       next[at] = { ...r, endMinute: m };
                       set(next);
                     }} />
-                  <button type="button" disabled={disabled} className="text-xs text-slate-400 hover:text-red-600 disabled:text-slate-200"
+                  <button type="button" disabled={disabled} className="text-xs text-soft hover:text-bad-ink disabled:text-inverse-muted"
                     onClick={() => set(ranges.filter(x => x !== r))}>✕</button>
                 </div>
               );

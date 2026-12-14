@@ -124,7 +124,7 @@ export default function SettingsPage() {
   };
 
 
-  if (!data) return <div className="text-sm text-slate-500">جاري التحميل...</div>;
+  if (!data) return <div className="text-sm text-soft">جاري التحميل...</div>;
   const c = data.clinic;
   const isOwner = data.me.role === 'OWNER';
 
@@ -137,10 +137,10 @@ export default function SettingsPage() {
           <div className="card-head"><h3 className="font-bold">بيانات العيادة</h3>
             {isOwner && <Button size="sm" variant="outline" onClick={() => setClinicForm({ name: c.name, specialty: c.specialty ?? '', phone: c.phone ?? '', address: c.address ?? '' })}>تعديل</Button>}</div>
           <div className="card-body text-sm">
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الاسم</span><b>{c.name}</b></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">التخصص</span><span>{c.specialty || '—'}</span></div>
-            <div className="flex justify-between border-b border-slate-100 py-2"><span className="text-slate-500">الهاتف</span><Ident className="font-mono text-xs">{c.phone || '—'}</Ident></div>
-            <div className="flex justify-between py-2"><span className="text-slate-500">العنوان</span><span>{c.address || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الاسم</span><b>{c.name}</b></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">التخصص</span><span>{c.specialty || '—'}</span></div>
+            <div className="flex justify-between border-b border-line py-2"><span className="text-soft">الهاتف</span><Ident className="font-mono text-xs">{c.phone || '—'}</Ident></div>
+            <div className="flex justify-between py-2"><span className="text-soft">العنوان</span><span>{c.address || '—'}</span></div>
           </div>
         </div>
 
@@ -154,15 +154,15 @@ export default function SettingsPage() {
               })}>تعديل</Button>
             )}</div>
           <div className="card-body text-sm">
-            <div className="flex justify-between border-b border-slate-100 py-2">
-              <span className="text-slate-500">المنطقة الزمنية</span>
+            <div className="flex justify-between border-b border-line py-2">
+              <span className="text-soft">المنطقة الزمنية</span>
               <span className="font-mono text-xs">{clinicHours?.timezone ?? '—'}</span>
             </div>
             {ARABIC_WEEK.map(day => {
               const own = (clinicHours?.hours ?? []).filter((h: any) => h.weekday === day.weekday);
               return (
-                <div key={day.weekday} className="flex justify-between border-b border-slate-100 py-2 last:border-0">
-                  <span className="text-slate-500">{day.label}</span>
+                <div key={day.weekday} className="flex justify-between border-b border-line py-2 last:border-0">
+                  <span className="text-soft">{day.label}</span>
                   <span className="font-mono text-xs">
                     {own.length
                       ? own.map((h: any) => `${pad(h.startMinute)}-${pad(h.endMinute)}`).join(' / ')
@@ -171,9 +171,9 @@ export default function SettingsPage() {
                 </div>
               );
             })}
-            <p className="mt-2 text-[11px] text-slate-500">تُستخدم هذه المواعيد لأي طبيب لم يحدد مواعيده الخاصة.</p>
+            <p className="mt-2 text-[11px] text-soft">تُستخدم هذه المواعيد لأي طبيب لم يحدد مواعيده الخاصة.</p>
             {clinicHours && (clinicHours.hours ?? []).length === 0 && (
-              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+              <p className="mt-2 rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">
                 لم تُضبط مواعيد العيادة بعد — لن يظهر أي ميعاد للحجز حتى تضيف فترات العمل.
               </p>
             )}
@@ -191,7 +191,7 @@ export default function SettingsPage() {
             </Badge>
           </div>
           <div className="card-body space-y-3">
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-soft">
               اربط رقم واتساب العيادة ليتم إرسال تأكيدات الحجز وتنبيهات الطابور وروابط التقييم وتذكير الموعد تلقائياً للمرضى.
             </p>
 
@@ -212,7 +212,7 @@ export default function SettingsPage() {
             )}
 
             {tab === 'BAILEYS' && (
-              <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <div className="space-y-2 rounded-xl border border-line p-3">
                 {waStatus?.connected && waStatus?.provider === 'BAILEYS' ? (
                   <>
                     <div className="text-sm">
@@ -221,7 +221,7 @@ export default function SettingsPage() {
                     <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={testSend}>
                       إرسال رسالة تجريبية
                     </Button>
-                    {testMsg && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-700">{testMsg}</p>}
+                    {testMsg && <p className="rounded-lg bg-ok-fill px-3 py-2 text-[11px] text-ok-ink">{testMsg}</p>}
                     {isOwner && (
                       <Button size="sm" variant="danger" className="w-full" disabled={busy} onClick={unlink}>
                         فصل الربط
@@ -233,10 +233,10 @@ export default function SettingsPage() {
                     {waStatus.pairingCode ? (
                       <>
                         <label className="field-label">كود الاقتران من واتساب</label>
-                        <div className="rounded-xl bg-slate-900 px-4 py-3 text-center text-2xl font-extrabold tracking-[0.35em] text-white" dir="ltr">
+                        <div className="rounded-xl bg-inverse px-4 py-3 text-center text-2xl font-extrabold tracking-[0.35em] text-primary-ink" dir="ltr">
                           {waStatus.pairingCode}
                         </div>
-                        <p className="text-[11px] leading-5 text-slate-600">
+                        <p className="text-[11px] leading-5 text-soft">
                           على الموبايل اللي فيه رقم العيادة: واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف، واكتب الكود ده.
                         </p>
                       </>
@@ -245,13 +245,13 @@ export default function SettingsPage() {
                         <label className="field-label">امسح الكود من واتساب</label>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={waStatus.qr} alt="كود ربط واتساب" className="mx-auto h-[260px] w-[260px]" />
-                        <p className="text-[11px] text-slate-600">واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.</p>
+                        <p className="text-[11px] text-soft">واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز.</p>
                       </>
                     ) : (
-                      <p className="text-[11px] text-slate-500">جاري طلب الكود من واتساب...</p>
+                      <p className="text-[11px] text-soft">جاري طلب الكود من واتساب...</p>
                     )}
                     {waStatus.error && (
-                      <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">{waStatus.error}</p>
+                      <p className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">{waStatus.error}</p>
                     )}
                     {isOwner && (
                       <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={unlink}>
@@ -265,7 +265,7 @@ export default function SettingsPage() {
                     <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" value={linkPhone}
                       onChange={e => setLinkPhone(e.target.value)} />
                     {linkPhone && !isEgyptianMobile(linkPhone) && (
-                      <p className="text-[11px] text-rose-600">رقم موبايل مصري مش صحيح — اكتبه بالشكل 01xxxxxxxxx</p>
+                      <p className="text-[11px] text-bad-ink">رقم موبايل مصري مش صحيح — اكتبه بالشكل 01xxxxxxxxx</p>
                     )}
                     {isOwner && (
                       <Button size="sm" className="w-full" disabled={!isEgyptianMobile(linkPhone) || busy} onClick={startLink}>
@@ -273,12 +273,12 @@ export default function SettingsPage() {
                       </Button>
                     )}
                     {waStatus?.status === 'RECONNECTING' && (
-                      <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">جاري إعادة الاتصال بواتساب...</p>
+                      <p className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">جاري إعادة الاتصال بواتساب...</p>
                     )}
                     {(waStatus?.status === 'LOGGED_OUT' || waStatus?.status === 'FAILED') && waStatus.error && (
-                      <p className="rounded-lg bg-rose-50 px-3 py-2 text-[11px] text-rose-700">{waStatus.error}</p>
+                      <p className="rounded-lg bg-bad-fill px-3 py-2 text-[11px] text-bad-ink">{waStatus.error}</p>
                     )}
-                    <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500">
+                    <p className="rounded-lg bg-canvas px-3 py-2 text-[11px] leading-5 text-soft">
                       الربط بيدخل رقم العيادة كجهاز مرتبط على واتساب نفسه. المكتبة اللي بتعمل ده غير رسمية، وواتساب ممكن يحظر
                       الرقم لو الرسايل كتير أو حد عمل report — استخدم رقم العيادة وخلي العدد معقول في اليوم.
                     </p>
@@ -288,7 +288,7 @@ export default function SettingsPage() {
             )}
 
             {tab === 'META' && (
-              <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+              <div className="space-y-2 rounded-xl border border-line p-3">
                 <label className="field-label">رقم الواتساب لدى Meta (Phone number ID)</label>
                 <input className="inp" dir="ltr" placeholder="PNID-..." value={metaId}
                   onChange={e => setMetaId(e.target.value)} />
@@ -297,7 +297,7 @@ export default function SettingsPage() {
                     حفظ إعدادات Meta
                   </Button>
                 )}
-                <p className="text-[11px] leading-5 text-slate-500">
+                <p className="text-[11px] leading-5 text-soft">
                   محتاج <span dir="ltr">WA_META_TOKEN</span> على السيرفر، وتمبلتس معتمدة للمرسل اللي برّه نافذة الـ24 ساعة.
                   {waStatus && !waStatus.metaConfigured && ' التوكن مش مضبوط على السيرفر، فأي إرسال هيفشل ورسالته هتوضّح السبب.'}
                 </p>
@@ -305,22 +305,22 @@ export default function SettingsPage() {
             )}
 
             {waStatus?.demoMode && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
+              <p className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">
                 وضع تجريبي: مفيش مزود واتساب مختار، فالرسايل بتتسجل في صندوق الصادر ومش بتوصل للمرضى.
               </p>
             )}
 
-            <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-              <div className="pt-1 font-bold text-slate-600">رسائل واردة من المرضى</div>
+            <div className="mt-3 space-y-1 border-t border-line pt-3 text-[11px] text-soft">
+              <div className="pt-1 font-bold text-soft">رسائل واردة من المرضى</div>
               {!waStatus?.inbound?.length ? (
                 <div>لا رسائل واردة بعد</div>
               ) : waStatus.inbound.map((m: any) => (
-                <div key={m.id} className="rounded-lg bg-slate-50 px-3 py-2">
+                <div key={m.id} className="rounded-lg bg-canvas px-3 py-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-700">{m.patient ?? m.fromPhone}</span>
-                    <span dir="ltr" className="text-slate-400"><DateText value={m.receivedAt} time /></span>
+                    <span className="font-semibold text-ink">{m.patient ?? m.fromPhone}</span>
+                    <span dir="ltr" className="text-soft"><DateText value={m.receivedAt} time /></span>
                   </div>
-                  <div className="text-slate-600">{m.body}</div>
+                  <div className="text-soft">{m.body}</div>
                 </div>
               ))}
             </div>
@@ -328,14 +328,14 @@ export default function SettingsPage() {
               <div className="mt-2">
                 <div className="mb-1 text-xs font-bold">آخر الرسائل</div>
                 {outbox.slice(0, 5).map((m: any) => (
-                  <div key={m.id} className="border-b border-slate-100 py-1.5 text-[11px] last:border-0">
+                  <div key={m.id} className="border-b border-line py-1.5 text-[11px] last:border-0">
                     <span className="font-mono" dir="ltr">{m.toPhone}</span>
                     <Badge tone={m.status === 'SENT' ? 'green' : m.status === 'FAILED' ? 'red' : 'gray'}>
                       {m.status === 'SENT' ? 'أُرسلت' : m.status === 'FAILED' ? 'فشلت' : 'مسجلة'}
                     </Badge>
                     {/* the whole message, breaks kept: a cut date is worse than a long line */}
-                    <div className="whitespace-pre-line text-slate-500">{m.body}</div>
-                    {m.error && <div className="text-rose-600">{m.error}</div>}
+                    <div className="whitespace-pre-line text-soft">{m.body}</div>
+                    {m.error && <div className="text-bad-ink">{m.error}</div>}
                   </div>
                 ))}
               </div>
@@ -349,10 +349,10 @@ export default function SettingsPage() {
             {isOwner && <Button size="sm" variant="outline" onClick={() => setMemberForm({ name: '', email: '', password: '', role: 'ASSISTANT' })}>+ عضو</Button>}</div>
           <div className="card-body p-0">
             {data.team.map((u: any) => (
-              <div key={u.id} className="flex items-center justify-between border-b border-slate-100 px-5 py-3 last:border-0">
+              <div key={u.id} className="flex items-center justify-between border-b border-line px-5 py-3 last:border-0">
                 <div>
-                  <div className="text-sm font-semibold">{u.name} {u.id === data.me.userId && <span className="text-xs text-slate-400">(أنت)</span>}</div>
-                  <div className="font-mono text-xs text-slate-500">{u.email}</div>
+                  <div className="text-sm font-semibold">{u.name} {u.id === data.me.userId && <span className="text-xs text-soft">(أنت)</span>}</div>
+                  <div className="font-mono text-xs text-soft">{u.email}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={u.role === 'OWNER' ? 'primary' : 'gray'}>{roleLabel[u.role]}</Badge>
@@ -382,7 +382,7 @@ export default function SettingsPage() {
             <div className="col-span-2"><label className="field-label">مدة السداد (بالأيام)</label>
               <input className="inp" inputMode="numeric" dir="ltr" value={clinicForm.paymentTermDays ?? 0}
                 onChange={e => setClinicForm({ ...clinicForm, paymentTermDays: e.target.value })} />
-              <p className="mt-1 text-[11px] text-slate-500">0 يعني الفاتورة مستحقة في نفس يوم إصدارها — ومتتأخرش غير بعد نهاية اليوم.</p>
+              <p className="mt-1 text-[11px] text-soft">0 يعني الفاتورة مستحقة في نفس يوم إصدارها — ومتتأخرش غير بعد نهاية اليوم.</p>
             </div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
@@ -398,7 +398,7 @@ export default function SettingsPage() {
             <label className="field-label">المنطقة الزمنية</label>
             <input className="inp" dir="ltr" value={hoursForm.timezone}
               onChange={e => setHoursForm({ ...hoursForm, timezone: e.target.value })} />
-            <div className="mt-1 text-[11px] text-slate-500">مثال: Africa/Cairo — تُخزَّن المواعيد بتوقيت UTC وتُعرض بتوقيت العيادة.</div>
+            <div className="mt-1 text-[11px] text-soft">مثال: Africa/Cairo — تُخزَّن المواعيد بتوقيت UTC وتُعرض بتوقيت العيادة.</div>
           </div>
           <WorkingHoursEditor ranges={hoursForm.ranges} onChange={ranges => setHoursForm({ ...hoursForm, ranges })} />
           <div className="mt-4 flex justify-end gap-2">
@@ -410,7 +410,7 @@ export default function SettingsPage() {
 
       {memberForm && (
         <Modal title="إضافة عضو للفريق" onClose={() => setMemberForm(null)}>
-          <p className="mb-1 text-xs text-slate-500">ينشأ حساب دخول جديد داخل عيادتك بصلاحيات محددة.</p>
+          <p className="mb-1 text-xs text-soft">ينشأ حساب دخول جديد داخل عيادتك بصلاحيات محددة.</p>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="field-label">الاسم *</label>
               <input className="inp" value={memberForm.name} onChange={e => setMemberForm({ ...memberForm, name: e.target.value })} /></div>
@@ -432,7 +432,7 @@ export default function SettingsPage() {
 
       {delId && (
         <Modal title="إزالة العضو" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">سيتم حذف حساب العضو من عيادتك. متأكد؟</p>
+          <p className="text-sm text-soft">سيتم حذف حساب العضو من عيادتك. متأكد؟</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
             <Button variant="danger" onClick={async () => {

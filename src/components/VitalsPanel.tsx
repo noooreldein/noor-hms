@@ -85,11 +85,11 @@ export function VitalsPanel({ patientId }: { patientId: string }) {
         {trends.length > 0 && (
           <div className="mb-4 grid gap-2 sm:grid-cols-2">
             {trends.map(t => (
-              <div key={t.type} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
+              <div key={t.type} className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
                 <div>
-                  <div className="text-[11px] text-slate-500">{t.label}</div>
-                  <div className={`text-sm font-bold ${t.abnormal ? 'text-red-600' : 'text-slate-800'}`} dir="ltr">
-                    {t.display} <span className="text-[10px] font-normal text-slate-400">{t.unit}</span>
+                  <div className="text-[11px] text-soft">{t.label}</div>
+                  <div className={`text-sm font-bold ${t.abnormal ? 'text-bad-ink' : 'text-ink'}`} dir="ltr">
+                    {t.display} <span className="text-[10px] font-normal text-soft">{t.unit}</span>
                   </div>
                 </div>
                 <Sparkline values={t.trend} abnormal={t.abnormal} />
@@ -98,7 +98,7 @@ export function VitalsPanel({ patientId }: { patientId: string }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
           <div className="min-w-36 grow">
             <label className="field-label">القياس</label>
             <select className="inp" value={type} onChange={e => { setType(e.target.value); setValue(''); setValue2(''); }}>
@@ -120,14 +120,14 @@ export function VitalsPanel({ patientId }: { patientId: string }) {
 
         <div className="mt-3 max-h-64 overflow-y-auto">
           {rows.map(r => (
-            <div key={r.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 last:border-0">
-              <span className="text-xs text-slate-500"><DateText value={r.measuredAt} time /></span>
-              <span className={`text-sm font-semibold ${r.inRange ? '' : 'text-red-600'}`} dir="ltr">
-                {r.value}{r.value2 != null ? `/${r.value2}` : ''} <span className="text-[10px] font-normal text-slate-400">{r.unit}</span>
+            <div key={r.id} className="flex items-center justify-between border-b border-line py-1.5 last:border-0">
+              <span className="text-xs text-soft"><DateText value={r.measuredAt} time /></span>
+              <span className={`text-sm font-semibold ${r.inRange ? '' : 'text-bad-ink'}`} dir="ltr">
+                {r.value}{r.value2 != null ? `/${r.value2}` : ''} <span className="text-[10px] font-normal text-soft">{r.unit}</span>
               </span>
             </div>
           ))}
-          {!rows.length && <div className="py-4 text-center text-xs text-slate-400">لا قياسات بعد</div>}
+          {!rows.length && <div className="py-4 text-center text-xs text-soft">لا قياسات بعد</div>}
         </div>
       </div>
     </div>

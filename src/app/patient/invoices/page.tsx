@@ -20,7 +20,7 @@ export default function MyInvoicesPage() {
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4">
         {/* money still owed is a queue and takes red while it is there; a zero
             is a fact and reads in plain ink, like every other closed figure */}
-        <StatCard label="مطلوب سداده" value={due ? fmtEGP(due) : '—'} tone={due ? 'text-red-600' : undefined} />
+        <StatCard label="مطلوب سداده" value={due ? fmtEGP(due) : '—'} tone={due ? 'text-bad-ink' : undefined} />
         <StatCard label="عدد الفواتير" value={rows.length} />
       </div>
       <h1 className="mb-6 text-xl font-extrabold">فواتيري</h1>
@@ -34,10 +34,10 @@ export default function MyInvoicesPage() {
                 <Ident>{i.number}</Ident>
                 {/* the phone keeps the date under the number rather than a whole
                     column: three columns fit 390, four push the state off the edge */}
-                <div className="mt-0.5 font-sans text-[10px] text-slate-500 sm:hidden"><DateText value={i.issuedAt} /></div>
+                <div className="mt-0.5 font-sans text-[10px] text-soft sm:hidden"><DateText value={i.issuedAt} /></div>
               </td>,
               <td key="c" className="td hidden font-semibold sm:table-cell">{i.clinic}</td>,
-              <td key="d" className="td hidden whitespace-nowrap text-xs text-slate-500 sm:table-cell"><DateText value={i.issuedAt} /></td>,
+              <td key="d" className="td hidden whitespace-nowrap text-xs text-soft sm:table-cell"><DateText value={i.issuedAt} /></td>,
               <td key="t" className="td whitespace-nowrap font-mono font-bold">{fmtEGP(i.totalMinor)}</td>,
               <td key="s" className="td"><Badge tone={s.tone} shape={s.shape}>{s.label}</Badge></td>,
             ];

@@ -18,15 +18,15 @@ export default function LandingPage() {
   const name = clinic?.name || 'عيادة الحياة الطبية';
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-canvas">
       {/* Nav */}
-      <nav className="sticky top-0 z-10 border-b border-slate-200/70 bg-white/80 backdrop-blur">
+      <nav className="sticky top-0 z-10 border-b border-line/70 bg-surface/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-white">M</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-primary-ink">M</div>
             <div>
               <div className="text-base font-bold">{name}</div>
-              <div className="text-[11px] text-slate-500">{clinic?.specialty || 'نظام إدارة عيادات متكامل'}</div>
+              <div className="text-[11px] text-soft">{clinic?.specialty || 'نظام إدارة عيادات متكامل'}</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -37,22 +37,22 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-primary-50/80 via-white to-slate-50">
+      <section className="relative overflow-hidden bg-gradient-to-b from-primary-50/80 via-line to-canvas">
         <div className="mx-auto max-w-6xl px-6 pb-20 pt-16 text-center">
-          <div className="mx-auto mb-5 inline-block rounded-full border border-primary-200 bg-white px-4 py-1.5 text-xs font-bold text-primary-700 shadow-sm">
+          <div className="mx-auto mb-5 inline-block rounded-full border border-primary-200 bg-surface px-4 py-1.5 text-xs font-bold text-primary-700 shadow-sm">
             {clinic?.specialty || 'عيادة متكاملة'} {clinic?.address ? `· ${clinic.address}` : '· حجز أونلاين وطابور حي'}
           </div>
-          <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight text-slate-900 md:text-5xl">
+          <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight text-ink md:text-5xl">
             رعاية طبية من أول الحجز لحد الروشتة
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-600">
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-soft">
             احجز موعدك أونلاين في دقيقة، تابع دورك في الطابور لايف، واستلم روشتاتك وتحاليلك في ملفك الطبي — وتكلم مع دكتورك في أي وقت.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/patient/doctors" className="btn-primary px-8 py-3.5 text-base !bg-emerald-600 hover:!bg-emerald-700">احجز موعدك الآن</Link>
+            <Link href="/patient/doctors" className="btn-primary px-8 py-3.5 text-base !bg-ok hover:!bg-ok">احجز موعدك الآن</Link>
             <Link href="/patient/register" className="btn-outline px-8 py-3.5 text-base">إنشاء حساب مريض</Link>
           </div>
-          <div className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-slate-500">
+          <div className="mx-auto mt-10 flex max-w-2xl flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-soft">
             <span className="flex items-center gap-1.5">✓ تأكيد حجز فوري</span>
             <span className="flex items-center gap-1.5">✓ تنبيه واتساب قبل دورك</span>
             <span className="flex items-center gap-1.5">✓ تقييمات من مرضى فعليين</span>
@@ -64,20 +64,20 @@ export default function LandingPage() {
       {/* Features */}
       <section className="mx-auto max-w-6xl px-6 py-16">
         <h2 className="text-center text-2xl font-extrabold">نظام واحد يشيل العيادة كلها</h2>
-        <p className="mt-2 text-center text-sm text-slate-500">كل ما تحتاجه العيادة — وكل ما يحتاجه مريضك</p>
+        <p className="mt-2 text-center text-sm text-soft">كل ما تحتاجه العيادة — وكل ما يحتاجه مريضك</p>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(f => (
             <div key={f.t} className="card p-6 transition hover:-translate-y-0.5 hover:shadow-md">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-xl">{f.icon}</div>
               <h3 className="mt-3.5 text-base font-bold">{f.t}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-slate-600">{f.d}</p>
+              <p className="mt-1.5 text-sm leading-6 text-soft">{f.d}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* How it works */}
-      <section className="bg-white py-16">
+      <section className="bg-surface py-16">
         <div className="mx-auto max-w-6xl px-6">
           <h2 className="text-center text-2xl font-extrabold">رحلة المريض في 4 خطوات</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-4">
@@ -88,9 +88,9 @@ export default function LandingPage() {
               ['4', 'استلم ملفك', 'الروشتة والتحاليل في حسابك — وتقييمك بيساعد غيرك.'],
             ].map(([n, t, d]) => (
               <div key={n} className="relative text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-lg font-extrabold text-white shadow-md">{n}</div>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-lg font-extrabold text-primary-ink shadow-md">{n}</div>
                 <h3 className="mt-4 text-sm font-bold">{t}</h3>
-                <p className="mt-1.5 text-xs leading-5 text-slate-500">{d}</p>
+                <p className="mt-1.5 text-xs leading-5 text-soft">{d}</p>
               </div>
             ))}
           </div>
@@ -102,18 +102,18 @@ export default function LandingPage() {
         <div className="grid gap-5 md:grid-cols-2">
           <div className="card border-2 border-primary-100 p-8">
             <h3 className="text-lg font-bold text-primary-700">للعيادة والإدارة</h3>
-            <p className="mt-2 text-sm leading-7 text-slate-600">
+            <p className="mt-2 text-sm leading-7 text-soft">
               مرضى ومواعيد وروشتات وصيدلية وفواتير وتقارير، ملف طبي شامل لكل مريض، وتنبيهات واتساب أوتوماتيك — نسختك الخاصة، بياناتك ملكك وحدك.
             </p>
             <Link href="/login" className="btn-primary mt-6">دخول النظام</Link>
           </div>
-          <div className="card border-2 border-emerald-100 p-8">
-            <h3 className="text-lg font-bold text-emerald-700">للمرضى</h3>
-            <p className="mt-2 text-sm leading-7 text-slate-600">
+          <div className="card border-2 border-ok p-8">
+            <h3 className="text-lg font-bold text-ok-ink">للمرضى</h3>
+            <p className="mt-2 text-sm leading-7 text-soft">
               حسابك الشخصي: مواعيدك، روشتاتك، تحاليلك وأشعتك، فواتيرك، وشات مباشر مع دكتورك — كله مجاني.
             </p>
             <div className="mt-6 flex gap-2">
-              <Link href="/patient/doctors" className="btn-primary !bg-emerald-600 hover:!bg-emerald-700">احجز دكتور</Link>
+              <Link href="/patient/doctors" className="btn-primary !bg-ok hover:!bg-ok">احجز دكتور</Link>
               <Link href="/patient/login" className="btn-outline">دخول المريض</Link>
             </div>
           </div>
@@ -121,16 +121,16 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-10">
+      <footer className="border-t border-line bg-surface py-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-white">M</div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-primary-ink">M</div>
             <div>
               <div className="text-sm font-bold">{name}</div>
-              <div className="text-[10px] text-slate-400">مدار HMS — نظام إدارة العيادات</div>
+              <div className="text-[10px] text-soft">مدار HMS — نظام إدارة العيادات</div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-5 text-xs text-slate-500">
+          <div className="flex flex-wrap gap-5 text-xs text-soft">
             <Link href="/patient/doctors" className="hover:text-primary-600">احجز موعد</Link>
             <Link href="/patient/login" className="hover:text-primary-600">بوابة المريض</Link>
             <Link href="/login" className="hover:text-primary-600">دخول الإدارة</Link>

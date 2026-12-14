@@ -36,7 +36,7 @@ export default function PatientMessagesPage() {
             onBack={() => setActive(null)}
           />
         ) : (
-          <div className="card flex min-h-[320px] items-center justify-center text-sm text-slate-500">
+          <div className="card flex min-h-[320px] items-center justify-center text-sm text-soft">
             اختر محادثة من القائمة — أو احجز دكتوراً وابدأ الكلام
           </div>
         )}

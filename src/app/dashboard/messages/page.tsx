@@ -22,7 +22,7 @@ export default function ClinicMessagesPage() {
   return (
     <>
       <h1 className="mb-1 text-xl font-extrabold">رسائل المرضى</h1>
-      <p className="mb-5 text-xs text-slate-500">شات مباشر مع مرضاك — الحجز الأونلاين يفتح المحادثة تلقائياً</p>
+      <p className="mb-5 text-xs text-soft">شات مباشر مع مرضاك — الحجز الأونلاين يفتح المحادثة تلقائياً</p>
       {/* a chat screen fills the window: the list is a column, the conversation
           takes the rest and its composer sits at the bottom, and on a phone the
           conversation replaces the list rather than sharing 390px with it */}
@@ -42,7 +42,7 @@ export default function ClinicMessagesPage() {
           />
           </div>
         ) : (
-          <div className="card hidden h-full items-center justify-center text-sm text-slate-500 lg:flex">
+          <div className="card hidden h-full items-center justify-center text-sm text-soft lg:flex">
             اختر مريضاً من القائمة للرد عليه
           </div>
         )}

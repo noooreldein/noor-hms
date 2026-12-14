@@ -74,7 +74,7 @@ export default function PrescriptionsPage() {
       <div className="mb-4 flex items-center gap-3">
         <div>
           <h1 className="text-xl font-extrabold">الروشتات الإلكترونية</h1>
-          <div className="text-xs text-slate-500">مرتبطة بملف المريض والطبيب المعالج</div>
+          <div className="text-xs text-soft">مرتبطة بملف المريض والطبيب المعالج</div>
         </div>
         <div className="grow" />
         <Button onClick={openForm}>+ روشتة جديدة</Button>
@@ -85,7 +85,7 @@ export default function PrescriptionsPage() {
           render={p => [
             <td key="d" className="td hidden font-mono text-xs sm:table-cell"><DateText value={p.createdAt} /></td>,
             <td key="p" className="td font-semibold">{p.patient}</td>,
-            <td key="dr" className="td hidden text-slate-500 sm:table-cell">{p.doctor}</td>,
+            <td key="dr" className="td hidden text-soft sm:table-cell">{p.doctor}</td>,
             <td key="dg" className="td hidden sm:table-cell">{p.diagnosis}</td>,
             <td key="m" className="td">{(p.medications as MedLine[]).length} دواء</td>,
             <td key="a" className="td whitespace-nowrap">
@@ -101,7 +101,7 @@ export default function PrescriptionsPage() {
             هتحذف روشتة <b>{delFor.patient}</b> — <DateText value={delFor.createdAt} />، {(delFor.medications as MedLine[]).length} دواء
             {delFor.diagnosis ? `، التشخيص: ${delFor.diagnosis}` : ''}.
           </p>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="mt-2 text-sm leading-6 text-soft">
             الروشتة بتتشال من سجل المريض خالص ومش بترجع. لو عايز تسجل روشتة بدالها، سيبها واكتب الجديدة.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
@@ -116,8 +116,8 @@ export default function PrescriptionsPage() {
 
       {view && (
         <Modal title={`روشتة — ${view.patient}`} onClose={() => setView(null)}>
-          <div className="text-xs text-slate-500"><DateText value={view.createdAt} /> · {doctorName(view.doctor)}</div>
-          <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm"><b>التشخيص:</b> {view.diagnosis}</div>
+          <div className="text-xs text-soft"><DateText value={view.createdAt} /> · {doctorName(view.doctor)}</div>
+          <div className="mt-3 rounded-lg bg-canvas p-3 text-sm"><b>التشخيص:</b> {view.diagnosis}</div>
           <table className="mt-3 w-full">
             <thead><tr><th className="th">الدواء</th><th className="th">الجرعة</th><th className="th">المدة</th></tr></thead>
             <tbody>
@@ -126,7 +126,7 @@ export default function PrescriptionsPage() {
               ))}
             </tbody>
           </table>
-          {view.notes && <div className="mt-2 text-xs text-slate-500">{view.notes}</div>}
+          {view.notes && <div className="mt-2 text-xs text-soft">{view.notes}</div>}
         </Modal>
       )}
 
@@ -150,12 +150,12 @@ export default function PrescriptionsPage() {
             const hint = !m.name.trim()
               ? null
               : !hit
-                ? <span className="text-slate-500">مش في مخزون العيادة — المريض هيجيبه من برة</span>
+                ? <span className="text-soft">مش في مخزون العيادة — المريض هيجيبه من برة</span>
                 : hit.expiryState === 'expired'
-                  ? <span className="font-bold text-red-600">{expiredMedicineMessage(hit.name)}</span>
+                  ? <span className="font-bold text-bad-ink">{expiredMedicineMessage(hit.name)}</span>
                   : hit.stock <= 0
-                    ? <span className="text-amber-700">المخزون خلص</span>
-                    : <span className={hit.expiryState === 'expiring' ? 'text-amber-700' : 'text-emerald-700'}>
+                    ? <span className="text-warn-ink">المخزون خلص</span>
+                    : <span className={hit.expiryState === 'expiring' ? 'text-warn-ink' : 'text-ok-ink'}>
                         متاح {hit.stock}
                         {hit.expiryDate ? <> · ينتهي <DateText value={hit.expiryDate} /></> : ''}
                       </span>;
@@ -176,7 +176,7 @@ export default function PrescriptionsPage() {
           <div className="mt-2"><label className="field-label">ملاحظات</label>
             <input className="inp" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></div>
           <div className="mt-4 flex items-center justify-end gap-2">
-            {expiredName && <span className="text-xs text-red-600">شيل الدواء المنتهي الأول.</span>}
+            {expiredName && <span className="text-xs text-bad-ink">شيل الدواء المنتهي الأول.</span>}
             <Button variant="outline" onClick={() => setForm(null)}>إلغاء</Button>
             <Button onClick={save} disabled={!!expiredName}>حفظ الروشتة</Button>
           </div>

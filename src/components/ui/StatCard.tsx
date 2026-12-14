@@ -1,4 +1,4 @@
-export function StatCard({ label, value, sub, icon, tone = 'text-slate-900' }: {
+export function StatCard({ label, value, sub, icon, tone = 'text-ink' }: {
   label: string; value: React.ReactNode; sub?: string; icon?: string; tone?: string;
 }) {
   return (
@@ -9,9 +9,9 @@ export function StatCard({ label, value, sub, icon, tone = 'text-slate-900' }: {
         </div>
       )}
       <div className="min-w-0">
-        <div className="text-xs font-semibold text-slate-500">{label}</div>
+        <div className="text-xs font-semibold text-soft">{label}</div>
         <div className={`mt-1 whitespace-nowrap text-lg font-extrabold sm:text-2xl ${tone}`}>{value}</div>
-        {sub && <div className="mt-0.5 text-[11.5px] text-slate-500">{sub}</div>}
+        {sub && <div className="mt-0.5 text-[11.5px] text-soft">{sub}</div>}
       </div>
     </div>
   );

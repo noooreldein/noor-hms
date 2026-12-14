@@ -28,6 +28,10 @@ const walk = (dir) => {
       if (hex) offenders.push(`${path}:${i + 1}  hex ${hex[0]}`);
       const brand = line.match(/\bbrand-\d{2,3}\b/);
       if (brand) offenders.push(`${path}:${i + 1}  ${brand[0]} — use primary-*`);
+      // a raw palette class is the same defect as a hex: it is a colour decision
+      // made on a screen instead of in the token block
+      const raw = line.match(/\b(?:bg|text|border|ring|from|via|to|fill|stroke|divide|placeholder|outline|decoration|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black)(?:-\d{2,3})?\b/);
+      if (raw) offenders.push(`${path}:${i + 1}  ${raw[0]} — use a token (ink, soft, line, canvas, surface, primary, ok, warn, bad)`);
     });
   }
 };

@@ -149,7 +149,7 @@ export default function DoctorsPage() {
       <div className="mb-4 flex items-center gap-3">
         <div>
           <h1 className="text-xl font-extrabold">الأطباء</h1>
-          <div className="text-xs text-slate-500">أطباء العيادة — بدون حد أقصى</div>
+          <div className="text-xs text-soft">أطباء العيادة — بدون حد أقصى</div>
         </div>
         <div className="grow" />
         <Button onClick={() => setForm({ ...empty })}>+ طبيب جديد</Button>
@@ -164,10 +164,10 @@ export default function DoctorsPage() {
               <Badge tone="primary">{d.specialty}</Badge>
             </div>
             <div className="mt-3 font-bold">{d.name}</div>
-            <div className="mt-1 text-xs text-slate-500">
+            <div className="mt-1 text-xs text-soft">
               كشف: {fmtEGP(d.feeMinor)} {d.phone ? `· ${d.phone}` : ''}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">مدة الكشف: {d.slotMinutes ?? 20} دقيقة</div>
+            <div className="mt-1 text-[11px] text-soft">مدة الكشف: {d.slotMinutes ?? 20} دقيقة</div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="outline"
                 onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
@@ -177,7 +177,7 @@ export default function DoctorsPage() {
             </div>
           </div>
         ))}
-        {!rows.length && <div className="card p-10 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-3">لا أطباء بعد — أضف طبيبك الأول</div>}
+        {!rows.length && <div className="card p-10 text-center text-sm text-soft sm:col-span-2 lg:col-span-3">لا أطباء بعد — أضف طبيبك الأول</div>}
       </div>
 
       {form && (
@@ -202,7 +202,7 @@ export default function DoctorsPage() {
               <input className="inp" dir="ltr" inputMode="decimal" placeholder="0.00"
                 value={form.visitFee ?? ''} onChange={e => setForm({ ...form, visitFee: e.target.value })} /></div>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500">
+          <div className="mt-2 text-[11px] text-soft">
             المستخلص = النسبة من الكاش المتحصل + الرسم × الزيارات المكتملة. سيبه صفر لو الطبيب على راتب.
           </div>
           <div className="mt-4 flex justify-end gap-2">
@@ -214,7 +214,7 @@ export default function DoctorsPage() {
 
       {hoursFor && (
         <Modal title={`مواعيد عمل ${hoursFor.name}`} onClose={() => setHoursFor(null)} width={620}>
-          <p className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+          <p className="mb-3 rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
             اترك الأيام فارغة لاستخدام مواعيد العيادة الافتراضية. يمكن إضافة أكثر من فترة في اليوم (صباحي ومسائي)، والفواصل بين الفترات تُحسب كراحة.
           </p>
           <WorkingHoursEditor ranges={ranges} onChange={setRanges} />
@@ -222,7 +222,7 @@ export default function DoctorsPage() {
             <Button size="sm" onClick={saveHours}>حفظ المواعيد</Button>
           </div>
 
-          <div className="mt-5 border-t border-slate-100 pt-4">
+          <div className="mt-5 border-t border-line pt-4">
             <div className="mb-2 text-sm font-bold">أيام الإجازة والإغلاق</div>
             <div className="grid grid-cols-2 gap-2">
               <div><label className="field-label">التاريخ</label>
@@ -238,24 +238,24 @@ export default function DoctorsPage() {
               <Button size="sm" variant="outline" disabled={!offForm.date} onClick={() => addTimeOff()}>إضافة إجازة</Button>
             </div>
             <div className="mt-2">
-              {!timeOff.length && <div className="text-[11px] text-slate-400">لا إجازات مسجلة</div>}
+              {!timeOff.length && <div className="text-[11px] text-soft">لا إجازات مسجلة</div>}
               {timeOff.map((t: any) => (
-                <div key={t.id} className="border-b border-slate-100 py-1.5 text-xs last:border-0">
+                <div key={t.id} className="border-b border-line py-1.5 text-xs last:border-0">
                 <div className="flex items-center justify-between">
                   <span className="font-mono"><DateText value={t.date} />
-                    <span className="ms-2 text-slate-500">
+                    <span className="ms-2 text-soft">
                       {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} — ${fromMin(t.endMinute)}`}
                     </span>
-                    {t.reason && <span className="ms-2 text-slate-400">{t.reason}</span>}
+                    {t.reason && <span className="ms-2 text-soft">{t.reason}</span>}
                   </span>
-                  <button className="text-slate-400 hover:text-red-600" onClick={() => removeTimeOff(t.id)}>✕</button>
+                  <button className="text-soft hover:text-bad-ink" onClick={() => removeTimeOff(t.id)}>✕</button>
                 </div>
                 {!!t.stranded?.length && (
-                  <div className="mt-1 rounded-lg bg-red-50 px-2 py-1.5">
-                    <div className="font-bold text-red-700">
+                  <div className="mt-1 rounded-lg bg-bad-fill px-2 py-1.5">
+                    <div className="font-bold text-bad-ink">
                       {t.stranded.length} موعد محتاج تأجيل في اليوم ده
                     </div>
-                    <div className="mt-0.5 text-red-700/80">
+                    <div className="mt-0.5 text-bad-ink/80">
                       {t.stranded.map((a: any) => `${a.patient}${a.online ? ' (أونلاين)' : ''} ${a.time}`).join(' · ')}
                     </div>
                   </div>
@@ -269,18 +269,18 @@ export default function DoctorsPage() {
 
       {offConflict && (
         <Modal title="المواعيد المتعارضة مع الإجازة" onClose={() => setOffConflict(null)} width={520}>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-soft">
             في {offConflict?.conflicts.length} موعد محجوز في الوقت ده. لو سجلت الإجازة هيفضلوا محجوزين
             ومحتاجين تأجيل أو إلغاء من صفحة المواعيد.
           </p>
-          <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-slate-100">
+          <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-line">
             {offConflict?.conflicts.map(c => (
-              <div key={c.id} className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-sm last:border-0">
+              <div key={c.id} className="flex items-center justify-between border-b border-line px-3 py-2 text-sm last:border-0">
                 <span className="font-semibold">
                   {c.patient}
                   {c.online && <span className="ms-2 rounded bg-primary-50 px-1.5 py-0.5 text-[10px] font-bold text-primary-700">أونلاين</span>}
                 </span>
-                <span className="font-mono text-xs text-slate-500">{c.time}</span>
+                <span className="font-mono text-xs text-soft">{c.time}</span>
               </div>
             ))}
           </div>
@@ -295,35 +295,35 @@ export default function DoctorsPage() {
 
       {shareFor && (
         <Modal title={`مستخلص ${shareFor.name}`} onClose={() => { setShareFor(null); setShareData(null); }} width={560}>
-          {!shareData ? <div className="text-sm text-slate-500">جاري الحساب...</div> : (
+          {!shareData ? <div className="text-sm text-soft">جاري الحساب...</div> : (
             <>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                <div><div className="text-xs text-slate-500">متحصل الشهر</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.baseMinor)}</div></div>
-                <div><div className="text-xs text-slate-500">زيارات مكتملة</div><div className="font-mono font-bold">{shareData.summary.visits}</div></div>
+                <div><div className="text-xs text-soft">متحصل الشهر</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.baseMinor)}</div></div>
+                <div><div className="text-xs text-soft">زيارات مكتملة</div><div className="font-mono font-bold">{shareData.summary.visits}</div></div>
                 {/* these two are the doctor's default rule; a category with an
                     override prices itself in the breakdown below, so the label
                     has to say «افتراضي» or the top line contradicts the detail */}
-                <div><div className="text-xs text-slate-500">النسبة الافتراضية</div><div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div></div>
-                <div><div className="text-xs text-slate-500">رسم افتراضي لكل زيارة</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div></div>
+                <div><div className="text-xs text-soft">النسبة الافتراضية</div><div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div></div>
+                <div><div className="text-xs text-soft">رسم افتراضي لكل زيارة</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div></div>
               </div>
-              <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+              <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-sm">
                 المستحق: <span className="font-mono font-bold">{fmtEGP(shareData.summary.shareMinor)}</span>
-                <span className="ms-2 text-xs text-slate-500">
+                <span className="ms-2 text-xs text-soft">
                   ({(shareData.summary.shareBp / 100).toFixed(0)}% من {fmtEGP(shareData.summary.baseMinor)} + {fmtEGP(shareData.summary.visitFeeMinor)} × {shareData.summary.visits})
                 </span>
                 {/* an owner who assumed «invoiced» would read the figure as wrong
                     rather than as a different definition, so the definition is here */}
-                <div className="mt-1 text-[11px] text-slate-500">
+                <div className="mt-1 text-[11px] text-soft">
                   الأساس هو الكاش المتحصل فعلاً على زيارات الطبيب، مش إجمالي الفواتير.
                 </div>
               </div>
               {!!shareData.summary.breakdown?.length && (
                 <div className="mt-3">
-                  <div className="mb-1 text-xs font-bold text-slate-600">تفصيل الفئات</div>
+                  <div className="mb-1 text-xs font-bold text-soft">تفصيل الفئات</div>
                   {shareData.summary.breakdown.map((row: any) => (
-                    <div key={row.category} className="flex items-center justify-between border-b border-slate-100 py-1 text-xs last:border-0">
+                    <div key={row.category} className="flex items-center justify-between border-b border-line py-1 text-xs last:border-0">
                       <span className="font-semibold">{CATEGORY_LABEL[row.category] ?? row.category}</span>
-                      <span className="font-mono text-slate-500">
+                      <span className="font-mono text-soft">
                         {(row.shareBp / 100).toFixed(0)}% + {fmtEGP(row.visitFeeMinor)} × {row.visits}
                       </span>
                       <span className="font-mono">{fmtEGP(row.baseMinor)}</span>
@@ -332,13 +332,13 @@ export default function DoctorsPage() {
                   ))}
                   {/* pharmacy is out of the base by design, and the screen says so
                       rather than leaving it to be discovered from a missing row */}
-                  <div className="mt-1 text-[11px] text-slate-500">
+                  <div className="mt-1 text-[11px] text-soft">
                     الصيدلية مش جزء من أساس الطبيب — الدواء مش إيراد الطبيب، ولو التعاقد بيقول غير كده لازم يتسجل كنسبة على فئة مستقلة.
                   </div>
                 </div>
               )}
               <div className="mt-2 flex items-center gap-2 text-xs">
-                <span className="text-slate-500">الفترة:</span>
+                <span className="text-soft">الفترة:</span>
                 <span className="font-mono"><DateText value={shareData.summary.from} /> → <DateText value={shareData.summary.to} /></span>
                 <Button size="sm" variant="outline" onClick={() => loadShareMonth()}>الشهر الحالي</Button>
               </div>
@@ -346,13 +346,13 @@ export default function DoctorsPage() {
                 <Button size="sm" onClick={raisePayout}>اعمل مستخلص الشهر</Button>
               </div>
               <div className="mt-4">
-                <div className="mb-1 text-xs font-bold text-slate-600">المستخلصات</div>
-                {!(shareData.payouts ?? []).length && <div className="text-xs text-slate-400">مفيش مستخلصات لسه</div>}
+                <div className="mb-1 text-xs font-bold text-soft">المستخلصات</div>
+                {!(shareData.payouts ?? []).length && <div className="text-xs text-soft">مفيش مستخلصات لسه</div>}
                 {(shareData.payouts ?? []).map((p: any) => (
-                  <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-1.5 text-xs last:border-0">
+                  <div key={p.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
                     <span className="font-mono"><DateText value={p.periodStart} /> → <DateText value={p.periodEnd} /></span>
                     <span className="font-mono font-bold">{fmtEGP(p.totalMinor)}</span>
-                    <span className={p.status === 'paid' ? 'text-slate-500' : 'text-amber-700'}>{p.status === 'paid' ? 'مصروف' : 'غير مصروف'}</span>
+                    <span className={p.status === 'paid' ? 'text-soft' : 'text-warn-ink'}>{p.status === 'paid' ? 'مصروف' : 'غير مصروف'}</span>
                     {p.status !== 'paid' && <Button size="sm" variant="outline" onClick={() => payOut(p.id)}>تم الصرف</Button>}
                   </div>
                 ))}
@@ -367,7 +367,7 @@ export default function DoctorsPage() {
           <p className="text-sm leading-6">
             هتحذف <b>{delId?.name}</b> — {delId?.specialty ? `${delId.specialty}، ` : ''}مواعيده هتتشال معاه.
           </p>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="mt-2 text-sm leading-6 text-soft">
             المواعيد المحجوزة عنده مش هتتمسح، بس مش هتظهر في جدول اليوم. لو عايز توقفه فترة، «إجازة» أنسب من الحذف.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">

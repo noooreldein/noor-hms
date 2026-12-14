@@ -16,7 +16,7 @@ export function DashboardShell({ children, banner }: { children: React.ReactNode
   }, []);
 
   if (clinicName === null) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">جاري التحميل...</div>;
+    return <div className="flex min-h-screen items-center justify-center text-sm text-soft">جاري التحميل...</div>;
   }
 
   return (

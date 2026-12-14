@@ -15,9 +15,9 @@ export function LicenseBanner() {
 
   const urgent = warn.tone === 'urgent';
   const box = urgent
-    ? 'bg-red-50 border-red-200 text-red-900'
-    : 'bg-amber-50 border-amber-200 text-amber-900';
-  const cta = urgent ? 'bg-red-700 text-white' : 'bg-amber-700 text-white';
+    ? 'bg-bad-fill border-bad text-bad-ink'
+    : 'bg-warn-fill border-warn text-warn-ink';
+  const cta = urgent ? 'bg-bad text-primary-ink' : 'bg-warn text-primary-ink';
 
   return (
     <div

@@ -78,14 +78,14 @@ export default function PharmacyPage() {
   const stockBadge = (m: any) =>
     m.stock === 0 ? <Badge tone="red">نفد</Badge>
       : m.low ? <Badge tone="amber">{fmtInt(m.stock)} — أعد الطلب</Badge>
-      : <span className="font-mono text-xs text-slate-600">{fmtInt(m.stock)}</span>;
+      : <span className="font-mono text-xs text-soft">{fmtInt(m.stock)}</span>;
 
   const expiryBadge = (m: any) => {
-    if (m.expiryState === 'none' || !m.expiryDate) return <span className="text-xs text-slate-400">—</span>;
+    if (m.expiryState === 'none' || !m.expiryDate) return <span className="text-xs text-soft">—</span>;
     const date = fmtDate(m.expiryDate);
     if (m.expiryState === 'expired') return <Badge tone="red">منتهي {date}</Badge>;
     if (m.expiryState === 'expiring') return <Badge tone="amber">ينتهي {date}</Badge>;
-    return <span className="text-xs text-slate-500">{date}</span>;
+    return <span className="text-xs text-soft">{date}</span>;
   };
 
   const filters: { key: typeof filter; label: string }[] = [
@@ -100,8 +100,8 @@ export default function PharmacyPage() {
       <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="أدوية مسجلة" value={fmtInt(rows.length)} />
         <StatCard label="قيمة المخزون" value={fmtEGP(value)} />
-        <StatCard label="تحت حد الطلب" value={fmtInt(low.length)} tone={low.length ? 'text-amber-600' : 'text-slate-900'} />
-        <StatCard label="أدوية قاربت على الانتهاء" value={fmtInt(expiring.length)} tone={expiring.length ? 'text-red-600' : 'text-slate-900'} />
+        <StatCard label="تحت حد الطلب" value={fmtInt(low.length)} tone={low.length ? 'text-warn-ink' : 'text-ink'} />
+        <StatCard label="أدوية قاربت على الانتهاء" value={fmtInt(expiring.length)} tone={expiring.length ? 'text-bad-ink' : 'text-ink'} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -115,7 +115,7 @@ export default function PharmacyPage() {
       <div className="mb-3 flex flex-wrap gap-1.5">
         {filters.map(f => (
           <button key={f.key} onClick={() => setFilter(f.key)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold ${filter === f.key ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold ${filter === f.key ? 'bg-primary-600 text-primary-ink' : 'bg-canvas text-soft'}`}>
             {f.label}
           </button>
         ))}
@@ -134,7 +134,7 @@ export default function PharmacyPage() {
             // cut a digit off it
             <td key="s" className="td whitespace-nowrap !px-1.5 sm:!px-3">{stockBadge(m)}</td>,
             <td key="e" className="td hidden whitespace-nowrap sm:table-cell">{expiryBadge(m)}</td>,
-            <td key="m" className="td hidden text-slate-500 sm:table-cell">{fmtInt(m.minStock)}</td>,
+            <td key="m" className="td hidden text-soft sm:table-cell">{fmtInt(m.minStock)}</td>,
             <td key="a" className="td !px-1.5 sm:!px-3">
               <div className="hidden items-center justify-end gap-1.5 whitespace-nowrap sm:flex">
                 <Button size="sm" variant="outline" onClick={() => setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' })}>استلام</Button>
@@ -152,18 +152,18 @@ export default function PharmacyPage() {
               <div className="flex items-center justify-end sm:hidden">
                 <div className="relative">
                   <button aria-label="إجراءات أكتر" onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600">⋯</button>
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft">⋯</button>
                   {menuFor === m.id && (<>
                     <div className="fixed inset-0 z-40" onClick={() => setMenuFor(null)} />
-                    <div className="absolute end-0 top-full z-50 mt-1 w-32 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' }); }}>استلام</button>
-                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setMoveFor(m); }}>الحركة</button>
-                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-slate-50" onClick={() => { setMenuFor(null); setForm({
+                    <div className="absolute end-0 top-full z-50 mt-1 w-32 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-lg">
+                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setReceive({ id: m.id, name: m.name, stock: m.stock, reason: 'PURCHASE', qty: '', note: '', expiryDate: '' }); }}>استلام</button>
+                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setMoveFor(m); }}>الحركة</button>
+                      <button className="block w-full px-3 py-2 text-start text-xs hover:bg-canvas" onClick={() => { setMenuFor(null); setForm({
                         id: m.id, name: m.name, category: m.category,
                         price: (m.priceMinor / 100).toFixed(2), minStock: m.minStock,
                         expiryDate: m.expiryDate ? String(m.expiryDate).slice(0, 10) : '',
                       }); }}>تعديل</button>
-                      <button className="block w-full px-3 py-2 text-start text-xs text-red-600 hover:bg-red-50" onClick={() => { setMenuFor(null); setDelId(m.id); }}>حذف</button>
+                      <button className="block w-full px-3 py-2 text-start text-xs text-bad-ink hover:bg-bad-fill" onClick={() => { setMenuFor(null); setDelId(m.id); }}>حذف</button>
                     </div>
                   </>)}
                 </div>
@@ -175,7 +175,7 @@ export default function PharmacyPage() {
       <div className="card mt-5">
         <div className="card-head">
           <h3 className="font-bold">آخر عمليات الصرف</h3>
-          <span className="text-xs text-slate-500">كل صرف بيخصم من المخزون وبيتسجل في حركته</span>
+          <span className="text-xs text-soft">كل صرف بيخصم من المخزون وبيتسجل في حركته</span>
         </div>
         <div className="card-body p-0">
           <Table cols={['التاريخ', 'المريض', 'الطبيب', 'التشخيص', 'الأصناف', 'الإجمالي', 'الحالة', '']} rows={dispenses}
@@ -184,8 +184,8 @@ export default function PharmacyPage() {
             render={(d: any) => [
               <td key="d" className="td hidden whitespace-nowrap text-xs sm:table-cell"><DateText value={d.createdAt} time /></td>,
               <td key="p" className="td font-semibold">{d.patient}</td>,
-              <td key="dr" className="td hidden text-xs text-slate-500 sm:table-cell">{d.doctor ?? '—'}</td>,
-              <td key="dx" className="td hidden text-xs text-slate-500 sm:table-cell">{d.diagnosis ?? '—'}</td>,
+              <td key="dr" className="td hidden text-xs text-soft sm:table-cell">{d.doctor ?? '—'}</td>,
+              <td key="dx" className="td hidden text-xs text-soft sm:table-cell">{d.diagnosis ?? '—'}</td>,
               <td key="l" className="td hidden text-xs sm:table-cell">
                 {d.lines.map((l: any) => `${l.name} ×${l.qty}`).join(' · ')}
               </td>,
@@ -197,7 +197,7 @@ export default function PharmacyPage() {
                 {!d.voidedAt && (<>
                   <span className="hidden sm:inline"><Button size="sm" variant="danger" onClick={() => setVoidId(d.id)}>إلغاء الصرف</Button></span>
                   <button aria-label="إلغاء الصرف" onClick={() => setVoidId(d.id)}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-sm leading-6 text-slate-600 sm:hidden">⋯</button>
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1 text-sm leading-6 text-soft sm:hidden">⋯</button>
                 </>)}
               </td>,
             ]} />
@@ -227,7 +227,7 @@ export default function PharmacyPage() {
               <DateField value={form.expiryDate} onChange={iso => setForm({ ...form, expiryDate: iso })} />
             </div>
             {form.id && (
-              <div className="col-span-2 text-xs text-slate-500">
+              <div className="col-span-2 text-xs text-soft">
                 المخزون الحالي {fmtInt(rows.find(r => r.id === form.id)?.stock ?? 0)} — بيتحرك من زر «استلام» أو من الصرف.
               </div>
             )}
@@ -242,7 +242,7 @@ export default function PharmacyPage() {
       {receive && (
         <Modal title={`حركة مخزون — ${receive.name}`} onClose={() => setReceive(null)} width={440}>
           <div className="grid gap-3">
-            <div className="text-xs text-slate-500">المخزون الحالي: {fmtInt(receive.stock)}</div>
+            <div className="text-xs text-soft">المخزون الحالي: {fmtInt(receive.stock)}</div>
             <div><label className="field-label">السبب</label>
               <select className="inp" value={receive.reason} onChange={e => setReceive({ ...receive, reason: e.target.value })}>
                 {REASONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
@@ -253,7 +253,7 @@ export default function PharmacyPage() {
             {receive.reason === 'PURCHASE' && (
               <div><label className="field-label">تاريخ الصلاحية على العلبة</label>
                 <DateField value={receive.expiryDate} onChange={iso => setReceive({ ...receive, expiryDate: iso })} />
-                <div className="mt-1 text-xs text-slate-500">
+                <div className="mt-1 text-xs text-soft">
                   لو على الرف علب منتهية، بتتشطب الأول ويتسجل شطبها — العلب المنتهية مش بتتحسب مع الدفعة الجديدة.
                 </div></div>
             )}
@@ -292,7 +292,7 @@ export default function PharmacyPage() {
 
       {voidId && (
         <Modal title="إلغاء الصرف" onClose={() => setVoidId(null)} width={420}>
-          <p className="text-sm text-slate-600">الأدوية هترجع للمخزون تاني، والحركة هتتسجل كمرتجع.</p>
+          <p className="text-sm text-soft">الأدوية هترجع للمخزون تاني، والحركة هتتسجل كمرتجع.</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setVoidId(null)}>رجوع</Button>
             <Button variant="danger" onClick={async () => {
@@ -305,7 +305,7 @@ export default function PharmacyPage() {
 
       {delId && (
         <Modal title="حذف الدواء" onClose={() => setDelId(null)} width={400}>
-          <p className="text-sm text-slate-600">هل أنت متأكد من الحذف؟</p>
+          <p className="text-sm text-soft">هل أنت متأكد من الحذف؟</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDelId(null)}>إلغاء</Button>
             <Button variant="danger" onClick={async () => {
@@ -328,9 +328,9 @@ function MovementsModal({ medicine, onClose }: { medicine: any; onClose: () => v
 
   return (
     <Modal title={`حركة المخزون — ${medicine.name}`} onClose={onClose} width={720}>
-      {!data ? <div className="py-6 text-center text-sm text-slate-500">جاري التحميل...</div> : (
+      {!data ? <div className="py-6 text-center text-sm text-soft">جاري التحميل...</div> : (
         <>
-          <div className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600">
+          <div className="mb-3 flex flex-wrap gap-4 text-xs text-soft">
             <span>المخزون الحالي: <b>{fmtInt(data.medicine.stock)}</b></span>
             <span>حد الطلب: {fmtInt(data.medicine.minStock)}</span>
             {data.medicine.expiryDate && <span>الصلاحية: <DateText value={data.medicine.expiryDate} /></span>}
@@ -342,11 +342,11 @@ function MovementsModal({ medicine, onClose }: { medicine: any; onClose: () => v
             render={(m: any) => [
               <td key="d" className="td whitespace-nowrap text-xs"><DateText value={m.createdAt} time /></td>,
               <td key="r" className="td hidden text-xs sm:table-cell">{REASON_LABEL[m.reason] ?? m.reason}</td>,
-              <td key="c" className={`td font-mono text-xs font-bold ${m.delta < 0 ? 'text-red-600' : 'text-emerald-600'}`}>
+              <td key="c" className={`td font-mono text-xs font-bold ${m.delta < 0 ? 'text-bad-ink' : 'text-ok-ink'}`}>
                 {m.delta > 0 ? `+${fmtInt(m.delta)}` : fmtInt(m.delta)}
               </td>,
               <td key="b" className="td font-mono text-xs">{fmtInt(m.balanceAfter)}</td>,
-              <td key="n" className="td hidden text-xs text-slate-500 sm:table-cell">{m.note ?? '—'}</td>,
+              <td key="n" className="td hidden text-xs text-soft sm:table-cell">{m.note ?? '—'}</td>,
             ]} />
         </>
       )}
@@ -440,7 +440,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
       </div>
 
       <div className="mt-4">
-        <div className="mb-2 text-xs font-bold text-slate-600">الأصناف</div>
+        <div className="mb-2 text-xs font-bold text-soft">الأصناف</div>
         <div className="grid gap-2">
           {draft.lines.map((line: any, i: number) => {
             const med = byId.get(line.medicineId);
@@ -454,7 +454,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
                 </select>
                 <input className="inp w-24" dir="ltr" inputMode="numeric" value={line.qty}
                   onChange={e => setLine(i, { qty: e.target.value })} />
-                <span className="w-24 whitespace-nowrap text-xs text-slate-500">{med ? fmtEGP(med.priceMinor * (Number(line.qty) || 0)) : '—'}</span>
+                <span className="w-24 whitespace-nowrap text-xs text-soft">{med ? fmtEGP(med.priceMinor * (Number(line.qty) || 0)) : '—'}</span>
                 <Button size="sm" variant="outline" onClick={() => onChange({ ...draft, lines: draft.lines.filter((_: any, j: number) => j !== i) })}>✕</Button>
               </div>
             );
@@ -463,12 +463,12 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
         <Button size="sm" variant="outline" className="mt-2"
           onClick={() => onChange({ ...draft, lines: [...draft.lines, { medicineId: '', qty: 1 }] })}>+ بند</Button>
         {unmatched > 0 && (
-          <div className="mt-2 text-xs text-amber-700">
+          <div className="mt-2 text-xs text-warn-ink">
             {fmtInt(unmatched)} صنف في الروشتة مش في المخزون — المريض هيجيبه من برة.
           </div>
         )}
         {dispensable.length < medicines.length && (
-          <div className="mt-2 text-xs text-amber-700">
+          <div className="mt-2 text-xs text-warn-ink">
             {fmtInt(medicines.length - dispensable.length)} دواء منتهي الصلاحية مش ظاهر هنا — لازم يتشطب من المخزون.
           </div>
         )}
@@ -476,7 +476,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
           const m = byId.get(l.medicineId);
           return m && Number(l.qty) > m.stock;
         }) && (
-          <div className="mt-2 text-xs font-bold text-red-600">فيه كمية أكبر من المتاح في المخزون</div>
+          <div className="mt-2 text-xs font-bold text-bad-ink">فيه كمية أكبر من المتاح في المخزون</div>
         )}
       </div>
 
