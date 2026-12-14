@@ -180,22 +180,25 @@ export default function ReportsPage() {
         </div>
       </div>
 
+      {/* a grid item defaults to min-width:auto, so a chart card refused to shrink below its
+          content and pushed the page 176px sideways at 390; min-w-0 lets the card take the
+          column and the chart scroll inside it */}
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <div className="card">
+        <div className="card min-w-0">
           <div className="card-head"><h3 className="font-bold">المحصل — آخر 6 أشهر</h3></div>
           <div className="card-body">
             <BarChart data={d.months.map((m: any) => ({ label: m.label, value: Math.round(m.revenueMinor / 100) }))} />
           </div>
         </div>
-        <div className="card">
+        <div className="card min-w-0">
           <div className="card-head"><h3 className="font-bold">المواعيد — آخر 6 أشهر</h3></div>
           <div className="card-body"><LineChart data={d.months.map((m: any) => ({ label: m.label, value: m.appointments }))} /></div>
         </div>
-        <div className="card">
+        <div className="card min-w-0">
           <div className="card-head"><h3 className="font-bold">حالات المواعيد</h3></div>
           <div className="card-body"><DonutChart data={d.statusCounts} /></div>
         </div>
-        <div className="card">
+        <div className="card min-w-0">
           <div className="card-head"><h3 className="font-bold">المواعيد حسب الطبيب</h3></div>
           <div className="card-body">
             {d.byDoctor.length ? <BarChart data={d.byDoctor} height={190} /> : <div className="py-8 text-center text-sm text-soft">لا بيانات بعد</div>}

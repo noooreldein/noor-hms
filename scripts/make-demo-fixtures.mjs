@@ -121,7 +121,10 @@ await page.type('input[type=email]', 'ahmed.samir@example.eg');
 await page.type('input[type=password]', 'patient-demo-2026');
 await page.click('button.btn-primary');
 await s(1200);
-for (const p of ['/api/patient/me', '/api/patient/invoices']) await capture(p);
+// the portal's own screens, not just the invoices one: /patient/file sat on
+// «جاري تحميل ملفك الطبي...» because its endpoint was never captured
+for (const p of ['/api/patient/me', '/api/patient/invoices', '/api/patient/file',
+  '/api/patient/appointments', '/api/patient/prescriptions', '/api/patient/queue']) await capture(p);
 
 await browser.close();
 stop();
