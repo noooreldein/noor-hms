@@ -81,6 +81,12 @@ jobs:
       - name: Seed the demo clinic for the runtime gates
         run: npm run db:seed:demo
 
+      # Every balance the clinic shows is arithmetic over stored columns that are caches of rows.
+      # This prints the four ways a cache can drift from what it caches, and exits non-zero if any
+      # of them has. It runs after the seed so it has 75 real invoices to look at, not zero.
+      - name: Money caches agree with their rows
+        run: npm run audit:money
+
       - name: Runtime gates (surface, overflow)
         run: |
           npm run start -- -p 3000 > /tmp/app.log 2>&1 &

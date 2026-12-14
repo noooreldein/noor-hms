@@ -723,6 +723,61 @@ async function main() {
     },
   });
 
+  // The seed used to write `paidMinor` on an invoice and never write the payment behind it, which
+  // left the demo claiming money that had no row: the money audit found two invoices at 80.00 and
+  // 60.00 against zero payments, and the balance understated the debt. A seed may invent a clinic;
+  // it may not invent a receipt. So every invoice the seed marks as paid gets its payment row
+  // here, once, with a receipt number and the method it claims.
+  {
+    const paidInvoices = await prisma.invoice.findMany({
+      where: { clinicId: clinic.id, paidMinor: { gt: 0 } },
+      select: { id: true, number: true, patientId: true, paidMinor: true, issuedAt: true,
+        payments: { where: { voidedAt: null }, select: { amountMinor: true } } },
+      orderBy: { number: 'asc' },
+    });
+    let seq = 500;
+    for (const inv of paidInvoices) {
+      const rows = inv.payments.reduce((s, p) => s + p.amountMinor, 0);
+      if (rows >= inv.paidMinor) continue;
+      await prisma.payment.create({
+        data: {
+          clinicId: clinic.id, invoiceId: inv.id, patientId: inv.patientId,
+          amountMinor: inv.paidMinor - rows,
+          method: 'CASH',
+          receiptNumber: `RCP-2026-${String(seq).padStart(4, '0')}`,
+          receivedAt: inv.issuedAt,
+          receivedById: owner.id,
+          note: 'دفعة مسجلة مع الفاتورة عند إنشاء بيانات العرض',
+        },
+      });
+      seq += 1;
+    }
+    // And the payer side, allocated the way the product allocates it (src/lib/payers.ts): oldest
+    // invoice first, capped by each invoice's share and by the money the company actually
+    // transferred. Written out here rather than imported because this file runs as plain node and
+    // cannot import TypeScript; if the rule in payers.ts changes, this must change with it, and
+    // scripts/audit-money.mjs is what catches the day the two disagree.
+    const payerIds = [...new Set((await prisma.invoice.findMany({
+      where: { clinicId: clinic.id, payerId: { not: null } }, select: { payerId: true },
+    })).map(i => i.payerId))];
+    for (const payerId of payerIds) {
+      const invoices = await prisma.invoice.findMany({
+        where: { clinicId: clinic.id, payerId, deletedAt: null },
+        orderBy: [{ issuedAt: 'asc' }, { number: 'asc' }],
+        select: { id: true, totalMinor: true, paidMinor: true, payerShareMinor: true },
+      });
+      const transfers = await prisma.payerPayment.findMany({ where: { clinicId: clinic.id, payerId }, select: { amountMinor: true } });
+      let left = transfers.reduce((sum, t) => sum + t.amountMinor, 0);
+      for (const inv of invoices) {
+        const settled = Math.max(0, Math.min(inv.payerShareMinor, left));
+        left -= settled;
+        const covered = inv.paidMinor + settled;
+        const status = covered <= 0 ? 'UNPAID' : covered >= inv.totalMinor ? 'PAID' : 'PARTIAL';
+        await prisma.invoice.update({ where: { id: inv.id }, data: { payerPaidMinor: settled, status } });
+      }
+    }
+  }
+
   const counts = {
     clinic: clinic.name,
     patients: await prisma.patient.count(),
