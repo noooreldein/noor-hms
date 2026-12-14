@@ -154,30 +154,50 @@ export default function DoctorsPage() {
         <div className="grow" />
         <Button onClick={() => setForm({ ...empty })}>+ طبيب جديد</Button>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map(d => (
-          <div key={d.id} className="card p-5">
-            <div className="flex items-start justify-between">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-lg font-extrabold text-primary-700">
-                {d.name.replace('د. ', '').charAt(0)}
-              </div>
-              <Badge tone="primary">{d.specialty}</Badge>
-            </div>
-            <div className="mt-3 font-bold">{d.name}</div>
-            <div className="mt-1 text-xs text-soft">
-              كشف: {fmtEGP(d.feeMinor)} {d.phone ? `· ${d.phone}` : ''}
-            </div>
-            <div className="mt-1 text-[11px] text-soft">مدة الكشف: {d.slotMinutes ?? 20} دقيقة</div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline"
-                onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
-              <Button size="sm" variant="outline" onClick={() => openHours(d)}>مواعيد العمل</Button>
-              <Button size="sm" variant="outline" onClick={() => openShare(d)}>المستخلص</Button>
-              <Button size="sm" variant="outline" onClick={() => setDelId(d)}>حذف</Button>
-            </div>
-          </div>
-        ))}
-        {!rows.length && <div className="card p-10 text-center text-sm text-soft sm:col-span-2 lg:col-span-3">لا أطباء بعد — أضف طبيبك الأول</div>}
+      {/* A list, not a card grid: three cards in a void told a clinic owner
+          nothing about money, and the statement was a button that hid it. The row
+          carries the figures and the statement opens from the row it belongs to. */}
+      <div className="card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead><tr>
+              <th className="th text-start">الطبيب</th>
+              <th className="th text-start">التخصص</th>
+              <th className="th text-start">الكشف</th>
+              <th className="th text-start">مدة الكشف</th>
+              <th className="th text-start">الهاتف</th>
+              <th className="th text-start"> </th>
+            </tr></thead>
+            <tbody>
+              {rows.map(d => (
+                <tr key={d.id} className="group">
+                  <td className="td">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-xs font-extrabold text-primary-text">
+                        {d.name.replace('د. ', '').charAt(0)}
+                      </span>
+                      <span className="font-semibold">{d.name}</span>
+                    </div>
+                  </td>
+                  <td className="td"><Badge tone="primary">{d.specialty}</Badge></td>
+                  <td className="td font-mono text-xs whitespace-nowrap">{fmtEGP(d.feeMinor)}</td>
+                  <td className="td whitespace-nowrap text-soft">{d.slotMinutes ?? 20} دقيقة</td>
+                  <td className="td font-mono text-xs whitespace-nowrap text-soft" dir="ltr">{d.phone || '—'}</td>
+                  <td className="td">
+                    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                      <Button size="sm" variant="outline" onClick={() => openShare(d)}>المستخلص</Button>
+                      <Button size="sm" variant="outline" onClick={() => openHours(d)}>مواعيد العمل</Button>
+                      <Button size="sm" variant="outline"
+                        onClick={() => setForm({ ...empty, ...d, sharePercent: d.shareBp ? String(d.shareBp / 100) : '', visitFee: d.visitFeeMinor ? String(d.visitFeeMinor / 100) : '' })}>تعديل</Button>
+                      <Button size="sm" variant="outline" onClick={() => setDelId(d)}>حذف</Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!rows.length && <div className="p-10 text-center text-sm text-soft">لا أطباء بعد — أضف طبيبك الأول</div>}
       </div>
 
       {form && (
@@ -244,7 +264,7 @@ export default function DoctorsPage() {
                 <div className="flex items-center justify-between">
                   <span className="font-mono"><DateText value={t.date} />
                     <span className="ms-2 text-soft">
-                      {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} — ${fromMin(t.endMinute)}`}
+                      {t.startMinute == null ? 'يوم كامل' : `${fromMin(t.startMinute)} إلى ${fromMin(t.endMinute)}`}
                     </span>
                     {t.reason && <span className="ms-2 text-soft">{t.reason}</span>}
                   </span>
@@ -300,17 +320,36 @@ export default function DoctorsPage() {
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><div className="text-xs text-soft">متحصل الشهر</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.baseMinor)}</div></div>
                 <div><div className="text-xs text-soft">زيارات مكتملة</div><div className="font-mono font-bold">{shareData.summary.visits}</div></div>
-                {/* these two are the doctor's default rule; a category with an
-                    override prices itself in the breakdown below, so the label
-                    has to say «افتراضي» or the top line contradicts the detail */}
-                <div><div className="text-xs text-soft">النسبة الافتراضية</div><div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div></div>
-                <div><div className="text-xs text-soft">رسم افتراضي لكل زيارة</div><div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div></div>
+                {/* These two are the FALLBACK, not the rule that priced this
+                    payout: this clinic sets a rate per category, and the global
+                    default is what a category with no rate of its own would use.
+                    Labelled as such, because a 0% here above a payout built from
+                    category rows reads as a broken calculation. */}
+                <div>
+                  <div className="text-xs text-soft">النسبة الافتراضية للفئات اللي مالهاش نسبة</div>
+                  <div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div>
+                </div>
+                <div>
+                  <div className="text-xs text-soft">رسم افتراضي لكل زيارة (لو مفيش رسم للفئة)</div>
+                  <div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div>
+                </div>
               </div>
               <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-sm">
                 المستحق: <span className="font-mono font-bold">{fmtEGP(shareData.summary.shareMinor)}</span>
+                {/* The working printed here must be the working the calculation
+                    did. When the payout is priced per category, that is what the
+                    breakdown below says — so this line points at it instead of
+                    substituting the global defaults into a sum they never entered. */}
                 <span className="ms-2 text-xs text-soft">
-                  ({(shareData.summary.shareBp / 100).toFixed(0)}% من {fmtEGP(shareData.summary.baseMinor)} + {fmtEGP(shareData.summary.visitFeeMinor)} × {shareData.summary.visits})
+                  {shareData.summary.breakdown?.length
+                    ? `محسوب على ${shareData.summary.breakdown.length} فئة — التفصيل تحت`
+                    : `(${(shareData.summary.shareBp / 100).toFixed(0)}% من ${fmtEGP(shareData.summary.baseMinor)} + ${fmtEGP(shareData.summary.visitFeeMinor)} × ${shareData.summary.visits})`}
                 </span>
+                {!!shareData.summary.breakdown?.some((r: any) => !r.shareBp && !r.visitFeeMinor) && (
+                  <div className="mt-1 rounded-lg bg-warn-fill px-2 py-1 text-[11px] text-warn-ink">
+                    فيه فئة لسه مالهاش نسبة ولا رسم — مش هتتحسب في المستخلص لحد ما تتسجل.
+                  </div>
+                )}
                 {/* an owner who assumed «invoiced» would read the figure as wrong
                     rather than as a different definition, so the definition is here */}
                 <div className="mt-1 text-[11px] text-soft">

@@ -174,12 +174,26 @@ export async function openDrawer(params: {
       `الدرج اتقفل النهاردة بجرد ${existing.countedMinor ?? 0} — مفيش وردية تانية في نفس اليوم.`,
     );
   }
-  const row = await prisma.cashDay.create({
-    data: {
-      clinicId, pointId: point.id, businessDay: dayRow(day),
-      openingFloatMinor, status: 'open', openedById: userId,
-    },
-  });
+  // Two clerks pressing «افتح الدرج» in the same second both pass the check
+  // above; the unique (point, business day) constraint is what actually prevents
+  // a second drawer, so the violation is caught here and reported as what it is
+  // rather than surfacing as a 500.
+  let row;
+  try {
+    row = await prisma.cashDay.create({
+      data: {
+        clinicId, pointId: point.id, businessDay: dayRow(day),
+        openingFloatMinor, status: 'open', openedById: userId,
+      },
+    });
+  } catch (error) {
+    if ((error as { code?: string })?.code !== 'P2002') throw error;
+    const raced = await prisma.cashDay.findUnique({
+      where: { pointId_businessDay: { pointId: point.id, businessDay: dayRow(day) } },
+    });
+    if (raced) return { alreadyOpen: true as const, day, row: raced };
+    throw error;
+  }
   return { alreadyOpen: false as const, day, row };
 }
 

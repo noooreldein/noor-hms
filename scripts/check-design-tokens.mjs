@@ -13,7 +13,9 @@ import { join } from 'node:path';
 
 const ROOT = 'src';
 /** A colour written in an inline style, unless it reads from a token. */
-const inlineColour = /(?:color|background|backgroundColor|borderColor|fill|stroke|outlineColor)\s*:\s*['"`](#[0-9a-fA-F]{3,8}|rgba?\(\s*\d|hsla?\(\s*\d)/i;
+const NAMED = 'red|green|blue|black|white|gray|grey|orange|purple|pink|brown|yellow|teal|navy|maroon|olive|lime|aqua|silver|fuchsia';
+const inlineColour = new RegExp(
+  `(?:color|background|backgroundColor|borderColor|fill|stroke|outlineColor)\\s*:\\s*['"\`](#[0-9a-fA-F]{3,8}|rgba?\\(\\s*\\d|hsla?\\(\\s*\\d|(?:${NAMED})\\b)`, 'i');
 const offenders = [];
 const walk = (dir) => {
   for (const entry of readdirSync(dir)) {
@@ -31,6 +33,10 @@ const walk = (dir) => {
       // a marker on the line or the line above exempts it, so a wrapped JSX
       // attribute can still carry the reason it is exempt
       if (line.includes('tokens-ignore') || (lines[i - 1] ?? '').includes('tokens-ignore')) return;
+      // a comment may explain a value or a format with a literal in it; the rule
+      // is about what renders, so comments are out of scope
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) return;
       const hex = line.match(/#[0-9a-fA-F]{6}\b/) ?? line.match(/%23[0-9a-fA-F]{6}\b/);
       if (hex) offenders.push(`${path}:${i + 1}  hex ${hex[0]}`);
       const brand = line.match(/\bbrand-\d{2,3}\b/);
@@ -41,6 +47,11 @@ const walk = (dir) => {
       if (raw) offenders.push(`${path}:${i + 1}  ${raw[0]} — use a token (ink, soft, line, canvas, surface, primary, ok, warn, bad)`);
       // an inline style is the third place a colour hides: it never touches a
       // class, so a class-based gate and a stylesheet scan both miss it
+      // A dash between a number and a label resolves to a leading minus in a
+      // right-to-left line: «6 — أعد الطلب» reads as −6. Use · or words instead.
+      if (/\d\s*—|—\s*\d/.test(line)) {
+        offenders.push(`${path}:${i + 1}  dash beside a digit — reads as a minus in RTL, use ·`);
+      }
       const inline = line.match(inlineColour);
       if (inline) offenders.push(`${path}:${i + 1}  inline style colour — read a token with var()`);
     });

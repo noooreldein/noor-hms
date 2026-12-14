@@ -469,7 +469,7 @@ export default function AppointmentsPage() {
               )}
               {!!ctx?.noShows?.length && (
                 <div className="text-[11px] text-soft">
-                  لم يحضر موعد {ctx.noShows.map((n: any) => `${n.time} — ${n.date}`).join(' · ')}
+                  لم يحضر موعد {ctx.noShows.map((n: any) => `${n.time} · ${n.date}`).join(' · ')}
                 </div>
               )}
               <SlotPicker doctorId={form.doctorId} value={slot} onChange={setSlot} label="الموعد المتاح" />

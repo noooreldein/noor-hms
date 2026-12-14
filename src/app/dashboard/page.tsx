@@ -85,7 +85,7 @@ export default function OverviewPage() {
                   <span>{m.name}</span>
                   {m.stock <= 0
                     ? <Badge tone="red">نفد</Badge>
-                    : <Badge tone="amber">{fmtInt(m.stock)} — أعد الطلب</Badge>}
+                    : <Badge tone="amber">{fmtInt(m.stock)} · أعد الطلب</Badge>}
                 </div>
               )) : <div className="py-2 text-center text-sm text-soft">المخزون سليم ✓</div>}
             </div>

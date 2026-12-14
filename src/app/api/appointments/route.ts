@@ -29,7 +29,9 @@ export async function GET(req: NextRequest) {
     getClinicTimezone(cid),
     prisma.appointment.findMany({
       where, include: { patient: true, doctor: true, invoice: { select: { id: true, number: true, status: true } } },
-      orderBy: { date: 'desc' },
+      // Chronological, with a stable second key. `desc` was nobody's decision:
+      // it put tomorrow above the next patient and 6pm above 5pm.
+      orderBy: [{ date: 'asc' }, { id: 'asc' }],
       skip: page.skip, take: page.take,
     }),
     prisma.appointment.count({ where }),

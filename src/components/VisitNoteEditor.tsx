@@ -106,7 +106,7 @@ export function VisitNoteEditor({
             <option value="">— زيارة جديدة —</option>
             {visits.map(v => (
               <option key={v.id} value={v.id}>
-                {String(v.createdAt).slice(0, 10)} — {v.summary || v.complaint}
+                {String(v.createdAt).slice(0, 10)} · {v.summary || v.complaint}
               </option>
             ))}
           </select>
