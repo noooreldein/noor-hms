@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 /**
- * The repair half of scripts/audit-money.mjs, and it is deliberately a separate command.
+ * The repair half of the money audit, and it is deliberately a separate command.
+ *
+ * The audit itself is src/lib/__tests__/money-audit-db.test.ts, a test rather than a script, so
+ * that it calls the product's own rules instead of copies of them. This file stays a script
+ * because a repair is a human decision run once by hand, not a check that runs on every push; its
+ * statusOf is the one copy left in the repo, and the audit test is what proves the repair landed.
  *
  *   DATABASE_URL=… node scripts/audit-money-repair.mjs                    # print, change nothing
  *   DATABASE_URL=… node scripts/audit-money-repair.mjs --record-payments  # write the missing rows

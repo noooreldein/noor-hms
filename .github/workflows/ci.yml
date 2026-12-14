@@ -84,8 +84,13 @@ jobs:
       # Every balance the clinic shows is arithmetic over stored columns that are caches of rows.
       # This prints the four ways a cache can drift from what it caches, and exits non-zero if any
       # of them has. It runs after the seed so it has 75 real invoices to look at, not zero.
+      # The audit lives as a test, not a script, because it must call the product's own rules —
+      # invoiceTotals, statusOf, outstandingOf and allocateAcrossInvoices — rather than a copy of
+      # them. A copy passes for as long as it happens to match, and lies in the reassuring
+      # direction the day the real rule changes. It runs here, after the seed, where it has 75
+      # invoices to look at; the unit run above also executes it, on an empty database, honestly.
       - name: Money caches agree with their rows
-        run: npm run audit:money
+        run: npx vitest run src/lib/__tests__/money-audit-db.test.ts
 
       - name: Runtime gates (surface, overflow)
         run: |

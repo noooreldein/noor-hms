@@ -23,7 +23,6 @@
     "check:bidi": "node scripts/check-bidi-separators.mjs",
     "check:surface": "node scripts/check-surface.mjs",
     "check:overflow": "node scripts/check-overflow.mjs",
-    "audit:money": "node scripts/audit-money.mjs",
     "audit:money:repair": "node scripts/audit-money-repair.mjs"
   },
   "dependencies": {
