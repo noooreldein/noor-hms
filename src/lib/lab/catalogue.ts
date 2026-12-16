@@ -25,7 +25,7 @@ export interface ChangeInput {
 
 export type ChangeOutcome =
   | { ok: true; change: { field: string; oldValue: string | null; newValue: string | null; effectiveFrom: Date } }
-  | { ok: false; reason: 'NOT_FOUND' | 'NOT_EDITABLE' | 'UNCHANGED' | 'BAD_VALUE' | 'REASON_REQUIRED' };
+  | { ok: false; reason: 'NOT_FOUND' | 'NOT_EDITABLE' | 'UNCHANGED' | 'BAD_VALUE' | 'REASON_REQUIRED' | 'FUTURE_NOT_ALLOWED' };
 
 /** A price change is the one that needs a reason: it is money somebody will ask about. */
 const REASON_REQUIRED: EditableField[] = ['priceMinor'];
@@ -44,7 +44,15 @@ export async function changeTest(input: ChangeInput): Promise<ChangeOutcome> {
   if (String(before ?? '') === String(after)) return { ok: false, reason: 'UNCHANGED' };
   if (REASON_REQUIRED.includes(input.field) && !input.reason?.trim()) return { ok: false, reason: 'REASON_REQUIRED' };
 
-  const effectiveFrom = input.effectiveFrom ?? new Date();
+  // One reading, not two. The test row holds one price, so a change takes effect when it is
+  // made: a future date would mean the row already carries a price the lab has not started
+  // charging, and an order placed before the date would be billed early. Scheduled pricing
+  // needs the price to live in its own dated table with the catalogue read resolving by
+  // date, and the test row to hold no price at all — until then a future date is refused
+  // here rather than quietly half-applied.
+  const now = new Date();
+  const effectiveFrom = input.effectiveFrom ?? now;
+  if (effectiveFrom.getTime() > now.getTime()) return { ok: false, reason: 'FUTURE_NOT_ALLOWED' };
   const [, change] = await prisma.$transaction([
     prisma.labTest.update({ where: { id: test.id }, data: { [input.field]: after } }),
     prisma.labTestChange.create({
