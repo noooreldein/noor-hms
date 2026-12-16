@@ -23,6 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       outcome.reason === 'NOT_FOUND' ? 'الرسالة غير موجودة'
         : outcome.reason === 'BODY_CHANGED' ? 'نص الرسالة اتغير بعد الاعتماد — لازم اعتماد تاني'
           : outcome.reason === 'FILE_CHANGED' ? 'ملف التقرير اتغير بعد الاعتماد — لازم اعتماد تاني على الملف اللي هيخرج'
+            : outcome.reason === 'RECIPIENT_CHANGED' ? 'المرسل إليه أو رقمه اتغير بعد الاعتماد — لازم اعتماد تاني'
             : 'الرسالة مش معتمدة';
     return bad(message, outcome.reason === 'NOT_FOUND' ? 404 : 400);
   }

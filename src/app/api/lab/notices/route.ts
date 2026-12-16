@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
 
   const [lab, patient] = await Promise.all([
     prisma.clinic.findUnique({ where: { id: session.clinicId! }, select: { name: true } }),
-    prisma.patient.findUnique({ where: { id: order.patientId }, select: { id: true, name: true } }),
+    prisma.patient.findUnique({ where: { id: order.patientId }, select: { id: true, name: true, phone: true } }),
   ]);
   // one fixed sentence: the report number is in the attached document, not in the text
   const text = resultReadyText({ labName: lab?.name ?? null });
@@ -86,6 +86,10 @@ export async function POST(req: NextRequest) {
     orderId: order.id,
     body: text,
     preparedById: session.userId!,
+    // the address is copied now and checked again at send: an approval covers where it goes
+    recipientKind: 'PATIENT',
+    recipientName: patient?.name ?? null,
+    recipientAddress: patient?.phone ?? null,
   });
   return ok({ notice: { id: notice.id, status: notice.status, body: notice.body } });
 }

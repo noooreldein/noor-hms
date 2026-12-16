@@ -8,7 +8,8 @@
 import { NextRequest } from 'next/server';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
-import { attachFile } from '@/lib/lab/notices';
+import { attachReport } from '@/lib/lab/notices';
+import { prisma } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,13 +21,24 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const filePath = String(body?.filePath ?? '').trim();
   if (!filePath) return bad('مطلوب مسار الملف');
 
+  const notice = await prisma.labNotice.findFirst({
+    where: { id: params.id, clinicId: session.clinicId! },
+    select: { orderId: true },
+  });
+  if (!notice?.orderId) return bad('الرسالة مش مربوطة بطلب — مفيش تقرير يتولّد لها', 400);
+
   try {
-    const outcome = await attachFile(session.clinicId!, params.id, filePath);
+    // the report must belong to the patient the notice is addressed to, checked here rather
+    // than left for a person to notice
+    const outcome = await attachReport(session.clinicId!, params.id, filePath, notice.orderId);
     if (!outcome.ok) {
-      return bad(
-        outcome.reason === 'NOT_FOUND' ? 'الرسالة غير موجودة' : 'الرسالة اتعدت مرحلة الإعداد — مينفعش نضيف ملف',
-        outcome.reason === 'NOT_FOUND' ? 404 : 400,
-      );
+      const message =
+        outcome.reason === 'NOT_FOUND' ? 'الرسالة غير موجودة'
+          : outcome.reason === 'PATIENT_MISMATCH' ? 'تقرير الطلب ده لمريض تاني — مش هينفع يترفق بالرسالة'
+            : outcome.reason === 'WRONG_FILE' ? 'الملف مش بتاع الرسالة دي — كل رسالة ليها ملفها'
+            : outcome.reason === 'ORDER_NOT_FOUND' ? 'الطلب غير موجود'
+              : 'الرسالة اتعدت مرحلة الإعداد — مينفعش نضيف ملف';
+      return bad(message, outcome.reason === 'NOT_FOUND' || outcome.reason === 'ORDER_NOT_FOUND' ? 404 : 400);
     }
     return ok({ fileHash: outcome.notice.fileHash, fileBytes: outcome.notice.fileBytes });
   } catch (error: any) {

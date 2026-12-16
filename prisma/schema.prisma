@@ -58,6 +58,10 @@ model Clinic {
   /// The token an analyser presents when it pushes results. One per lab, revocable by
   /// clearing it; an instrument has no session and never will.
   instrumentToken String?
+  /// OFF | WHATSAPP | PORTAL — the lab's own switch for sending notices out. Off by
+  /// default: whether a lab may send a report over WhatsApp is the lab's decision, and
+  /// nothing leaves this system until someone turns it on and names a channel.
+  noticeChannel String @default("OFF")
   /// LATIN | ARABIC_INDIC — how the printed documents write digits. A setting, because
   /// both are printed in Egypt and a document that mixes them looks like two documents.
   numeralStyle         String @default("LATIN")
@@ -1425,6 +1429,11 @@ model LabNotice {
   kind      String   @default("RESULT_READY")
   /// WHATSAPP | PORTAL | PRINT — where it is meant to go, not where it went.
   channel   String   @default("WHATSAPP")
+  /// The person this is addressed to, and the address as it will actually be dialled,
+  /// copied at prepare time. An approval covers who it goes to, not only what it says.
+  recipientKind    String @default("PATIENT")
+  recipientName    String?
+  recipientAddress String?
   /// DRAFT | APPROVED | SENT | CANCELLED
   status    String   @default("DRAFT")
   /// The message text. Fixed boilerplate the lab configures once: it says a report is
@@ -1446,6 +1455,10 @@ model LabNotice {
   /// The hash of the file the approver saw. A send is refused unless the file still hashes
   /// to this — an approval covers those bytes, not whatever the file became.
   approvedHash String?
+  /// Who it was addressed to and where, as they were at approval. A changed number or a
+  /// changed channel sends the notice back to unapproved.
+  approvedRecipient String?
+  approvedChannel   String?
   cancelledById String?
   cancelledAt   DateTime?
   /// Set by whoever actually sent it, after approval. Null means it has not gone out.

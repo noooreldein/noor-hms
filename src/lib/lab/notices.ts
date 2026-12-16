@@ -16,6 +16,10 @@ export type NoticeStatus = 'DRAFT' | 'APPROVED' | 'SENT' | 'CANCELLED';
 export interface PrepareInput {
   clinicId: string;
   patientId: string;
+  /** Who this is addressed to and where, copied now: an approval covers the address too. */
+  recipientKind?: 'PATIENT' | 'DOCTOR';
+  recipientName?: string | null;
+  recipientAddress?: string | null;
   /** The printed report this notice carries, and its hash. */
   filePath?: string | null;
   orderId?: string | null;
@@ -54,6 +58,9 @@ export async function prepareNotice(input: PrepareInput) {
       channel: input.channel ?? 'WHATSAPP',
       body: input.body,
       preparedById: input.preparedById,
+      recipientKind: input.recipientKind ?? 'PATIENT',
+      recipientName: input.recipientName ?? null,
+      recipientAddress: input.recipientAddress ?? null,
       filePath: input.filePath ?? null,
       ...(input.filePath ? await fileFacts(input.filePath) : {}),
     },
@@ -68,7 +75,7 @@ async function fileFacts(path: string): Promise<{ fileHash: string; fileBytes: n
 
 export type NoticeResult =
   | { ok: true; notice: { id: string; status: string } }
-  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'FILE_CHANGED' | 'SAME_PERSON' | 'NO_FILE' };
+  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'FILE_CHANGED' | 'RECIPIENT_CHANGED' | 'SAME_PERSON' | 'NO_FILE' };
 
 /**
  * A person takes responsibility for the words. `canApprove` is the caller's permission,
@@ -98,6 +105,8 @@ export async function approveNotice(
       status: 'APPROVED', approvedById: actor.id, approvedAt: now,
       approvedBody: notice.body,
       approvedHash: notice.filePath ? (await fileFacts(notice.filePath)).fileHash : null,
+      approvedRecipient: notice.recipientAddress,
+      approvedChannel: notice.channel,
     },
   });
   return { ok: true, notice: { id: updated.id, status: updated.status } };
@@ -152,6 +161,17 @@ export async function markSent(clinicId: string, noticeId: string, actorId: stri
   if (!notice) return { ok: false, reason: 'NOT_FOUND' };
   if (notice.status !== 'APPROVED') return { ok: false, reason: 'BAD_STATE' };
   if (notice.approvedBody == null || notice.approvedBody !== notice.body) return { ok: false, reason: 'BODY_CHANGED' };
+
+  // Where it is going is part of what was approved. A report that cannot be tampered with
+  // but can be addressed to the wrong patient looks correct at every step, so a number that
+  // moved since approval sends the notice back.
+  // Only a notice that is addressed to somewhere can be misaddressed: a portal or printed
+  // notice carries no number, and there is nothing to compare.
+  if (notice.recipientAddress != null) {
+    const currentAddress = await currentRecipientAddress(notice.clinicId, notice.patientId, notice.recipientKind);
+    if ((notice.approvedRecipient ?? null) !== (currentAddress ?? null)) return { ok: false, reason: 'RECIPIENT_CHANGED' };
+  }
+  if (notice.approvedChannel && notice.approvedChannel !== notice.channel) return { ok: false, reason: 'RECIPIENT_CHANGED' };
   // and the file must still be the file that was approved, byte for byte
   if (notice.filePath) {
     const current = await fileFacts(notice.filePath);
@@ -163,6 +183,38 @@ export async function markSent(clinicId: string, noticeId: string, actorId: stri
     data: { status: 'SENT', sentById: actorId, sentAt: now },
   });
   return { ok: true, notice: { id: updated.id, status: updated.status } };
+}
+
+/** The address the notice would actually be sent to, read now rather than remembered. */
+async function currentRecipientAddress(clinicId: string, patientId: string, kind: string): Promise<string | null> {
+  if (kind === 'DOCTOR') return null; // a doctor's notice is addressed by id, not by number
+  const patient = await prisma.patient.findFirst({ where: { id: patientId, clinicId }, select: { phone: true } });
+  return patient?.phone ?? null;
+}
+
+/**
+ * Attaching the report.
+ *
+ * Refuses a report whose order belongs to a different patient than the notice: the mismatch
+ * is caught here, by the system, rather than by a person noticing it later.
+ */
+export async function attachReport(clinicId: string, noticeId: string, filePath: string, orderId: string) {
+  // The renderer writes one file per notice and this refuses anything else, so a report
+  // rendered for one patient cannot be attached to another patient's notice by hand.
+  const expected = `notice-${noticeId}.pdf`;
+  if (!filePath.endsWith(`/${expected}`) && filePath !== expected) {
+    return { ok: false as const, reason: 'WRONG_FILE' as const };
+  }
+  const notice = await prisma.labNotice.findFirst({ where: { id: noticeId, clinicId } });
+  if (!notice) return { ok: false as const, reason: 'NOT_FOUND' as const };
+  if (notice.status !== 'DRAFT') return { ok: false as const, reason: 'BAD_STATE' as const };
+
+  const order = await prisma.labOrder.findFirst({ where: { id: orderId, clinicId, deletedAt: null }, select: { patientId: true } });
+  if (!order) return { ok: false as const, reason: 'ORDER_NOT_FOUND' as const };
+  if (order.patientId !== notice.patientId) return { ok: false as const, reason: 'PATIENT_MISMATCH' as const };
+
+  const attached = await attachFile(clinicId, noticeId, filePath);
+  return attached;
 }
 
 /** The queue a person works through: drafts waiting for a name. */
