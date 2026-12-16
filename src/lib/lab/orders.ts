@@ -25,6 +25,7 @@ export interface OrderInput {
   homeCollection?: boolean;
   homeAddress?: string | null;
   homeSlotAt?: Date | null;
+  homeSlotEndAt?: Date | null;
   notes?: string | null;
 }
 
@@ -98,6 +99,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
       homeCollection: input.homeCollection ?? false,
       homeAddress: input.homeAddress ?? null,
       homeSlotAt: input.homeSlotAt ?? null,
+      homeSlotEndAt: input.homeSlotEndAt ?? null,
       notes: input.notes ?? null,
       totalMinor: total + homeFee,
       homeFeeMinor: homeFee,

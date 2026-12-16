@@ -105,7 +105,7 @@ export async function catalogue(clinicId: string) {
   for (const c of changes) if (!lastChange.has(c.testId)) lastChange.set(c.testId, c);
 
   return tests.map(t => ({
-    id: t.id, code: t.code, nameAr: t.nameAr, nameEn: t.nameEn, section: t.section,
+    id: t.id, code: t.code, nameAr: t.nameAr, nameEn: t.nameEn, unit: t.unit, section: t.section,
     specimenType: t.specimenType, container: t.container, turnaroundHours: t.turnaroundHours,
     priceMinor: t.priceMinor, active: t.active, ranges: t.ranges.length,
     lastChange: lastChange.get(t.id) ?? null,

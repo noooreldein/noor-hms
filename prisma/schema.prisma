@@ -1308,6 +1308,9 @@ model LabOrder {
   homeCollection Boolean @default(false)
   homeAddress   String?
   homeSlotAt    DateTime?
+  /// A lab sells collection windows, not an arbitrary minute: the collector's route is built
+  /// from windows. The start is homeSlotAt; this is where the window closes.
+  homeSlotEndAt DateTime?
   notes         String?
   totalMinor    Int      @default(0)
   /// What the visit costs on top of the tests, copied from the lab's setting when the order

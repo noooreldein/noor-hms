@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
       homeCollection: Boolean(body?.homeCollection),
       homeAddress: body?.homeAddress ? String(body.homeAddress) : null,
       homeSlotAt: body?.homeSlotAt ? new Date(body.homeSlotAt) : null,
+      homeSlotEndAt: body?.homeSlotEndAt ? new Date(body.homeSlotEndAt) : null,
       notes: body?.notes ? String(body.notes) : null,
     });
 

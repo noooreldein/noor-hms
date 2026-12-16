@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
+import { DateField } from '@/components/ui/DateField';
 
 interface Patient { id: string; name: string; phone: string }
 interface Test { id: string; code: string; nameAr: string; nameEn: string | null; unit: string | null; section: string; priceMinor: number }
@@ -18,6 +19,25 @@ interface Doctor { id: string; name: string; specialty: string }
 interface Pkg { id: string; nameAr: string; priceMinor: number; tests: { id: string; nameAr: string }[]; listTotal: number }
 
 const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
+
+/** The collection windows a lab sells. A visit has a window, not a minute: the route is built from them. */
+const WINDOWS: { startHour: number; endHour: number; label: string }[] = [
+  { startHour: 9, endHour: 11, label: '٩ – ١١ ص' },
+  { startHour: 11, endHour: 13, label: '١١ – ١ م' },
+  { startHour: 13, endHour: 15, label: '١ – ٣ م' },
+  { startHour: 15, endHour: 17, label: '٣ – ٥ م' },
+];
+
+/** The chosen day plus a window, as the two instants the order stores. */
+function windowInstants(dayIso: string, startHour: number, endHour: number) {
+  if (!dayIso) return null;
+  const [y, m, d] = dayIso.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return {
+    start: new Date(y, m - 1, d, startHour, 0, 0).toISOString(),
+    end: new Date(y, m - 1, d, endHour, 0, 0).toISOString(),
+  };
+}
 
 export default function NewOrderPage() {
   const router = useRouter();
@@ -34,7 +54,8 @@ export default function NewOrderPage() {
   const [priority, setPriority] = useState<'ROUTINE' | 'URGENT' | 'STAT'>('ROUTINE');
   const [home, setHome] = useState(false);
   const [address, setAddress] = useState('');
-  const [slot, setSlot] = useState('');
+  const [day, setDay] = useState('');
+  const [windowIndex, setWindowIndex] = useState(0);
   const [filter, setFilter] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -87,7 +108,8 @@ export default function NewOrderPage() {
           orderingDoctorId: doctorId || null,
           homeCollection: home,
           homeAddress: home ? address : null,
-          homeSlotAt: home && slot ? new Date(slot).toISOString() : null,
+          homeSlotAt: home ? windowInstants(day, WINDOWS[windowIndex].startHour, WINDOWS[windowIndex].endHour)?.start ?? null : null,
+          homeSlotEndAt: home ? windowInstants(day, WINDOWS[windowIndex].startHour, WINDOWS[windowIndex].endHour)?.end ?? null : null,
         },
       });
       setPlaced(order);
@@ -209,8 +231,12 @@ export default function NewOrderPage() {
                   return next;
                 })} className="h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="text-sm text-ink">{t.nameAr}</span>
-                <span className="ms-2 text-[11px] text-soft" dir="ltr">{t.code}{t.unit ? ` · ${t.unit}` : ''}</span>
+                <span className="block text-sm text-ink">{t.nameAr}</span>
+                {/* one LTR run, so the code stays before its unit: an RTL line splits two LTR
+                    runs around a neutral separator and lays them out backwards */}
+                <span className="block text-[11px] text-soft" dir="ltr">
+                  {t.code}{t.unit ? ` · ${t.unit}` : ''}
+                </span>
               </span>
               <span className="shrink-0 font-mono text-xs text-soft">{egp(t.priceMinor)}</span>
             </label>
@@ -227,8 +253,15 @@ export default function NewOrderPage() {
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <input value={address} onChange={e => setAddress(e.target.value)} placeholder="العنوان"
               className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
-            <input type="datetime-local" value={slot} onChange={e => setSlot(e.target.value)} dir="ltr"
-              className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+            <DateField value={day} onChange={setDay} />
+            <div className="flex flex-wrap gap-1 sm:col-span-2">
+              {WINDOWS.map((w, i) => (
+                <button key={w.label} type="button" onClick={() => setWindowIndex(i)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold ${windowIndex === i ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
+                  {w.label}
+                </button>
+              ))}
+            </div>
             <div className="text-[11px] text-soft sm:col-span-2">
               {homeFee > 0
                 ? <>زيارة المنزل: <span className="font-mono font-bold text-ink">{egp(homeFee)}</span> — محسوبة في الإجمالي تحت</>
