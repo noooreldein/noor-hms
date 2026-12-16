@@ -152,9 +152,15 @@ export default function EntryPage() {
             {data.order.priority === 'STAT' ? 'عاجل جداً' : data.order.priority === 'URGENT' ? 'عاجل' : 'عادي'}
           </div>
         </div>
-        <Link href="/dashboard/lab/worklist" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">
-          رجوع
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href={`/dashboard/lab/report/${data.order.id}`}
+            className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-ink">
+            التقرير
+          </Link>
+          <Link href="/dashboard/lab/worklist" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">
+            رجوع
+          </Link>
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">

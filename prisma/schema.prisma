@@ -1354,6 +1354,10 @@ model LabResult {
   enteredAt     DateTime?
   authorisedById String?
   authorisedAt   DateTime?
+  /// The policy that was in force when this result was signed: SELF or
+  /// SECOND_PERSON. Copied here, not read from the clinic, so a report printed
+  /// after the lab changes its policy still says how it was signed.
+  authorisationPolicy String?
   releasedAt     DateTime?
   /// Set when a released result is corrected: the replacement points at the one it replaces.
   replacesId     String?

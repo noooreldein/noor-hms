@@ -395,7 +395,7 @@ export async function authoriseResult(
   await prisma.$transaction(async tx => {
     await tx.labResult.update({
       where: { id: resultId },
-      data: { status: 'AUTHORISED', authorisedById: actor.id, authorisedAt: now },
+      data: { status: 'AUTHORISED', authorisedById: actor.id, authorisedAt: now, authorisationPolicy: policy },
     });
     await tx.labOrderLine.update({ where: { id: result.orderLineId }, data: { status: 'AUTHORISED' } });
   });

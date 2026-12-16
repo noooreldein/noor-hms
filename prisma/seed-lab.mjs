@@ -186,6 +186,9 @@ async function main() {
         rangeLow: rangeLow ?? null, rangeHigh: rangeHigh ?? null,
         enteredById: enteredBy ?? null, enteredAt: status === 'DRAFT' ? null : minsAgo(30),
         authorisedById: authorisedBy ?? null, authorisedAt: authorisedBy ? minsAgo(20) : null,
+        // the lab runs AUTO, and three people work here, so results were signed under
+        // the second-person policy — the report says so on its face
+        authorisationPolicy: authorisedBy ? 'SECOND_PERSON' : null,
         releasedAt: status === 'RELEASED' ? minsAgo(10) : null,
       },
     });
