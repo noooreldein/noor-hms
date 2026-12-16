@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { DEMO_NOTICE, PUBLIC_DEMO } from '@/lib/demo';
-import { IS_CLINIC } from '@/lib/edition';
+import { IS_CLINIC, IS_LAB } from '@/lib/edition';
 import { Ico } from '@/components/ui/Icon';
 
 const ICONS: Record<string, string> = {
@@ -14,7 +14,10 @@ const ICONS: Record<string, string> = {
   ...(IS_CLINIC
     ? { pharmacy: 'M12 2v20M2 12h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' }
     : {}),
+  // a test tube: the lab edition's first-class object, not the clinic's shelf
+  ...(IS_LAB ? { lab: 'M9 2v6.5L4.6 17A3 3 0 0 0 7.2 21h9.6a3 3 0 0 0 2.6-4L15 8.5V2M9 2h6M7.5 14h9' } : {}),
   invoice: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M8 13h8m-8 4h5',
+  alert: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z',
   reports: 'M3 3v18h18M7 15l3-4 3 3 5-7',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.06-.4.1-.8.1-1.2z',
@@ -32,6 +35,9 @@ const NAV = [
   ...(IS_CLINIC ? [{ href: '/dashboard/prescriptions', label: 'الروشتات', icon: 'rx' }] : []),
   // the pharmacy is the clinic edition's; the lab edition has no shelf
   ...(IS_CLINIC ? [{ href: '/dashboard/pharmacy', label: 'الصيدلية', icon: 'pharmacy' }] : []),
+  // the lab edition works from a bench, so its first entry is the bench
+  ...(IS_LAB ? [{ href: '/dashboard/lab/worklist', label: 'شغل المعمل', icon: 'lab' }] : []),
+  ...(IS_LAB ? [{ href: '/dashboard/lab/critical', label: 'القيم الحرجة', icon: 'alert' }] : []),
   { href: '/dashboard/billing', label: 'الفواتير', icon: 'invoice' },
   { href: '/dashboard/messages', label: 'رسائل المرضى', icon: 'chat' },
   { href: '/dashboard/reports', label: 'التقارير', icon: 'reports' },

@@ -144,6 +144,17 @@ export async function accession(
   if (order.status === 'ORDERED') {
     await prisma.labOrder.update({ where: { id: orderId }, data: { status: 'COLLECTED' } });
   }
+
+  // A line whose sample exists is no longer waiting for one. The worklist reads the
+  // line status, so leaving it at ORDERED printed a barcode and «مستني العينة» on the
+  // same row. A refused sample does not count: that line does wait for a new draw.
+  const accessioned = new Set([...order.specimens.filter(sp => sp.status !== 'REJECTED').map(sp => sp.specimenType), ...created.map(sp => sp.specimenType)]);
+  const lineIds = order.lines
+    .filter(line => line.status === 'ORDERED' && accessioned.has(line.test.specimenType))
+    .map(line => line.id);
+  if (lineIds.length) {
+    await prisma.labOrderLine.updateMany({ where: { id: { in: lineIds } }, data: { status: 'COLLECTED' } });
+  }
   return created;
 }
 

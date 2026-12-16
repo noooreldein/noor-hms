@@ -1,0 +1,213 @@
+// Lab demo seed: a working day in an Egyptian reference lab, for captures and for the walk gate.
+//
+// Every person here is invented. The names come from demo-names.mjs, the same list the clinic
+// demo uses, so the fixture generator can prove a demo database holds nobody real.
+//
+// The cases that are easy to fake away are all in here on purpose: a specimen the lab refused,
+// an urgent order, a critical value nobody has called about yet, a result already released, and
+// a result that is waiting for a second signature.
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import { PATIENTS, STAFF, DOCTORS } from './demo-names.mjs';
+
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== '1') {
+  console.error('seed-lab: refusing to run with NODE_ENV=production (set ALLOW_DEMO_SEED=1 to override)');
+  process.exit(1);
+}
+
+const prisma = new PrismaClient();
+const CAIRO = 'Africa/Cairo';
+const EGP = (pounds) => Math.round(pounds * 100);
+const minsAgo = (m) => new Date(Date.now() - m * 60000);
+
+async function main() {
+  await prisma.$transaction([
+    prisma.labAlert.deleteMany(),
+    prisma.labResult.deleteMany(),
+    prisma.specimen.deleteMany(),
+    prisma.labOrderLine.deleteMany(),
+    prisma.labOrder.deleteMany(),
+    prisma.labPackageItem.deleteMany(),
+    prisma.labPackage.deleteMany(),
+    prisma.labReferenceRange.deleteMany(),
+    prisma.labTest.deleteMany(),
+    prisma.patient.deleteMany(),
+    prisma.doctor.deleteMany(),
+    prisma.user.deleteMany(),
+    prisma.clinic.deleteMany(),
+  ]);
+
+  const clinic = await prisma.clinic.create({
+    data: {
+      name: 'معمل النيل للتحاليل',
+      specialty: 'تحاليل طبية',
+      phone: '050 240 1199',
+      address: '٩ شارع الجيش، المنصورة، الدقهلية',
+      timezone: CAIRO,
+      // three people work here, so AUTO resolves to a second signature
+      labAuthorisationPolicy: 'AUTO',
+    },
+  });
+
+  const passwordHash = await bcrypt.hash('lab-demo-2026', 10);
+  const manager = await prisma.user.create({
+    data: { email: 'manager@nilelab.eg', name: STAFF[0], role: 'OWNER', clinicId: clinic.id, passwordHash },
+  });
+  const pathologist = await prisma.user.create({
+    data: { email: 'path@nilelab.eg', name: DOCTORS[0], role: 'DOCTOR', clinicId: clinic.id, passwordHash },
+  });
+  const tech = await prisma.user.create({
+    data: { email: 'tech@nilelab.eg', name: STAFF[1], role: 'ASSISTANT', clinicId: clinic.id, passwordHash },
+  });
+  const desk = await prisma.user.create({
+    data: { email: 'desk@nilelab.eg', name: DOCTORS[10], role: 'ASSISTANT', clinicId: clinic.id, passwordHash },
+  });
+
+  const referrer = await prisma.doctor.create({
+    data: { clinicId: clinic.id, name: DOCTORS[1], specialty: 'باطنة', phone: '01001234567', feeMinor: 0, slotMinutes: 20 },
+  });
+
+  // ── catalogue ──────────────────────────────────────────────────────────────
+  const mk = async (data, ranges) => {
+    const test = await prisma.labTest.create({ data: { clinicId: clinic.id, ...data } });
+    for (const r of ranges) await prisma.labReferenceRange.create({ data: { testId: test.id, ...r } });
+    return test;
+  };
+
+  const cbc = await mk(
+    { code: 'CBC', nameAr: 'صورة دم كاملة', nameEn: 'Complete blood count', section: 'HAEMATOLOGY', specimenType: 'BLOOD', container: 'EDTA', turnaroundHours: 4, priceMinor: EGP(60) },
+    [
+      { sex: 'ANY', unit: 'g/dL', low: 12, high: 17, criticalLow: 7, criticalHigh: 20, note: 'الهيموجلوبين' },
+      { sex: 'ANY', unit: '10^3/µL', low: 4, high: 11, criticalLow: 1.5, criticalHigh: 30, note: 'كريات الدم البيضاء' },
+      { sex: 'ANY', unit: '10^3/µL', low: 150, high: 450, criticalLow: 50, criticalHigh: 1000, note: 'الصفائح' },
+    ],
+  );
+  const hba1c = await mk(
+    { code: 'HBA1C', nameAr: 'الهيموجلوبين السكري', nameEn: 'HbA1c', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'EDTA', turnaroundHours: 24, priceMinor: EGP(90) },
+    [{ sex: 'ANY', unit: '%', low: 4, high: 5.7, criticalHigh: 10 }],
+  );
+  const creatinine = await mk(
+    { code: 'CREA', nameAr: 'الكرياتينين', nameEn: 'Creatinine', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 4, priceMinor: EGP(40) },
+    [
+      { sex: 'M', unit: 'mg/dL', low: 0.7, high: 1.3, criticalHigh: 4 },
+      { sex: 'F', unit: 'mg/dL', low: 0.6, high: 1.1, criticalHigh: 4 },
+    ],
+  );
+  const potassium = await mk(
+    { code: 'K', nameAr: 'البوتاسيوم', nameEn: 'Potassium', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 2, priceMinor: EGP(35) },
+    [{ sex: 'ANY', unit: 'mmol/L', low: 3.5, high: 5.1, criticalLow: 2.8, criticalHigh: 6.5 }],
+  );
+  const tsh = await mk(
+    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'TSH', section: 'IMMUNOLOGY', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 24, priceMinor: EGP(120) },
+    [{ sex: 'ANY', unit: 'mIU/L', low: 0.4, high: 4.5 }],
+  );
+  const culture = await mk(
+    { code: 'UCULT', nameAr: 'مزرعة بول', nameEn: 'Urine culture', section: 'MICROBIOLOGY', specimenType: 'URINE', container: 'STERILE', turnaroundHours: 72, priceMinor: EGP(150) },
+    [{ sex: 'ANY', textValue: 'Negative' }],
+  );
+
+  const pkg = await prisma.labPackage.create({
+    data: { clinicId: clinic.id, nameAr: 'باقة الفحص الشامل', nameEn: 'Full check-up', priceMinor: EGP(250) },
+  });
+  for (const t of [cbc, hba1c, creatinine, tsh]) {
+    await prisma.labPackageItem.create({ data: { packageId: pkg.id, testId: t.id } });
+  }
+
+  // ── patients ───────────────────────────────────────────────────────────────
+  const people = [];
+  for (let i = 0; i < 6; i++) {
+    const name = PATIENTS[i];
+    const gender = ['ذكر', 'أنثى'][i % 2];
+    const phone = `0109876${String(1000 + i)}`;
+    people.push(await prisma.patient.create({
+      data: {
+        clinicId: clinic.id, name, phone, gender,
+        birthDate: new Date(`${1970 + i * 6}-0${(i % 8) + 1}-1${i % 9}T00:00:00+02:00`),
+        nameNorm: name.replace(/\s+/g, ' ').trim(),
+        phoneNorm: phone.replace(/\D/g, ''),
+      },
+    }));
+  }
+
+  // ── a day of orders ────────────────────────────────────────────────────────
+  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId }) => {
+    const total = packageId ? 0 : tests.reduce((s, t) => s + t.priceMinor, 0);
+    const o = await prisma.labOrder.create({
+      data: {
+        clinicId: clinic.id, patientId: patient.id, orderingDoctorId: referrer.id,
+        priority, status, orderedAt, totalMinor: total,
+        homeCollection: home, homeAddress: home ? '١٤ شارع التحرير، المنصورة' : null,
+        homeSlotAt: home ? new Date(Date.now() + 3 * 3600000) : null,
+        packageId: packageId ?? null,
+        lines: { create: tests.map(t => ({ testId: t.id, priceMinor: t.priceMinor })) },
+      },
+      include: { lines: true },
+    });
+    if (barcode) {
+      if (specimenStatus !== 'REJECTED') {
+        await prisma.labOrderLine.updateMany({ where: { orderId: o.id }, data: { status: 'COLLECTED' } });
+      }
+      await prisma.specimen.create({
+        data: {
+          clinicId: clinic.id, orderId: o.id, barcode, specimenType: tests[0].specimenType,
+          status: specimenStatus, collectedAt: orderedAt, receivedAt: specimenStatus === 'REJECTED' ? null : orderedAt,
+          collectedBy: tech.name, rejectionReason: rejectionReason ?? null,
+        },
+      });
+    }
+    return o;
+  };
+
+  const result = async (o, test, { value, text, status, flag, rangeLow, rangeHigh, unit, enteredBy, authorisedBy }) => {
+    const line = o.lines.find(l => l.testId === test.id);
+    const r = await prisma.labResult.create({
+      data: {
+        clinicId: clinic.id, orderLineId: line.id, patientId: o.patientId, testId: test.id,
+        status, valueNumeric: value ?? null, valueText: text ?? null, unit: unit ?? null, flag: flag ?? null,
+        rangeLow: rangeLow ?? null, rangeHigh: rangeHigh ?? null,
+        enteredById: enteredBy ?? null, enteredAt: status === 'DRAFT' ? null : minsAgo(30),
+        authorisedById: authorisedBy ?? null, authorisedAt: authorisedBy ? minsAgo(20) : null,
+        releasedAt: status === 'RELEASED' ? minsAgo(10) : null,
+      },
+    });
+    await prisma.labOrderLine.update({ where: { id: line.id }, data: { status: status === 'RELEASED' ? 'AUTHORISED' : status === 'AUTHORISED' ? 'AUTHORISED' : 'RESULTED' } });
+    return r;
+  };
+
+  // 1. STAT order with a critical potassium nobody has called about yet (42 minutes waiting)
+  const stat = await order({ patient: people[0], tests: [cbc, potassium], priority: 'STAT', status: 'IN_LAB', orderedAt: minsAgo(48), barcode: 'SP-100241' });
+  await result(stat, cbc, { value: 13.2, status: 'AUTHORISED', flag: 'NORMAL', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: tech.id, authorisedBy: pathologist.id });
+  const crit = await result(stat, potassium, { value: 7.2, status: 'AUTHORISED', flag: 'CRITICAL_HIGH', rangeLow: 3.5, rangeHigh: 5.1, unit: 'mmol/L', enteredBy: tech.id, authorisedBy: pathologist.id });
+  await prisma.labAlert.create({
+    data: {
+      clinicId: clinic.id, resultId: crit.id, orderId: stat.id, patientId: people[0].id, testId: potassium.id,
+      flag: 'CRITICAL_HIGH', valueText: '7.2 mmol/L', doctorId: referrer.id, createdAt: minsAgo(42),
+    },
+  });
+
+  // 2. urgent order, sample in the lab, nobody has entered anything yet
+  await order({ patient: people[1], tests: [hba1c], priority: 'URGENT', status: 'IN_LAB', orderedAt: minsAgo(35), barcode: 'SP-100242' });
+
+  // 3. routine work with one value in and one still waiting, and a CBC waiting for a second signature
+  const second = await order({ patient: people[2], tests: [cbc, creatinine], orderedAt: minsAgo(90), barcode: 'SP-100243' });
+  await result(second, cbc, { value: 11.1, status: 'ENTERED', flag: 'LOW', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: pathologist.id });
+
+  // 4. released and done
+  const done = await order({ patient: people[3], tests: [hba1c], status: 'RELEASED', orderedAt: minsAgo(600), barcode: 'SP-100244' });
+  await result(done, hba1c, { value: 5.4, status: 'RELEASED', flag: 'NORMAL', rangeLow: 4, rangeHigh: 5.7, unit: '%', enteredBy: tech.id, authorisedBy: pathologist.id });
+
+  // 5. a specimen the lab refused
+  await order({ patient: people[4], tests: [tsh], status: 'COLLECTED', orderedAt: minsAgo(150), barcode: 'SP-100245', specimenStatus: 'REJECTED', rejectionReason: 'العينة هيموليزد — لازم سحب تاني' });
+
+  // 6. home collection, sample not taken yet, ordered as a package
+  await order({ patient: people[5], tests: [cbc, hba1c, creatinine, tsh], status: 'ORDERED', orderedAt: minsAgo(20), home: true, packageId: pkg.id });
+
+  console.log(JSON.stringify({
+    clinic: clinic.name,
+    users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, password: 'lab-demo-2026' },
+    tests: 6, packages: 1, patients: people.length,
+    orders: 6, specimens: 5, alerts: 1,
+  }, null, 2));
+}
+
+main().finally(() => prisma.$disconnect());

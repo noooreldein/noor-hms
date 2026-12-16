@@ -21,3 +21,20 @@ ALTER TABLE "Appointment"
 CREATE UNIQUE INDEX "Patient_clinicId_nationalId_live_key"
   ON "Patient" ("clinicId", "nationalId")
   WHERE "nationalId" IS NOT NULL AND "deletedAt" IS NULL;
+-- Money is never negative, and the parts always add up to the total. The clinic
+-- keeps these in its stage-4 migration; a lab takes payment for tests, so it needs
+-- the same last line of defence. The Medicine constraint is left out: the lab
+-- edition has no shelf.
+ALTER TABLE "Invoice" ADD CONSTRAINT "Invoice_money_nonnegative"
+  CHECK ("subtotalMinor" >= 0 AND "discountMinor" >= 0 AND "taxMinor" >= 0
+         AND "totalMinor" >= 0 AND "paidMinor" >= 0);
+ALTER TABLE "Invoice" ADD CONSTRAINT "Invoice_total_is_parts"
+  CHECK ("totalMinor" = "subtotalMinor" - "discountMinor" + "taxMinor");
+ALTER TABLE "Invoice" ADD CONSTRAINT "Invoice_paid_within_total"
+  CHECK ("paidMinor" <= "totalMinor");
+ALTER TABLE "InvoiceLine" ADD CONSTRAINT "InvoiceLine_money_nonnegative"
+  CHECK ("qty" >= 0 AND "unitMinor" >= 0 AND "lineTotalMinor" >= 0);
+ALTER TABLE "Payment" ADD CONSTRAINT "Payment_amount_positive"
+  CHECK ("amountMinor" > 0);
+ALTER TABLE "Payment" ADD CONSTRAINT "Payment_change_nonnegative"
+  CHECK ("changeMinor" IS NULL OR "changeMinor" >= 0);
