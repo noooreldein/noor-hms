@@ -67,9 +67,20 @@ export async function createOrder(clinicId: string, input: OrderInput) {
     return listTotal === 0 ? 0 : Math.round((own / listTotal) * packagePrice);
   };
 
-  const order = await prisma.labOrder.create({
+  // The report number is the lab's own sequence, not a database id: it is quoted on the
+  // phone, written on the printout, and read out by a person. A gap costs nothing; a
+  // duplicate number costs a file. The unique index on (clinicId, reportNo) is the
+  // arbiter, so two desks placing orders at the same second cannot collide silently.
+  const order = await prisma.$transaction(async tx => {
+    const last = await tx.labOrder.findFirst({
+      where: { clinicId, reportNo: { not: null } },
+      orderBy: { reportNo: 'desc' },
+      select: { reportNo: true },
+    });
+    return tx.labOrder.create({
     data: {
       clinicId,
+      reportNo: (last?.reportNo ?? 0) + 1,
       patientId: input.patientId,
       orderingDoctorId: input.orderingDoctorId ?? null,
       packageId: input.packageId ?? null,
@@ -85,6 +96,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
       },
     },
     include: { lines: true },
+    });
   });
   return order;
 }
@@ -369,8 +381,8 @@ export async function enterResult(clinicId: string, input: EntryInput) {
 }
 
 export type TransitionResult =
-  | { ok: true; status: string }
-  | { ok: false; reason: 'NOT_FOUND' | 'NOT_ALLOWED' | 'SAME_PERSON' | 'NOT_ENTERED' | 'NOT_ENTERED_YET' | 'BLOCKED_BY_ALERT' | 'BAD_STATE' };
+  | { ok: true; status: string; openAlerts?: number }
+  | { ok: false; reason: 'NOT_FOUND' | 'NOT_ALLOWED' | 'SAME_PERSON' | 'NOT_ENTERED' | 'NOT_ENTERED_YET' | 'BAD_STATE' };
 
 /**
  * Authorise: a second person signs, or the same person under a SELF policy.
@@ -405,8 +417,10 @@ export async function authoriseResult(
 /**
  * Release: the result becomes the patient's.
  *
- * Refused while a critical alert on it is open — that is the whole point of the
- * alert. When every line of the order is released, the order is released too.
+ * It is never refused by the software. An open critical alert is reported back to
+ * whoever is releasing, and their name is what stands behind the release: the system
+ * does not decide that a result may not go out, because the system is not the one
+ * carrying the liability. When every line of the order is released, the order is.
  */
 export async function releaseResult(
   clinicId: string,
@@ -417,8 +431,10 @@ export async function releaseResult(
   if (!result) return { ok: false, reason: 'NOT_FOUND' };
   if (result.status !== 'AUTHORISED') return { ok: false, reason: 'BAD_STATE' };
 
-  const open = await prisma.labAlert.count({ where: { resultId, acknowledgedAt: null } });
-  if (open > 0) return { ok: false, reason: 'BLOCKED_BY_ALERT' };
+  // Reported, not enforced: the person releasing sees that a critical value has not
+  // been called through yet, and releases anyway if that is their judgement. Their name
+  // is on it either way.
+  const openAlerts = await prisma.labAlert.count({ where: { resultId, acknowledgedAt: null } });
 
   await prisma.$transaction(async tx => {
     await tx.labResult.update({ where: { id: resultId }, data: { status: 'RELEASED', releasedAt: now } });
@@ -431,5 +447,5 @@ export async function releaseResult(
       await tx.labOrder.update({ where: { id: line.orderId }, data: { status: 'RELEASED', releasedAt: now } });
     }
   });
-  return { ok: true, status: 'RELEASED' };
+  return { ok: true, status: 'RELEASED', openAlerts };
 }

@@ -142,12 +142,15 @@ async function main() {
   }
 
   // ── a day of orders ────────────────────────────────────────────────────────
-  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId, tubes }) => {
+  let reportSeq = 0;
+  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId, tubes, releasedAt }) => {
     const total = packageId ? 0 : tests.reduce((s, t) => s + t.priceMinor, 0);
     const o = await prisma.labOrder.create({
       data: {
         clinicId: clinic.id, patientId: patient.id, orderingDoctorId: referrer.id,
         priority, status, orderedAt, totalMinor: total,
+        reportNo: ++reportSeq,
+        releasedAt: releasedAt ?? null,
         homeCollection: home, homeAddress: home ? '١٤ شارع التحرير، المنصورة' : null,
         homeSlotAt: home ? new Date(Date.now() + 3 * 3600000) : null,
         packageId: packageId ?? null,
@@ -221,8 +224,18 @@ async function main() {
   await result(second, cbc, { value: 11.1, status: 'ENTERED', flag: 'LOW', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: pathologist.id });
 
   // 4. released and done
-  const done = await order({ patient: people[3], tests: [hba1c], status: 'RELEASED', orderedAt: minsAgo(600), barcode: 'SP-100244' });
-  await result(done, hba1c, { value: 5.4, status: 'RELEASED', flag: 'NORMAL', rangeLow: 4, rangeHigh: 5.7, unit: '%', enteredBy: tech.id, authorisedBy: pathologist.id });
+  // released, and released with a critical value that was actually called through:
+  // the report has to be able to show the call, not just claim one happened
+  const done = await order({ patient: people[3], tests: [hba1c], status: 'RELEASED', orderedAt: minsAgo(600), releasedAt: minsAgo(10), barcode: 'SP-100244' });
+  const doneResult = await result(done, hba1c, { value: 11.8, status: 'RELEASED', flag: 'CRITICAL_HIGH', rangeLow: 4, rangeHigh: 5.7, unit: '%', enteredBy: tech.id, authorisedBy: pathologist.id });
+  await prisma.labAlert.create({
+    data: {
+      clinicId: clinic.id, resultId: doneResult.id, orderId: done.id, patientId: people[3].id, testId: hba1c.id,
+      flag: 'CRITICAL_HIGH', valueText: '11.8 %', doctorId: referrer.id, createdAt: minsAgo(40),
+      acknowledgedById: desk.id, acknowledgedAt: minsAgo(32), acknowledgedChannel: 'PHONE',
+      acknowledgedNote: 'الدكتور اتصل الساعة 11:52 م',
+    },
+  });
 
   // 5. a specimen the lab refused
   await order({ patient: people[4], tests: [tsh], status: 'COLLECTED', orderedAt: minsAgo(150), barcode: 'SP-100245', specimenStatus: 'REJECTED', rejectionReason: 'العينة هيموليزد — لازم سحب تاني' });

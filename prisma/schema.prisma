@@ -55,6 +55,9 @@ model Clinic {
   waConnectedAt        DateTime?
   /// Why the last connection attempt failed, in the clinic's words.
   waLastError          String?
+  /// LATIN | ARABIC_INDIC — how the printed documents write digits. A setting, because
+  /// both are printed in Egypt and a document that mixes them looks like two documents.
+  numeralStyle         String @default("LATIN")
   /// Who signs a lab result out: AUTO (a second person once the lab has more
   /// than one active user), SELF (one person signs their own), SECOND_PERSON.
   /// The policy in force is copied onto every result that is authorised.
@@ -1268,6 +1271,9 @@ model LabOrder {
   homeSlotAt    DateTime?
   notes         String?
   totalMinor    Int      @default(0)
+  /// The lab's own report number, sequential per lab: the number a patient, a doctor
+  /// and the receptionist all quote on the phone. Assigned when the order is placed.
+  reportNo      Int?
   orderedAt     DateTime @default(now())
   releasedAt    DateTime?
   deletedAt     DateTime?
@@ -1275,6 +1281,7 @@ model LabOrder {
   lines     LabOrderLine[]
   specimens Specimen[]
 
+  @@unique([clinicId, reportNo])
   @@index([clinicId, status, orderedAt])
   @@index([clinicId, patientId])
 }

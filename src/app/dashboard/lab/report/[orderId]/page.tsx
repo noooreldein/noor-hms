@@ -33,10 +33,29 @@ function age(birthDate: string | null): string {
   return `${years} سنة`;
 }
 
-function stamp(iso: string | null): string {
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/** One numeral system per document, decided by the lab's setting. */
+function digits(text: string, style: string): string {
+  if (style !== 'ARABIC_INDIC') return text;
+  return text.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]);
+}
+
+/**
+ * A time as the lab's clock shows it. The lab's own timezone, not the browser's:
+ * a report printed from a laptop set to UTC must still say 11:52 م.
+ */
+function stamp(iso: string | null, style: string, timeZone: string): string {
   if (!iso) return '—';
-  const d = new Date(iso);
-  return `${d.toLocaleDateString('ar-EG')} ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: true,
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
+  const hour = Number(get('hour'));
+  const suffix = get('dayPeriod').toUpperCase().includes('PM') ? 'م' : 'ص';
+  const text = `${get('day')}/${get('month')}/${get('year')} ${hour}:${get('minute')} ${suffix}`;
+  return digits(text, style);
 }
 
 export default function ReportPage() {
@@ -51,7 +70,11 @@ export default function ReportPage() {
   if (missing) return <div className="text-sm text-bad-ink">الطلب غير موجود</div>;
   if (!data) return <div className="text-sm text-soft">جاري التحميل...</div>;
 
-  const panic = data.lines.some((l: any) => l.flag === 'CRITICAL_LOW' || l.flag === 'CRITICAL_HIGH');
+  const style: string = data.lab.numeralStyle ?? 'LATIN';
+  const tz: string = data.lab.timezone ?? 'Africa/Cairo';
+  const fmt = (iso: string | null) => stamp(iso, style, tz);
+  const criticalLines = data.lines.filter((l: any) => l.alert);
+  const panic = criticalLines.length > 0;
 
   // Two scripts on one line reorder each other, so each language gets its own line.
   return (
@@ -81,8 +104,8 @@ export default function ReportPage() {
           <div className="text-left">
             <div className="text-base font-extrabold text-ink">تقرير تحاليل طبية</div>
             <div className="text-[11px] uppercase tracking-wide text-soft">Laboratory Report</div>
-            <div className="mt-1 text-[11px] text-soft" dir="ltr">
-              #{data.order.id.slice(-8).toUpperCase()}
+            <div className="mt-1 text-[11px] text-soft">
+              رقم التقرير: <span dir="ltr" className="font-mono font-bold">{digits(String(data.order.reportNo ?? '—'), style)}</span>
             </div>
           </div>
         </div>
@@ -99,18 +122,40 @@ export default function ReportPage() {
           </div>
           <div>
             <span className="text-soft">تاريخ الطلب: </span>
-            <span dir="ltr" className="font-mono text-ink">{stamp(data.order.orderedAt)}</span>
+            <span dir="ltr" className="font-mono text-ink">{fmt(data.order.orderedAt)}</span>
           </div>
           <div>
             <span className="text-soft">تاريخ الإفراج: </span>
-            <span dir="ltr" className="font-mono text-ink">{stamp(data.order.releasedAt)}</span>
+            <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
+              {data.order.releasedAt ? fmt(data.order.releasedAt) : 'لم يُفرج بعد'}
+            </span>
           </div>
         </div>
 
         {panic && (
           <div className="mt-3 rounded-xl border border-bad-ink/30 bg-bad-fill px-3 py-2 text-bad-ink">
-            <div className="text-xs font-extrabold">يحتوي هذا التقرير على قيمة حرجة — تم إبلاغ الطبيب المسؤول.</div>
-            <div className="mt-0.5 text-[11px]" dir="ltr">Critical value — clinician notified.</div>
+            {criticalLines.map((l: any, i: number) => {
+              const a = l.alert;
+              return (
+                <div key={i} className="text-xs">
+                  <span className="font-extrabold">قيمة حرجة — {l.testName}: </span>
+                  {a.acknowledgedAt ? (
+                    <>
+                      تم إبلاغ {data.order.doctorName ?? 'الطبيب المسؤول'} الساعة {fmt(a.acknowledgedAt)}
+                      {a.acknowledgedByName ? ` — سجّلها ${a.acknowledgedByName}` : ''}
+                      {a.acknowledgedNote ? ` (${a.acknowledgedNote})` : ''}
+                    </>
+                  ) : (
+                    <span className="font-extrabold">لم يتم الإبلاغ بعد — التنبيه مفتوح</span>
+                  )}
+                </div>
+              );
+            })}
+            <div className="mt-0.5 text-[11px]" dir="ltr">
+              {criticalLines.every((l: any) => l.alert.acknowledgedAt)
+                ? 'Critical value — clinician notified.'
+                : 'Critical value — NOT YET COMMUNICATED.'}
+            </div>
           </div>
         )}
 
@@ -155,20 +200,41 @@ export default function ReportPage() {
           </tbody>
         </table>
 
+        {data.specimens?.length > 0 && (
+          <div className="mt-3 text-[11px] text-soft">
+            العينات:{' '}
+            {data.specimens.map((sp: any, i: number) => (
+              <span key={i} className="ms-2">
+                <span dir="ltr" className="font-mono font-bold text-ink">{sp.barcode}</span>
+                <span className="ms-1">({sp.type}{sp.container ? ` · ${sp.container}` : ''})</span>
+              </span>
+            ))}
+          </div>
+        )}
+
         <div className="mt-4 grid gap-1 border-t border-line pt-3 text-[11px] text-soft sm:grid-cols-2">
           {data.lines.filter((l: any) => l.enteredByName || l.authorisedByName).map((l: any, i: number) => (
             <div key={i} className="sm:col-span-2">
               <span className="font-bold text-ink">{l.testName}:</span>{' '}
               كتبها {l.enteredByName ?? '—'} · اعتمدها {l.authorisedByName ?? '—'}
               {l.authorisationPolicy ? ` (${POLICY[l.authorisationPolicy] ?? l.authorisationPolicy})` : ''}
-              {' '}· <span dir="ltr" className="font-mono">{stamp(l.authorisedAt)}</span>
+              {' '}· <span dir="ltr" className="font-mono">{fmt(l.authorisedAt)}</span>
             </div>
           ))}
         </div>
 
         <div className="mt-4 border-t border-line pt-2 text-[10px] text-soft">
-          <div>هذا التقرير صادر عن {data.lab.name} ومعتمد إلكترونياً. أي تعديل بعد الإفراج يظهر كتقرير معدَّل ويحمل سببه.</div>
-          <div className="mt-0.5" dir="ltr">Electronically authorised. Any amendment after release is marked as such.</div>
+          {data.order.releasedAt ? (
+            <>
+              <div>هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونياً في {fmt(data.order.releasedAt)}. أي تعديل بعد الإفراج يظهر كتقرير معدَّل ويحمل سببه.</div>
+              <div className="mt-0.5" dir="ltr">Released electronically on {fmt(data.order.releasedAt)}. Any amendment after release is marked as such.</div>
+            </>
+          ) : (
+            <>
+              <div>النتائج معتمدة ولم تُفرج بعد — لا يُسلَّم هذا التقرير للمريض قبل الإفراج.</div>
+              <div className="mt-0.5" dir="ltr">Authorised but not yet released — not for issue to the patient.</div>
+            </>
+          )}
         </div>
       </div>
     </div>

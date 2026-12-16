@@ -220,13 +220,14 @@ describe('authorisation and release', () => {
     expect(other).toEqual({ ok: true, status: 'AUTHORISED' });
 
     const blocked = await releaseResult(clinicId, result.id);
-    expect(blocked).toEqual({ ok: false, reason: 'BLOCKED_BY_ALERT' });
+    // the software does not hold the result back: it tells the person releasing that
+    // nobody has recorded the call yet, and their release stands
+    expect(blocked).toEqual({ ok: true, status: 'RELEASED', openAlerts: 1 });
 
+    // the call is recorded after the release: the record is the desk's, not the
+    // software's condition for letting the report out
     const alert = (await openAlerts(clinicId)).find(a => a.resultId === result.id)!;
-    await acknowledgeAlert(clinicId, alert.id, 'desk-1', 'PHONE', 'اتصلت بالدكتور');
-
-    const released = await releaseResult(clinicId, result.id);
-    expect(released).toEqual({ ok: true, status: 'RELEASED' });
+    expect(await acknowledgeAlert(clinicId, alert.id, 'desk-1', 'PHONE', 'اتصلت بالدكتور')).toMatchObject({ ok: true });
 
     const row = await prisma!.labResult.findUnique({ where: { id: result.id } });
     expect(row?.status).toBe('RELEASED');
@@ -240,6 +241,6 @@ describe('authorisation and release', () => {
     expect(await authoriseResult(clinicId, result.id, { id: 'solo-1', canAuthorise: true }, 'SELF')).toEqual({
       ok: true, status: 'AUTHORISED',
     });
-    expect(await releaseResult(clinicId, result.id)).toEqual({ ok: true, status: 'RELEASED' });
+    expect(await releaseResult(clinicId, result.id)).toEqual({ ok: true, status: 'RELEASED', openAlerts: 0 });
   });
 });

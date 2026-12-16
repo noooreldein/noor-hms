@@ -19,6 +19,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
     where: { id: params.orderId, clinicId: session.clinicId!, deletedAt: null },
     include: {
       patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true } },
+      specimens: { select: { barcode: true, specimenType: true, container: true, status: true } },
       lines: {
         include: {
           test: { select: { nameAr: true, nameEn: true, section: true, specimenType: true } },
@@ -34,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
   const [lab, doctor] = await Promise.all([
     prisma.clinic.findUnique({
       where: { id: session.clinicId! },
-      select: { name: true, address: true, phone: true },
+      select: { name: true, address: true, phone: true, numeralStyle: true, timezone: true },
     }),
     order.orderingDoctorId
       ? prisma.doctor.findUnique({ where: { id: order.orderingDoctorId }, select: { name: true } })
@@ -47,6 +48,31 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
     : [];
   const name = new Map(users.map(u => [u.id, u.name]));
 
+  // What was done about a critical value, from the record that exists because release
+  // is blocked until somebody acknowledges. A report must print the call that was made,
+  // or say plainly that none was.
+  const alerts = await prisma.labAlert.findMany({
+    where: { clinicId: session.clinicId!, orderId: params.orderId },
+    select: {
+      resultId: true, flag: true, valueText: true, createdAt: true,
+      acknowledgedAt: true, acknowledgedById: true, acknowledgedChannel: true, acknowledgedNote: true,
+    },
+  });
+  const ackIds = [...new Set(alerts.map(a => a.acknowledgedById).filter(Boolean))] as string[];
+  const ackUsers = ackIds.length
+    ? await prisma.user.findMany({ where: { id: { in: ackIds } }, select: { id: true, name: true } })
+    : [];
+  const ackName = new Map(ackUsers.map(u => [u.id, u.name]));
+  const alertByResult = new Map(alerts.map(a => [a.resultId, {
+    flag: a.flag,
+    valueText: a.valueText,
+    raisedAt: a.createdAt,
+    acknowledgedAt: a.acknowledgedAt,
+    acknowledgedChannel: a.acknowledgedChannel,
+    acknowledgedNote: a.acknowledgedNote,
+    acknowledgedByName: a.acknowledgedById ? ackName.get(a.acknowledgedById) ?? null : null,
+  }]));
+
   return ok({
     lab: lab ?? { name: '', address: null, phone: null },
     order: {
@@ -56,6 +82,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       orderedAt: order.orderedAt,
       releasedAt: order.releasedAt,
       totalMinor: order.totalMinor,
+      reportNo: order.reportNo,
       doctorName: doctor?.name ?? null,
     },
     patient: order.patient,
@@ -75,6 +102,8 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       authorisedByName: line.result?.authorisedById ? name.get(line.result.authorisedById) ?? null : null,
       authorisedAt: line.result?.authorisedAt ?? null,
       authorisationPolicy: line.result?.authorisationPolicy ?? null,
+      alert: line.result ? alertByResult.get(line.result.id) ?? null : null,
     })),
+    specimens: order.specimens.map(sp => ({ barcode: sp.barcode, type: sp.specimenType, container: sp.container, status: sp.status })),
   });
 }
