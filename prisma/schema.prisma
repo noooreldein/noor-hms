@@ -55,6 +55,10 @@ model Clinic {
   waConnectedAt        DateTime?
   /// Why the last connection attempt failed, in the clinic's words.
   waLastError          String?
+  /// Who signs a lab result out: AUTO (a second person once the lab has more
+  /// than one active user), SELF (one person signs their own), SECOND_PERSON.
+  /// The policy in force is copied onto every result that is authorised.
+  labAuthorisationPolicy String @default("AUTO")
   /// The registration number a clinic prints on its invoices. Optional and never a gate:
   /// a clinic without one still issues invoices, and the sheets simply print nothing.
   taxRegistrationNumber String?
