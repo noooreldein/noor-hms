@@ -26,6 +26,7 @@ const SHOTS = [
   ['critical', '/dashboard/lab/critical'],
   ['sections', '/dashboard/lab/sections'],
   ['notices', '/dashboard/lab/notices'],
+  ['catalogue', '/dashboard/lab/catalogue'],
 ];
 const WIDTHS = [[1440, 1000, 'desk'], [390, 844, 'phone']];
 
