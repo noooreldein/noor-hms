@@ -111,7 +111,7 @@ async function main() {
     [{ sex: 'ANY', unit: 'mmol/L', low: 3.5, high: 5.1, criticalLow: 2.8, criticalHigh: 6.5 }],
   );
   const tsh = await mk(
-    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'TSH', section: 'HORMONES', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 24, priceMinor: EGP(120) },
+    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'Thyroid stimulating hormone', section: 'HORMONES', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 24, priceMinor: EGP(120) },
     [{ sex: 'ANY', unit: 'mIU/L', low: 0.4, high: 4.5 }],
   );
   const culture = await mk(

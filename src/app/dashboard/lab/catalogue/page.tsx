@@ -7,7 +7,7 @@
  * one and the person who made it, and a price change will not go through without a reason
  * — because a price is money somebody will ask about later.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, listOf } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
@@ -43,6 +43,11 @@ export default function CataloguePage() {
   const [rows, setRows] = useState<Test[] | null>(null);
   const [sections, setSections] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [section, setSection] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', turnaroundHours: '24', price: '0' });
+  const searchRef = useRef<HTMLInputElement>(null);
   const [field, setField] = useState('priceMinor');
   const [value, setValue] = useState('');
   const [reason, setReason] = useState('');
@@ -58,6 +63,46 @@ export default function CataloguePage() {
       .catch(() => {});
   }, []);
   useEffect(() => { load(); }, [load]);
+  // the cursor lands in the search box, the same way it lands in the barcode field on the
+  // worklist: a catalogue of two hundred is used by typing, not by scrolling
+  useEffect(() => { searchRef.current?.focus(); }, []);
+
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return (rows ?? []).filter(t => {
+      if (section && t.section !== section) return false;
+      if (!needle) return true;
+      return t.nameAr.includes(q.trim())
+        || (t.nameEn ?? '').toLowerCase().includes(needle)
+        || t.code.toLowerCase().includes(needle);
+    });
+  }, [rows, q, section]);
+
+  const sectionCodes = useMemo(() => [...new Set((rows ?? []).map(r => r.section))], [rows]);
+
+  async function addTest() {
+    setNote('');
+    try {
+      await api('/api/lab/tests', {
+        method: 'POST',
+        body: {
+          code: draft.code,
+          nameAr: draft.nameAr,
+          nameEn: draft.nameEn || null,
+          section: draft.section,
+          specimenType: draft.specimenType,
+          container: draft.container || null,
+          turnaroundHours: Number(draft.turnaroundHours),
+          priceMinor: Math.round(Number(draft.price) * 100),
+        },
+      });
+      setAdding(false);
+      setDraft({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', turnaroundHours: '24', price: '0' });
+      load();
+    } catch (e: any) {
+      setNote(e?.message ?? 'مش قادر أضيف التحليل');
+    }
+  }
 
   function startEdit(t: Test) {
     setEditing(t.id);
@@ -86,7 +131,28 @@ export default function CataloguePage() {
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-extrabold">كتالوج التحاليل</h1>
-        <Link href="/dashboard/lab/worklist" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">رجوع</Link>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setAdding(true)} className="rounded-xl bg-primary-600 px-3 py-2 text-sm font-extrabold text-primary-ink">
+            + تحليل جديد
+          </button>
+          <Link href="/dashboard/lab/worklist" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">رجوع</Link>
+        </div>
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <input ref={searchRef} value={q} onChange={e => setQ(e.target.value)}
+          placeholder="دوّر بالاسم أو الكود"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-sm" />
+        <button onClick={() => setSection('')}
+          className={`rounded-full px-3 py-1.5 text-xs font-bold ${section === '' ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
+          كل الأقسام
+        </button>
+        {sectionCodes.map(code => (
+          <button key={code} onClick={() => setSection(code)} title={code}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold ${section === code ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
+            {sections[code] ?? code}
+          </button>
+        ))}
       </div>
       {note && <div className="mb-3 rounded-xl bg-bad-fill px-3 py-2 text-xs font-bold text-bad-ink">{note}</div>}
 
@@ -100,14 +166,14 @@ export default function CataloguePage() {
                 <th className="th text-right">التحليل</th>
                 <th className="th text-right">القسم</th>
                 <th className="th text-right">السعر</th>
-                <th className="th hidden text-right sm:table-cell">الزمن</th>
+                <th className="th hidden text-right sm:table-cell">زمن النتيجة</th>
                 <th className="th hidden text-right sm:table-cell">العينة</th>
                 <th className="th text-right">آخر تغيير</th>
                 <th className="th" />
               </tr>
             </thead>
             <tbody>
-              {rows.map(t => (
+              {shown.map(t => (
                 <tr key={t.id} className="border-t border-line align-top">
                   <td className="td">
                     <div className="font-bold text-ink">{t.nameAr}</div>
@@ -131,7 +197,45 @@ export default function CataloguePage() {
               ))}
             </tbody>
           </table>
-          {!rows.length && <div className="py-10 text-center text-sm text-soft">مفيش تحاليل في الكتالوج</div>}
+          {!shown.length && <div className="py-10 text-center text-sm text-soft">مفيش تحاليل مطابقة</div>}
+        </div>
+      )}
+
+      {adding && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-4">
+            <div className="mb-2 text-sm font-extrabold">تحليل جديد</div>
+            <div className="grid gap-2">
+              <input value={draft.nameAr} onChange={e => setDraft({ ...draft, nameAr: e.target.value })} placeholder="الاسم بالعربي"
+                className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+              <input value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} placeholder="الكود — CBC" dir="ltr"
+                className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+              <input value={draft.nameEn} onChange={e => setDraft({ ...draft, nameEn: e.target.value })} placeholder="الاسم بالإنجليزي (اختياري)" dir="ltr"
+                className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+              <select value={draft.section} onChange={e => setDraft({ ...draft, section: e.target.value })}
+                className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
+                {(sectionCodes.length ? sectionCodes : ['CHEMISTRY']).map(code => (
+                  <option key={code} value={code}>{sections[code] ?? code}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input value={draft.specimenType} onChange={e => setDraft({ ...draft, specimenType: e.target.value })} placeholder="نوع العينة — BLOOD" dir="ltr"
+                  className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+                <input value={draft.container} onChange={e => setDraft({ ...draft, container: e.target.value })} placeholder="الحاوية — EDTA" dir="ltr"
+                  className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} placeholder="السعر بالجنيه" dir="ltr"
+                  className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                <input value={draft.turnaroundHours} onChange={e => setDraft({ ...draft, turnaroundHours: e.target.value })} placeholder="زمن النتيجة بالساعات" dir="ltr"
+                  className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div className="mt-3 flex justify-end gap-2">
+              <button onClick={() => setAdding(false)} className="rounded-xl border border-line px-3 py-2 text-xs font-bold text-soft">إلغاء</button>
+              <button onClick={addTest} className="rounded-xl bg-primary-600 px-4 py-2 text-xs font-extrabold text-primary-ink">أضف</button>
+            </div>
+          </div>
         </div>
       )}
 
