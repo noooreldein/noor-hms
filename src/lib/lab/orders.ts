@@ -3,15 +3,15 @@
  *
  * One module holds the transitions, so the routes stay thin and the rules stay
  * in one place: an order is priced when it is created (not when it is read), a
- * specimen gets its barcode when it is accessioned, a result is flagged against
- * the range that applied at that moment, a critical value raises its alert in the
+ * specimen gets its barcode when it is accessioned, a result is stored with
+ * the range that applied at that moment, and nothing is decided about the number:
  * same transaction, and a release is refused while an alert is open.
  */
 import { randomBytes } from 'crypto';
 import { prisma } from '../db';
-import { flagFor, pickRange, deltaExceeded, ageInDays, isPanic, type Range } from './results';
+import { pickRange, ageInDays, type Range } from './results';
 import { canAuthorise, type AuthorisationPolicy } from './policy';
-import { raiseAlert } from './alerts';
+
 
 /** Delta threshold used when a test does not carry its own. */
 export const DEFAULT_DELTA_FRACTION = 0.5;
@@ -194,28 +194,15 @@ export interface WorklistRow {
   turnaroundHours: number;
   barcode: string | null;
   resultId: string | null;
-  /** An unacknowledged critical value on this line. */
-  critical: boolean;
 }
 
 /** Everything waiting in one section, urgent first and oldest first within that. */
 export async function worklist(clinicId: string, section?: string): Promise<WorklistRow[]> {
-  // A sample whose value is critical is work, whatever state the result is in. The
-  // technician lives on this screen; making them remember to open a second one to find
-  // out that a potassium of 7.2 is sitting in their section is how it sits there.
-  const openAlerts = await prisma.labAlert.findMany({
-    where: { clinicId, acknowledgedAt: null },
-    select: { resultId: true },
-  });
-  const criticalResultIds = openAlerts.map(a => a.resultId);
 
   const lines = await prisma.labOrderLine.findMany({
     where: {
       order: { clinicId, deletedAt: null, status: { notIn: ['CANCELLED'] } },
-      OR: [
-        { status: { in: ['ORDERED', 'COLLECTED', 'IN_PROGRESS', 'RESULTED'] } },
-        ...(criticalResultIds.length ? [{ result: { id: { in: criticalResultIds } } }] : []),
-      ],
+      status: { in: ['ORDERED', 'COLLECTED', 'IN_PROGRESS', 'RESULTED'] },
       ...(section ? { test: { section } } : {}),
     },
     include: {
@@ -227,7 +214,7 @@ export async function worklist(clinicId: string, section?: string): Promise<Work
           specimens: { select: { barcode: true, specimenType: true, container: true } },
         },
       },
-      result: { select: { id: true, flag: true } },
+      result: { select: { id: true } },
     },
     orderBy: { order: { orderedAt: 'asc' } },
     take: 500,
@@ -249,13 +236,9 @@ export async function worklist(clinicId: string, section?: string): Promise<Work
       turnaroundHours: line.test.turnaroundHours,
       barcode: line.order.specimens.find(sp => sp.specimenType === line.test.specimenType && (sp.container ?? null) === (line.test.container ?? null))?.barcode ?? null,
       resultId: line.result?.id ?? null,
-      // an unacknowledged critical value on this line, so the row can say so itself
-      critical: line.result?.id ? criticalResultIds.includes(line.result.id) : false,
     }))
     .sort((a, b) =>
-      Number(b.critical) - Number(a.critical) ||
-      (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) ||
-      +a.orderedAt - +b.orderedAt);
+      (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) || +a.orderedAt - +b.orderedAt);
 }
 
 export interface EntryInput {
@@ -271,8 +254,8 @@ export interface EntryInput {
 /**
  * Enter a result.
  *
- * The range is chosen for this patient and copied onto the row, the flag is
- * decided against it, the previous value is compared, and a critical value
+ * The range is chosen for this patient and copied onto the row. Nothing is
+ * decided against it. The system does not
  * raises its alert in the same transaction as the result. If the alert cannot be
  * written, the result is not written either.
  */
@@ -296,21 +279,11 @@ export async function enterResult(clinicId: string, input: EntryInput) {
   const ageDays = ageInDays(patient?.birthDate ?? null, now);
   // the patient record stores the Arabic label; a range is written M/F/ANY
   const sex = patient?.gender === 'ذكر' ? 'M' : patient?.gender === 'أنثى' ? 'F' : null;
+  // The range is stored with the value so a printed report shows the number beside the
+  // range the lab configured. No flag is computed: the system does not form a view of a
+  // value, it carries it.
   const range = pickRange(line.test.ranges as Range[], { sex, ageDays });
-  const flag = flagFor(input.valueNumeric ?? null, range);
 
-  const previous = await prisma.labResult.findFirst({
-    where: {
-      clinicId,
-      patientId: line.order.patientId,
-      testId: line.testId,
-      status: { in: ['AUTHORISED', 'RELEASED'] },
-      id: { not: line.result?.id ?? '' },
-    },
-    orderBy: { createdAt: 'desc' },
-    select: { valueNumeric: true },
-  });
-  const delta = deltaExceeded(previous?.valueNumeric ?? null, input.valueNumeric ?? null, input.deltaFraction ?? DEFAULT_DELTA_FRACTION);
 
   // The tube this line's value belongs to — and if the lab refused that tube, there is
   // no result to enter. A rejected specimen is a redraw, not a warning: filing a value
@@ -336,11 +309,8 @@ export async function enterResult(clinicId: string, input: EntryInput) {
         valueNumeric: input.valueNumeric ?? null,
         valueText: input.valueText ?? null,
         unit: range?.unit ?? null,
-        flag,
         rangeLow: range?.low ?? null,
         rangeHigh: range?.high ?? null,
-        previousValue: previous?.valueNumeric ?? null,
-        deltaFlag: delta,
         comment: input.comment ?? null,
         enteredById: input.enteredById,
         enteredAt: now,
@@ -350,39 +320,23 @@ export async function enterResult(clinicId: string, input: EntryInput) {
         valueNumeric: input.valueNumeric ?? null,
         valueText: input.valueText ?? null,
         unit: range?.unit ?? null,
-        flag,
         rangeLow: range?.low ?? null,
         rangeHigh: range?.high ?? null,
-        previousValue: previous?.valueNumeric ?? null,
-        deltaFlag: delta,
         comment: input.comment ?? null,
         enteredById: input.enteredById,
         enteredAt: now,
       },
     });
 
-    if (isPanic(flag)) {
-      await raiseAlert(tx as any, {
-        clinicId,
-        resultId: result.id,
-        orderId: line.order.id,
-        patientId: line.order.patientId,
-        testId: line.testId,
-        flag: flag!,
-        valueText: input.valueText ?? (input.valueNumeric != null ? `${input.valueNumeric} ${range?.unit ?? ''}`.trim() : null),
-        doctorId: line.order.orderingDoctorId,
-      });
-    }
-
     await tx.labOrderLine.update({ where: { id: line.id }, data: { status: 'RESULTED' } });
     return result;
   });
 
-  return { result: saved, flag, delta, range };
+  return { result: saved, range };
 }
 
 export type TransitionResult =
-  | { ok: true; status: string; openAlerts?: number }
+  | { ok: true; status: string }
   | { ok: false; reason: 'NOT_FOUND' | 'NOT_ALLOWED' | 'SAME_PERSON' | 'NOT_ENTERED' | 'NOT_ENTERED_YET' | 'BAD_STATE' };
 
 /**
@@ -432,10 +386,6 @@ export async function releaseResult(
   if (!result) return { ok: false, reason: 'NOT_FOUND' };
   if (result.status !== 'AUTHORISED') return { ok: false, reason: 'BAD_STATE' };
 
-  // Reported, not enforced: the person releasing sees that a critical value has not
-  // been called through yet, and releases anyway if that is their judgement. Their name
-  // is on it either way.
-  const openAlerts = await prisma.labAlert.count({ where: { resultId, acknowledgedAt: null } });
 
   await prisma.$transaction(async tx => {
     await tx.labResult.update({ where: { id: resultId }, data: { status: 'RELEASED', releasedAt: now } });
@@ -448,5 +398,5 @@ export async function releaseResult(
       await tx.labOrder.update({ where: { id: line.orderId }, data: { status: 'RELEASED', releasedAt: now } });
     }
   });
-  return { ok: true, status: 'RELEASED', openAlerts };
+  return { ok: true, status: 'RELEASED' };
 }

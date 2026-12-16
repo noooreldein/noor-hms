@@ -11,7 +11,6 @@ import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accession, authoriseResult, createOrder, enterResult, releaseResult, worklist } from '../lab/orders';
-import { acknowledgeAlert, openAlerts } from '../lab/alerts';
 
 function databaseUrl(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -187,28 +186,34 @@ describe('a result', () => {
     expect(stored).toBeNull();
   });
 
-  itDb('is flagged against the range, and a normal value raises no alert', async () => {
+  itDb('stores the value with the range it was judged against, and no verdict', async () => {
     const order = await createOrder(clinicId, { patientId, testIds: [glucoseId], orderingDoctorId: doctorId });
     const line = order.lines[0];
-    const { flag } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 88, enteredById: 'tech-1' });
-    expect(flag).toBe('NORMAL');
-    expect(await openAlerts(clinicId)).toHaveLength(0);
+    const { result, range } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 88, enteredById: 'tech-1' });
+
+    expect(result.valueNumeric).toBe(88);
+    // the range is the lab's own configuration, copied onto the row so a printed report
+    // can show the number beside it
+    expect(result.rangeLow).toBe(range?.low);
+    // and nothing else: no flag, no alert, no comparison recorded as a verdict
+    expect(result.flag).toBeNull();
   });
 
-  itDb('raises an alert in the same transaction when the value is critical', async () => {
+  itDb('raises nothing when a value falls outside the range', async () => {
     const order = await createOrder(clinicId, { patientId, testIds: [potassiumId], orderingDoctorId: doctorId });
     const line = order.lines[0];
-    const { result, flag } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 7.2, enteredById: 'tech-1' });
+    const { result } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 7.2, enteredById: 'tech-1' });
 
-    expect(flag).toBe('CRITICAL_HIGH');
+    expect(result.valueNumeric).toBe(7.2);
     expect(result.rangeHigh).toBe(5.1);
-    const alerts = await openAlerts(clinicId);
-    expect(alerts.some(a => a.resultId === result.id)).toBe(true);
+    expect(result.flag).toBeNull();
+    // the system formed no view, so there is nothing to escalate
+    expect(await prisma!.labAlert.count({ where: { clinicId } })).toBe(0);
   });
 });
 
 describe('authorisation and release', () => {
-  itDb('refuses the same person under a second-person policy, and the release while the alert is open', async () => {
+  itDb('refuses the same person under a second-person policy, and lets the other release it', async () => {
     const order = await createOrder(clinicId, { patientId, testIds: [potassiumId], orderingDoctorId: doctorId });
     const line = order.lines[0];
     const { result } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 7.4, enteredById: 'tech-1' });
@@ -219,15 +224,7 @@ describe('authorisation and release', () => {
     const other = await authoriseResult(clinicId, result.id, { id: 'manager-1', canAuthorise: true }, 'SECOND_PERSON');
     expect(other).toEqual({ ok: true, status: 'AUTHORISED' });
 
-    const blocked = await releaseResult(clinicId, result.id);
-    // the software does not hold the result back: it tells the person releasing that
-    // nobody has recorded the call yet, and their release stands
-    expect(blocked).toEqual({ ok: true, status: 'RELEASED', openAlerts: 1 });
-
-    // the call is recorded after the release: the record is the desk's, not the
-    // software's condition for letting the report out
-    const alert = (await openAlerts(clinicId)).find(a => a.resultId === result.id)!;
-    expect(await acknowledgeAlert(clinicId, alert.id, 'desk-1', 'PHONE', 'اتصلت بالدكتور')).toMatchObject({ ok: true });
+    expect(await releaseResult(clinicId, result.id)).toEqual({ ok: true, status: 'RELEASED' });
 
     const row = await prisma!.labResult.findUnique({ where: { id: result.id } });
     expect(row?.status).toBe('RELEASED');
@@ -241,6 +238,6 @@ describe('authorisation and release', () => {
     expect(await authoriseResult(clinicId, result.id, { id: 'solo-1', canAuthorise: true }, 'SELF')).toEqual({
       ok: true, status: 'AUTHORISED',
     });
-    expect(await releaseResult(clinicId, result.id)).toEqual({ ok: true, status: 'RELEASED', openAlerts: 0 });
+    expect(await releaseResult(clinicId, result.id)).toEqual({ ok: true, status: 'RELEASED' });
   });
 });

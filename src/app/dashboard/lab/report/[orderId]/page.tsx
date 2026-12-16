@@ -14,13 +14,6 @@ import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { transliterate } from '@/lib/lab/transliterate';
 
-const FLAG_AR: Record<string, string> = {
-  LOW: 'منخفض', HIGH: 'مرتفع', CRITICAL_LOW: 'منخفض بشكل خطير',
-  CRITICAL_HIGH: 'مرتفع بشكل خطير', ABNORMAL: 'غير طبيعي', NORMAL: 'طبيعي',
-};
-const FLAG_EN: Record<string, string> = {
-  LOW: 'L', HIGH: 'H', CRITICAL_LOW: 'LL', CRITICAL_HIGH: 'HH', ABNORMAL: 'A', NORMAL: '',
-};
 const POLICY: Record<string, string> = {
   SELF: 'اعتماد شخصي', SECOND_PERSON: 'اعتماد شخص ثانٍ',
 };
@@ -92,8 +85,6 @@ export default function ReportPage() {
   const tz: string = data.lab.timezone ?? 'Africa/Cairo';
   const fmt = (iso: string | null) => stamp(iso, style, tz);
   const fmtEn = (iso: string | null) => stampEn(iso, tz);
-  const criticalLines = data.lines.filter((l: any) => l.alert);
-  const panic = criticalLines.length > 0;
 
   // Two scripts on one line reorder each other, so each language gets its own line.
   return (
@@ -151,75 +142,31 @@ export default function ReportPage() {
           </div>
         </div>
 
-        {panic && (
-          <div className="mt-3 rounded-xl border border-bad-ink/30 bg-bad-fill px-3 py-2 text-bad-ink">
-            {criticalLines.map((l: any, i: number) => {
-              const a = l.alert;
-              return (
-                <div key={i} className="text-xs">
-                  <span className="font-extrabold">قيمة حرجة — {l.testName}: </span>
-                  {a.acknowledgedAt ? (
-                    <>
-                      تم إبلاغ {data.order.doctorName ?? 'الطبيب المسؤول'} الساعة {fmt(a.acknowledgedAt)}
-                      {a.acknowledgedByName ? ` — سجّلها ${a.acknowledgedByName}` : ''}
-                      {a.acknowledgedNote ? ` · ${a.acknowledgedNote}` : ''}
-                    </>
-                  ) : (
-                    <span className="font-extrabold">لم يتم الإبلاغ بعد — التنبيه مفتوح</span>
-                  )}
-                </div>
-              );
-            })}
-            <div className="mt-0.5 text-[11px]" dir="ltr">
-              {criticalLines.map((l: any, i: number) => (
-                <div key={i}>
-                  {l.alert.acknowledgedAt
-                    ? `Critical value — ${l.testNameEn || l.testName}: ${transliterate(data.order.doctorName) || 'responsible clinician'} notified at ${fmtEn(l.alert.acknowledgedAt)}${l.alert.acknowledgedByName ? `, recorded by ${transliterate(l.alert.acknowledgedByName)}` : ''}.`
-                    : `Critical value — ${l.testNameEn || l.testName}: NOT YET COMMUNICATED (alert open).`}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
         <table className="mt-4 w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-line text-right text-xs text-soft">
               <th className="py-1.5 pe-2 font-bold">التحليل</th>
               <th className="py-1.5 pe-2 font-bold">النتيجة</th>
               <th className="py-1.5 pe-2 font-bold">الوحدة</th>
-              <th className="py-1.5 pe-2 font-bold">المدى الطبيعي</th>
-              <th className="py-1.5 font-bold">الحالة</th>
+              <th className="py-1.5 font-bold">المدى الطبيعي</th>
             </tr>
           </thead>
           <tbody>
-            {data.lines.map((l: any, i: number) => {
-              const critical = l.flag === 'CRITICAL_LOW' || l.flag === 'CRITICAL_HIGH';
-              return (
-                <tr key={i} className={`border-b border-line/60 ${critical ? 'bg-bad-fill/50' : ''}`}>
-                  <td className="py-2 pe-2">
-                    <div className="font-bold text-ink">{l.testName}</div>
-                    {l.testNameEn && <div className="text-[11px] text-soft" dir="ltr">{l.testNameEn}</div>}
-                  </td>
-                  <td className="py-2 pe-2">
-                    <span dir="ltr" className={`font-mono text-base ${critical ? 'font-extrabold text-bad-ink' : 'text-ink'}`}>
-                      {l.value ?? '—'}
-                    </span>
-                  </td>
-                  <td className="py-2 pe-2 text-xs text-soft" dir="ltr">{l.unit ?? '—'}</td>
-                  <td className="py-2 pe-2 text-xs text-soft" dir="ltr">
-                    {l.rangeLow != null && l.rangeHigh != null ? `${l.rangeLow} – ${l.rangeHigh}` : '—'}
-                  </td>
-                  <td className="py-2 text-xs">
-                    {l.flag && l.flag !== 'NORMAL'
-                      ? <span className={`font-bold ${critical ? 'text-bad-ink' : 'text-warn-ink'}`}>
-                          {FLAG_AR[l.flag] ?? l.flag} <span dir="ltr">({FLAG_EN[l.flag] ?? ''})</span>
-                        </span>
-                      : <span className="text-soft">طبيعي</span>}
-                  </td>
-                </tr>
-              );
-            })}
+            {data.lines.map((l: any, i: number) => (
+              <tr key={i} className="border-b border-line/60">
+                <td className="py-2 pe-2">
+                  <div className="font-bold text-ink">{l.testName}</div>
+                  {l.testNameEn && <div className="text-[11px] text-soft" dir="ltr">{l.testNameEn}</div>}
+                </td>
+                <td className="py-2 pe-2">
+                  <span dir="ltr" className="font-mono text-base text-ink">{l.value ?? '—'}</span>
+                </td>
+                <td className="py-2 pe-2 text-xs text-soft" dir="ltr">{l.unit ?? '—'}</td>
+                <td className="py-2 text-xs text-soft" dir="ltr">
+                  {l.rangeLow != null && l.rangeHigh != null ? `${l.rangeLow} – ${l.rangeHigh}` : '—'}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
 

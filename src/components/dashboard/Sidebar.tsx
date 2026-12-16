@@ -39,7 +39,6 @@ const NAV = [
   // the lab edition works from a bench, so its first entry is the bench
   ...(IS_LAB ? [{ href: '/dashboard/lab/worklist', label: 'شغل المعمل', icon: 'lab' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/authorise', label: 'اعتماد النتايج', icon: 'check' }] : []),
-  ...(IS_LAB ? [{ href: '/dashboard/lab/critical', label: 'القيم الحرجة', icon: 'alert' }] : []),
   { href: '/dashboard/billing', label: 'الفواتير', icon: 'invoice' },
   { href: '/dashboard/messages', label: 'رسائل المرضى', icon: 'chat' },
   { href: '/dashboard/reports', label: 'التقارير', icon: 'reports' },

@@ -15,11 +15,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
 
-const PANIC = ['CRITICAL_LOW', 'CRITICAL_HIGH'];
-const FLAG_LABEL: Record<string, string> = {
-  NORMAL: 'طبيعي', LOW: 'منخفض', HIGH: 'مرتفع',
-  CRITICAL_LOW: 'منخفض بشكل خطير', CRITICAL_HIGH: 'مرتفع بشكل خطير', ABNORMAL: 'غير طبيعي',
-};
 
 interface Line {
   orderLineId: string;
@@ -38,7 +33,6 @@ export default function EntryPage() {
   const [missing, setMissing] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<Record<string, { flag: string | null; resultId: string; status: string }>>({});
-  const [panic, setPanic] = useState<{ testName: string; value: string; resultId: string }[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -53,20 +47,11 @@ export default function EntryPage() {
         for (const line of d.lines as Line[]) {
           if (line.result) {
             v[line.orderLineId] = line.result.valueNumeric != null ? String(line.result.valueNumeric) : (line.result.valueText ?? '');
-            s[line.orderLineId] = { flag: line.result.flag, resultId: line.result.id, status: line.result.status };
+            s[line.orderLineId] = { flag: null, resultId: line.result.id, status: line.result.status };
           }
         }
         setValues(v);
         setSaved(s);
-        // a value that was already critical when the sample was opened belongs on the
-        // screen the moment it opens, not only after somebody types it again
-        setPanic((d.lines as Line[])
-          .filter(l => l.result && l.result.flag && PANIC.includes(l.result.flag))
-          .map(l => ({
-            testName: l.test.nameAr,
-            value: `${l.result!.valueNumeric ?? l.result!.valueText ?? ''} ${l.result!.unit ?? ''}`.trim(),
-            resultId: l.result!.id,
-          })));
         const first = (d.lines as Line[]).find(l => !l.result || l.result.status === 'DRAFT');
         requestAnimationFrame(() => {
           if (first) inputs.current[first.orderLineId]?.focus();
@@ -90,11 +75,6 @@ export default function EntryPage() {
         },
       });
       setSaved(s => ({ ...s, [line.orderLineId]: { flag: res.flag, resultId: res.result.id, status: res.result.status } }));
-      if (res.flag && PANIC.includes(res.flag)) {
-        setPanic(p => p.some(x => x.resultId === res.result.id)
-          ? p
-          : [...p, { testName: line.test.nameAr, value: `${raw} ${res.result.unit ?? ''}`.trim(), resultId: res.result.id }]);
-      }
       setNote('');
     } catch (e: any) {
       setNote(e?.message ?? 'مش قادر أحفظ');
@@ -126,23 +106,6 @@ export default function EntryPage() {
 
   return (
     <div>
-      {/* The panic banner sits above everything and does not scroll away. */}
-      {panic.length > 0 && (
-        <div className="sticky top-0 z-20 mb-4 rounded-2xl border border-bad-ink/30 bg-bad-fill p-4 text-bad-ink">
-          <div className="text-sm font-extrabold">قيمة حرجة — لازم الدكتور يتصل بالمريض دلوقتي</div>
-          <ul className="mt-1.5 space-y-1 text-sm">
-            {panic.map(p => (
-              <li key={p.resultId} className="font-bold">
-                {p.testName}: <span dir="ltr" className="font-mono">{p.value}</span>
-              </li>
-            ))}
-          </ul>
-          <Link href="/dashboard/lab/critical" className="mt-2 inline-block text-xs font-extrabold underline">
-            افتح قايمة القيم الحرجة وسجّل إن الدكتور اتصل ←
-          </Link>
-        </div>
-      )}
-
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-extrabold">{data.patient?.name}</h1>
@@ -166,10 +129,9 @@ export default function EntryPage() {
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         {lines.map((line, i) => {
           const st = saved[line.orderLineId];
-          const isPanic = st?.flag ? PANIC.includes(st.flag) : false;
           return (
             <div key={line.orderLineId}
-              className={`grid grid-cols-1 items-center gap-2 border-t border-line px-3 py-2.5 sm:grid-cols-[1fr_auto_auto] ${i === 0 ? 'border-t-0' : ''} ${isPanic ? 'bg-bad-fill/60' : ''}`}>
+              className={`grid grid-cols-1 items-center gap-2 border-t border-line px-3 py-2.5 sm:grid-cols-[1fr_auto_auto] ${i === 0 ? 'border-t-0' : ''}`}>
               <div>
                 <div className="text-sm font-bold text-ink">{line.test.nameAr}</div>
                 <div className="text-xs text-soft">
@@ -199,12 +161,13 @@ export default function EntryPage() {
                     }
                   }}
                   placeholder="—"
-                  className={`w-full rounded-xl border bg-canvas px-3 py-2 text-center font-mono text-base text-ink focus:outline-none sm:w-32 ${isPanic ? 'border-bad-ink font-extrabold' : 'border-line focus:border-primary-600'}`}
+                  className={`w-full rounded-xl border bg-canvas px-3 py-2 text-center font-mono text-base text-ink focus:outline-none sm:w-32 border-line focus:border-primary-600`}
                 />
                 <div className="w-24 shrink-0 text-xs">
+                  {/* the screen reports the save, not a verdict: the system has no view of
+                      the value, so there is nothing here to colour or label */}
                   {busy === line.orderLineId ? <span className="text-soft">بيتحفظ...</span>
-                    : st?.flag ? <Badge tone={isPanic ? 'red' : st.flag === 'NORMAL' ? 'green' : 'amber'} shape={isPanic ? 'pill' : 'outline'}>{FLAG_LABEL[st.flag] ?? st.flag}</Badge>
-                      : null}
+                    : st ? <span className="text-ok-ink">✓ محفوظة</span> : null}
                 </div>
               </div>
               <div className="text-xs text-soft sm:text-left" />

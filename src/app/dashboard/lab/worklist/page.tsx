@@ -25,7 +25,6 @@ interface Row {
   orderedAt: string;
   barcode: string | null;
   resultId: string | null;
-  critical: boolean;
 }
 
 const PRIORITY: Record<string, { tone: 'red' | 'amber' | 'gray'; label: string }> = {
@@ -113,10 +112,6 @@ export default function WorklistPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-extrabold">شغل المعمل</h1>
         <div className="flex items-center gap-2">
-          <Link href="/dashboard/lab/critical"
-            className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-ink hover:bg-primary-50">
-            القيم الحرجة
-          </Link>
           <Link href="/dashboard/lab/sections"
             className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft hover:bg-primary-50">
             الأقسام
@@ -200,10 +195,7 @@ export default function WorklistPage() {
                       </span>
                     </td>
                     <td className="td">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <Badge tone={p.tone} shape={p.tone === 'gray' ? 'text' : 'outline'}>{p.label}</Badge>
-                        {r.critical && <Badge tone="red" shape="pill">قيمة حرجة</Badge>}
-                      </div>
+                      <Badge tone={p.tone} shape={p.tone === 'gray' ? 'text' : 'outline'}>{p.label}</Badge>
                     </td>
                     <td className="td hidden text-xs text-soft sm:table-cell">{STATUS_LABEL[r.status] ?? r.status}</td>
                     <td className="td hidden text-xs text-soft sm:table-cell">{waited(r.orderedAt)}</td>

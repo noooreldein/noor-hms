@@ -51,7 +51,6 @@ export async function GET(req: NextRequest) {
       priority: r.orderLine.order.priority,
       value: r.valueNumeric != null ? `${r.valueNumeric}` : r.valueText,
       unit: r.unit,
-      flag: r.flag,
       enteredById: r.enteredById,
       enteredByName: r.enteredById ? entererName.get(r.enteredById) ?? null : null,
       rangeLow: r.rangeLow,
@@ -76,7 +75,7 @@ export async function POST(req: NextRequest) {
   if (valueNumeric != null && !Number.isFinite(valueNumeric)) return bad('القيمة لازم تكون رقم');
 
   try {
-    const { result, flag, delta } = await enterResult(session.clinicId!, {
+    const { result } = await enterResult(session.clinicId!, {
       orderLineId,
       valueNumeric,
       valueText: body?.valueText == null ? null : String(body.valueText),
@@ -90,11 +89,11 @@ export async function POST(req: NextRequest) {
       action: 'UPDATE',
       entity: 'LabResult',
       entityId: result.id,
-      after: { value: result.valueNumeric ?? result.valueText, flag, delta },
+      after: { value: result.valueNumeric ?? result.valueText },
       ...requestMeta(req),
     });
 
-    return ok({ result, flag, delta });
+    return ok({ result });
   } catch (e: any) {
     return bad(e?.message ?? 'تعذر حفظ النتيجة', 400);
   }

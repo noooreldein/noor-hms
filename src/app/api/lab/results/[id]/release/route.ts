@@ -33,15 +33,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     action: 'UPDATE',
     entity: 'LabResult',
     entityId: params.id,
-    after: { status: 'RELEASED', openCriticalAlerts: outcome.openAlerts ?? 0 },
+    after: { status: 'RELEASED' },
     ...requestMeta(req),
   });
-  return ok({
-    status: outcome.status,
-    // the screen says it out loud rather than the server refusing quietly
-    openCriticalAlerts: outcome.openAlerts ?? 0,
-    warning: (outcome.openAlerts ?? 0) > 0
-      ? 'النتيجة اترفعت وفيه قيمة حرجة لسه محدش سجل إن الدكتور اتصل بيها'
-      : null,
-  });
+  return ok({ status: outcome.status });
 }

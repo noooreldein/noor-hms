@@ -22,7 +22,6 @@ const minsAgo = (m) => new Date(Date.now() - m * 60000);
 
 async function main() {
   await prisma.$transaction([
-    prisma.labAlert.deleteMany(),
     prisma.labResult.deleteMany(),
     prisma.specimen.deleteMany(),
     prisma.labOrderLine.deleteMany(),
@@ -182,12 +181,12 @@ async function main() {
     return o;
   };
 
-  const result = async (o, test, { value, text, status, flag, rangeLow, rangeHigh, unit, enteredBy, authorisedBy, source, instrumentName }) => {
+  const result = async (o, test, { value, text, status, rangeLow, rangeHigh, unit, enteredBy, authorisedBy, source, instrumentName }) => {
     const line = o.lines.find(l => l.testId === test.id);
     const r = await prisma.labResult.create({
       data: {
         clinicId: clinic.id, orderLineId: line.id, patientId: o.patientId, testId: test.id,
-        status, valueNumeric: value ?? null, valueText: text ?? null, unit: unit ?? null, flag: flag ?? null,
+        status, valueNumeric: value ?? null, valueText: text ?? null, unit: unit ?? null,
         rangeLow: rangeLow ?? null, rangeHigh: rangeHigh ?? null,
         source: source ?? 'MANUAL', instrumentName: instrumentName ?? null,
         enteredById: enteredBy ?? null, enteredAt: status === 'DRAFT' ? null : minsAgo(30),
@@ -207,14 +206,8 @@ async function main() {
     patient: people[0], tests: [cbc, potassium], priority: 'STAT', status: 'IN_LAB', orderedAt: minsAgo(48),
     tubes: [{ barcode: 'SP-100241', container: 'EDTA' }, { barcode: 'SP-100247', container: 'SERUM' }],
   });
-  await result(stat, cbc, { value: 13.2, status: 'AUTHORISED', flag: 'NORMAL', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: tech.id, authorisedBy: pathologist.id });
-  const crit = await result(stat, potassium, { value: 7.2, status: 'AUTHORISED', flag: 'CRITICAL_HIGH', rangeLow: 3.5, rangeHigh: 5.1, unit: 'mmol/L', enteredBy: tech.id, authorisedBy: pathologist.id });
-  await prisma.labAlert.create({
-    data: {
-      clinicId: clinic.id, resultId: crit.id, orderId: stat.id, patientId: people[0].id, testId: potassium.id,
-      flag: 'CRITICAL_HIGH', valueText: '7.2 mmol/L', doctorId: referrer.id, createdAt: minsAgo(42),
-    },
-  });
+  await result(stat, cbc, { value: 13.2, rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: tech.id, authorisedBy: pathologist.id });
+  const crit = await result(stat, potassium, { value: 7.2, rangeLow: 3.5, rangeHigh: 5.1, unit: 'mmol/L', enteredBy: tech.id, authorisedBy: pathologist.id });
 
   // 2. urgent order, sample in the lab, nobody has entered anything yet
   await order({ patient: people[1], tests: [hba1c], priority: 'URGENT', status: 'IN_LAB', orderedAt: minsAgo(35), barcode: 'SP-100242' });
@@ -224,7 +217,7 @@ async function main() {
     patient: people[2], tests: [cbc, creatinine], orderedAt: minsAgo(90),
     tubes: [{ barcode: 'SP-100243', container: 'EDTA' }, { barcode: 'SP-100246', container: 'SERUM' }],
   });
-  await result(second, cbc, { value: 11.1, status: 'ENTERED', flag: 'LOW', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: pathologist.id });
+  await result(second, cbc, { value: 11.1, rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: pathologist.id });
 
   // 4. released and done
   // released, and released with a critical value that was actually called through:
@@ -232,17 +225,8 @@ async function main() {
   const done = await order({ patient: people[3], tests: [hba1c], status: 'RELEASED', orderedAt: minsAgo(600), releasedAt: minsAgo(10), barcode: 'SP-100244' });
   // this one came off the analyser, so the report names the machine rather than a person
   const doneResult = await result(done, hba1c, {
-    value: 11.8, status: 'RELEASED', flag: 'CRITICAL_HIGH', rangeLow: 4, rangeHigh: 5.7, unit: '%',
+    value: 11.8, status: 'RELEASED', rangeLow: 4, rangeHigh: 5.7, unit: '%',
     source: 'INSTRUMENT', instrumentName: 'Cobas c311', authorisedBy: pathologist.id,
-  });
-  await prisma.labAlert.create({
-    data: {
-      clinicId: clinic.id, resultId: doneResult.id, orderId: done.id, patientId: people[3].id, testId: hba1c.id,
-      flag: 'CRITICAL_HIGH', valueText: '11.8 %', doctorId: referrer.id, createdAt: minsAgo(40),
-      acknowledgedById: desk.id, acknowledgedAt: minsAgo(32), acknowledgedChannel: 'PHONE',
-      // one time on the band: the acknowledgement time is the record of the call
-      acknowledgedNote: null,
-    },
   });
 
   // 5. a specimen the lab refused
@@ -255,7 +239,7 @@ async function main() {
     clinic: clinic.name,
     users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, password: 'lab-demo-2026' },
     tests: 6, packages: 1, patients: people.length,
-    orders: 6, alerts: 1,
+    orders: 6,
   }, null, 2));
 }
 

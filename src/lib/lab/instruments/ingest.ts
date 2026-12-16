@@ -13,7 +13,7 @@ import { enterResult } from '../orders';
 import type { InstrumentResult } from './astm';
 
 export type IngestOutcome =
-  | { kind: 'ACCEPTED'; sampleId: string; testCode: string; resultId: string; flag: string | null }
+  | { kind: 'ACCEPTED'; sampleId: string; testCode: string; resultId: string }
   | { kind: 'UNKNOWN_SAMPLE'; sampleId: string; testCode: string }
   | { kind: 'UNKNOWN_TEST'; sampleId: string; testCode: string }
   | { kind: 'REJECTED_SPECIMEN'; sampleId: string; testCode: string; reason: string | null }
@@ -99,7 +99,7 @@ export async function ingestResults(
     }
 
     try {
-      const { result, flag } = await enterResult(clinicId, {
+      const { result } = await enterResult(clinicId, {
         orderLineId: line.id,
         valueNumeric: isNumeric ? numeric : null,
         valueText: isNumeric ? null : raw,
@@ -109,7 +109,7 @@ export async function ingestResults(
         where: { id: result.id },
         data: { source: 'INSTRUMENT', instrumentFlag: incoming.instrumentFlag, instrumentName },
       });
-      outcomes.push({ kind: 'ACCEPTED', sampleId, testCode, resultId: result.id, flag });
+      outcomes.push({ kind: 'ACCEPTED', sampleId, testCode, resultId: result.id });
     } catch (error: any) {
       // anything the store refuses (a released result, a rejected tube) is reported as
       // it was refused, with the reason the lab will read

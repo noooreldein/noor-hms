@@ -21,7 +21,6 @@ interface Row {
   priority: string;
   value: string | null;
   unit: string | null;
-  flag: string | null;
   enteredByName: string | null;
   rangeLow: number | null;
   rangeHigh: number | null;
@@ -33,11 +32,6 @@ interface Row {
 const POLICY_TEXT: Record<string, string> = {
   SELF: 'السياسة الحالية: اللي بيعمل التحليل يقدر يعتمده بنفسه',
   SECOND_PERSON: 'السياسة الحالية: لازم شخص تاني يعتمد النتيجة',
-};
-
-const FLAG_TEXT: Record<string, string> = {
-  LOW: 'منخفض', HIGH: 'مرتفع', CRITICAL_LOW: 'منخفض بشكل خطير',
-  CRITICAL_HIGH: 'مرتفع بشكل خطير', ABNORMAL: 'غير طبيعي', NORMAL: 'طبيعي',
 };
 
 export default function AuthorisePage() {
@@ -99,7 +93,6 @@ export default function AuthorisePage() {
                     {r.rangeLow != null && r.rangeHigh != null && (
                       <span dir="ltr" className="font-mono"> ({r.rangeLow} – {r.rangeHigh})</span>
                     )}
-                    {r.flag && r.flag !== 'NORMAL' && <> · <span className="font-bold text-warn-ink">{FLAG_TEXT[r.flag] ?? r.flag}</span></>}
                   </div>
                   <div className="text-[11px] text-soft">
                     كتبها: {r.enteredByName ?? '—'}
