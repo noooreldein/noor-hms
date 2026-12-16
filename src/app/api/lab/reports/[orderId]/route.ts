@@ -62,8 +62,9 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
     },
     patient: order.patient,
     lines: order.lines.map(line => ({
-      testName: line.test.nameAr,
-      testNameEn: line.test.nameEn,
+      // the line's copy wins: it is what the test was called when this order was placed
+      testName: line.nameArSnapshot ?? line.test.nameAr,
+      testNameEn: line.nameEnSnapshot ?? line.test.nameEn,
       section: line.test.section,
       status: line.status,
       value: line.result?.valueNumeric != null ? String(line.result.valueNumeric) : line.result?.valueText ?? null,

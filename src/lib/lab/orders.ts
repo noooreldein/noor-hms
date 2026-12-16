@@ -54,7 +54,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
 
   const tests = await prisma.labTest.findMany({
     where: { clinicId, id: { in: [...testIds] }, deletedAt: null },
-    select: { id: true, priceMinor: true },
+    select: { id: true, priceMinor: true, nameAr: true, nameEn: true },
   });
   if (tests.length !== testIds.size) throw new Error('فيه تحليل مش موجود في القائمة');
 
@@ -92,7 +92,17 @@ export async function createOrder(clinicId: string, input: OrderInput) {
       notes: input.notes ?? null,
       totalMinor: total,
       lines: {
-        create: [...testIds].map(testId => ({ testId, priceMinor: priceFor(testId) })),
+        // the test as it is today, copied onto the line: a rename tomorrow cannot change a
+        // report printed today
+        create: [...testIds].map(testId => {
+          const test = tests.find(t => t.id === testId)!;
+          return {
+            testId,
+            priceMinor: priceFor(testId),
+            nameArSnapshot: test.nameAr,
+            nameEnSnapshot: test.nameEn,
+          };
+        }),
       },
     },
     include: { lines: true },

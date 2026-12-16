@@ -1325,6 +1325,12 @@ model LabOrderLine {
   test      LabTest  @relation(fields: [testId], references: [id], onDelete: Restrict)
   /// The price at the time of ordering: the catalogue may change, the bill may not.
   priceMinor Int
+  /// The test as it was when this line was ordered. A lab that renames a test, or changes
+  /// its unit, must not change a report that was already printed — so the line carries its
+  /// own copy and the report prints from here, not from the catalogue.
+  nameArSnapshot String?
+  nameEnSnapshot String?
+  unitSnapshot   String?
   /// ORDERED | COLLECTED | IN_PROGRESS | RESULTED | AUTHORISED | CANCELLED
   status     String  @default("ORDERED")
 

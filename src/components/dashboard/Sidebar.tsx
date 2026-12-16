@@ -40,6 +40,7 @@ const NAV = [
   ...(IS_LAB ? [{ href: '/dashboard/lab/worklist', label: 'شغل المعمل', icon: 'lab' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/authorise', label: 'اعتماد النتايج', icon: 'check' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/notices', label: 'رسايل المرضى', icon: 'chat' }] : []),
+  ...(IS_LAB ? [{ href: '/dashboard/lab/orders/new', label: 'طلب تحاليل', icon: 'invoice' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/catalogue', label: 'كتالوج التحاليل', icon: 'reports' }] : []),
   { href: '/dashboard/billing', label: 'الفواتير', icon: 'invoice' },
   { href: '/dashboard/messages', label: 'رسائل المرضى', icon: 'chat' },
