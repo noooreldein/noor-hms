@@ -30,6 +30,8 @@ export async function POST(req: NextRequest) {
       code,
       nameAr,
       nameEn: body?.nameEn ? String(body.nameEn).trim() : null,
+      // the unit the result is reported in, printed from the order line's own copy
+      unit: body?.unit ? String(body.unit).trim() : null,
       section: String(body?.section ?? 'CHEMISTRY').trim().toUpperCase(),
       specimenType: String(body?.specimenType ?? 'BLOOD').trim().toUpperCase(),
       container: body?.container ? String(body.container).trim().toUpperCase() : null,

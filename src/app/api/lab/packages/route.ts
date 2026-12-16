@@ -19,7 +19,14 @@ export async function GET() {
     },
   });
 
+  const lab = await prisma.clinic.findUnique({
+    where: { id: session.clinicId! },
+    select: { homeCollectionFeeMinor: true },
+  });
+
   return ok({
+    // what a home visit costs, so the desk sees the fee land in the total before saving
+    homeCollectionFeeMinor: lab?.homeCollectionFeeMinor ?? 0,
     packages: packages.map(p => ({
       id: p.id,
       nameAr: p.nameAr,

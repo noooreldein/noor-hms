@@ -10,7 +10,7 @@
 import { prisma } from '../db';
 
 /** The fields a lab may change, and what a change to each one means. */
-export const EDITABLE_FIELDS = ['priceMinor', 'turnaroundHours', 'section', 'container', 'specimenType', 'nameAr', 'active'] as const;
+export const EDITABLE_FIELDS = ['priceMinor', 'turnaroundHours', 'section', 'container', 'specimenType', 'nameAr', 'unit', 'active'] as const;
 export type EditableField = typeof EDITABLE_FIELDS[number];
 
 export interface ChangeInput {

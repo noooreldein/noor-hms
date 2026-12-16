@@ -22,7 +22,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       specimens: { select: { barcode: true, specimenType: true, container: true, status: true, collectedAt: true, receivedAt: true } },
       lines: {
         include: {
-          test: { select: { nameAr: true, nameEn: true, section: true, specimenType: true } },
+          test: { select: { nameAr: true, nameEn: true, unit: true, section: true, specimenType: true } },
           result: true,
         },
       },
@@ -68,7 +68,10 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       section: line.test.section,
       status: line.status,
       value: line.result?.valueNumeric != null ? String(line.result.valueNumeric) : line.result?.valueText ?? null,
-      unit: line.result?.unit ?? null,
+      // the unit the instrument reported with wins; failing that, the unit the test was
+      // ordered under. An empty unit on a printed result is not a smaller problem than a
+      // wrong one, so the chain ends at the test's own canonical unit.
+      unit: line.result?.unit ?? line.unitSnapshot ?? line.test.unit ?? null,
       rangeLow: line.result?.rangeLow ?? null,
       rangeHigh: line.result?.rangeHigh ?? null,
       comment: line.result?.comment ?? null,

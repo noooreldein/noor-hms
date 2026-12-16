@@ -54,7 +54,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
 
   const tests = await prisma.labTest.findMany({
     where: { clinicId, id: { in: [...testIds] }, deletedAt: null },
-    select: { id: true, priceMinor: true, nameAr: true, nameEn: true },
+    select: { id: true, priceMinor: true, nameAr: true, nameEn: true, unit: true },
   });
   if (tests.length !== testIds.size) throw new Error('فيه تحليل مش موجود في القائمة');
 
@@ -66,6 +66,15 @@ export async function createOrder(clinicId: string, input: OrderInput) {
     const own = tests.find(t => t.id === testId)!.priceMinor;
     return listTotal === 0 ? 0 : Math.round((own / listTotal) * packagePrice);
   };
+
+  // A home visit is a service with a price, so it is part of what the patient owes and is
+  // fixed at order time like every other price on this order. Zero when the lab does not
+  // charge for it or the sample is not being collected at home.
+  let homeFee = 0;
+  if (input.homeCollection) {
+    const lab = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { homeCollectionFeeMinor: true } });
+    homeFee = Math.max(0, lab?.homeCollectionFeeMinor ?? 0);
+  }
 
   // The report number is the lab's own sequence, not a database id: it is quoted on the
   // phone, written on the printout, and read out by a person. A gap costs nothing; a
@@ -90,7 +99,8 @@ export async function createOrder(clinicId: string, input: OrderInput) {
       homeAddress: input.homeAddress ?? null,
       homeSlotAt: input.homeSlotAt ?? null,
       notes: input.notes ?? null,
-      totalMinor: total,
+      totalMinor: total + homeFee,
+      homeFeeMinor: homeFee,
       lines: {
         // the test as it is today, copied onto the line: a rename tomorrow cannot change a
         // report printed today
@@ -101,6 +111,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
             priceMinor: priceFor(testId),
             nameArSnapshot: test.nameAr,
             nameEnSnapshot: test.nameEn,
+            unitSnapshot: test.unit,
           };
         }),
       },

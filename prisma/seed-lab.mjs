@@ -48,6 +48,8 @@ async function main() {
       labAuthorisationPolicy: 'AUTO',
       // the analyser on the bench authenticates with this, not with a session
       instrumentToken: 'lab-demo-instrument-token',
+      // a home visit costs the lab a car and a phlebotomist, so the demo lab charges for it
+      homeCollectionFeeMinor: EGP(50),
     },
   });
 
@@ -82,13 +84,15 @@ async function main() {
 
   // ── catalogue ──────────────────────────────────────────────────────────────
   const mk = async (data, ranges) => {
+    // the unit the result is reported in lives on the test, so the printed result takes it
+    // from the order line's snapshot of this value rather than from a range
     const test = await prisma.labTest.create({ data: { clinicId: clinic.id, ...data } });
     for (const r of ranges) await prisma.labReferenceRange.create({ data: { testId: test.id, ...r } });
     return test;
   };
 
   const cbc = await mk(
-    { code: 'CBC', nameAr: 'صورة دم كاملة', nameEn: 'Complete blood count', section: 'HAEMATOLOGY', specimenType: 'BLOOD', container: 'EDTA', turnaroundHours: 4, priceMinor: EGP(60) },
+    { code: 'CBC', nameAr: 'صورة دم كاملة', nameEn: 'Complete blood count', section: 'HAEMATOLOGY', specimenType: 'BLOOD', container: 'EDTA', unit: 'g/dL', turnaroundHours: 4, priceMinor: EGP(60) },
     [
       { sex: 'ANY', unit: 'g/dL', low: 12, high: 17, criticalLow: 7, criticalHigh: 20, note: 'الهيموجلوبين' },
       { sex: 'ANY', unit: '10^3/µL', low: 4, high: 11, criticalLow: 1.5, criticalHigh: 30, note: 'كريات الدم البيضاء' },
@@ -96,26 +100,26 @@ async function main() {
     ],
   );
   const hba1c = await mk(
-    { code: 'HBA1C', nameAr: 'الهيموجلوبين السكري', nameEn: 'HbA1c', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'EDTA', turnaroundHours: 24, priceMinor: EGP(90) },
+    { code: 'HBA1C', nameAr: 'الهيموجلوبين السكري', nameEn: 'HbA1c', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'EDTA', unit: '%', turnaroundHours: 24, priceMinor: EGP(90) },
     [{ sex: 'ANY', unit: '%', low: 4, high: 5.7, criticalHigh: 10 }],
   );
   const creatinine = await mk(
-    { code: 'CREA', nameAr: 'الكرياتينين', nameEn: 'Creatinine', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 4, priceMinor: EGP(40) },
+    { code: 'CREA', nameAr: 'الكرياتينين', nameEn: 'Creatinine', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', unit: 'mg/dL', turnaroundHours: 4, priceMinor: EGP(40) },
     [
       { sex: 'M', unit: 'mg/dL', low: 0.7, high: 1.3, criticalHigh: 4 },
       { sex: 'F', unit: 'mg/dL', low: 0.6, high: 1.1, criticalHigh: 4 },
     ],
   );
   const potassium = await mk(
-    { code: 'K', nameAr: 'البوتاسيوم', nameEn: 'Potassium', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 2, priceMinor: EGP(35) },
+    { code: 'K', nameAr: 'البوتاسيوم', nameEn: 'Potassium', section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', unit: 'mmol/L', turnaroundHours: 2, priceMinor: EGP(35) },
     [{ sex: 'ANY', unit: 'mmol/L', low: 3.5, high: 5.1, criticalLow: 2.8, criticalHigh: 6.5 }],
   );
   const tsh = await mk(
-    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'Thyroid stimulating hormone', section: 'HORMONES', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 24, priceMinor: EGP(120) },
+    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'Thyroid stimulating hormone', section: 'HORMONES', specimenType: 'BLOOD', container: 'SERUM', unit: 'µIU/mL', turnaroundHours: 24, priceMinor: EGP(120) },
     [{ sex: 'ANY', unit: 'mIU/L', low: 0.4, high: 4.5 }],
   );
   const culture = await mk(
-    { code: 'UCULT', nameAr: 'مزرعة بول', nameEn: 'Urine culture', section: 'MICROBIOLOGY', specimenType: 'URINE', container: 'STERILE', turnaroundHours: 72, priceMinor: EGP(150) },
+    { code: 'UCULT', nameAr: 'مزرعة بول', nameEn: 'Urine culture', section: 'MICROBIOLOGY', specimenType: 'URINE', container: 'STERILE', unit: 'CFU/mL', turnaroundHours: 72, priceMinor: EGP(150) },
     [{ sex: 'ANY', textValue: 'Negative' }],
   );
 

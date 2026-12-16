@@ -55,6 +55,7 @@ beforeAll(async () => {
     data: {
       clinicId, code: `SNAP-${uniq}`, nameAr: 'الاسم وقت الطلب', nameEn: 'Name at order',
       section: 'CHEMISTRY', specimenType: 'BLOOD', container: 'SERUM', priceMinor: 4500,
+      unit: 'mg/dL',
     },
   })).id;
 });
@@ -82,5 +83,34 @@ describe('an order line', () => {
     const fresh = await createOrder(clinicId, { patientId, testIds: [testId] });
     const freshLine = await prisma!.labOrderLine.findUnique({ where: { id: fresh.lines[0].id } });
     expect(freshLine?.nameArSnapshot).toBe('اسم جديد تماماً');
+  });
+
+  itDb('carries the unit it was ordered under, and keeps it when the catalogue changes it', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [testId] });
+    const line = await prisma!.labOrderLine.findUnique({ where: { id: order.lines[0].id } });
+    expect(line?.unitSnapshot).toBe('mg/dL');
+
+    // the lab re-standardises the test onto another unit
+    expect((await changeTest({ clinicId, testId, field: 'unit', value: 'µmol/L', changedById: 'manager-1' })).ok).toBe(true);
+
+    const after = await prisma!.labOrderLine.findUnique({ where: { id: order.lines[0].id } });
+    expect(after?.unitSnapshot).toBe('mg/dL'); // the printed result does not move
+    const fresh = await createOrder(clinicId, { patientId, testIds: [testId] });
+    const freshLine = await prisma!.labOrderLine.findUnique({ where: { id: fresh.lines[0].id } });
+    expect(freshLine?.unitSnapshot).toBe('µmol/L');
+  });
+
+  itDb('adds the lab\'s home-visit fee to the total, and only when the sample is collected at home', async () => {
+    await prisma!.clinic.update({ where: { id: clinicId }, data: { homeCollectionFeeMinor: 5000 } });
+
+    const atLab = await createOrder(clinicId, { patientId, testIds: [testId] });
+    expect(atLab.homeFeeMinor).toBe(0);
+    expect(atLab.totalMinor).toBe(4500);
+
+    const atHome = await createOrder(clinicId, {
+      patientId, testIds: [testId], homeCollection: true, homeAddress: '12 شارع الجمهورية',
+    });
+    expect(atHome.homeFeeMinor).toBe(5000);
+    expect(atHome.totalMinor).toBe(9500); // the fee is part of what the patient owes, from the start
   });
 });

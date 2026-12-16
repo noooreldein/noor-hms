@@ -13,7 +13,8 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 
 interface Patient { id: string; name: string; phone: string }
-interface Test { id: string; code: string; nameAr: string; nameEn: string | null; section: string; priceMinor: number }
+interface Test { id: string; code: string; nameAr: string; nameEn: string | null; unit: string | null; section: string; priceMinor: number }
+interface Doctor { id: string; name: string; specialty: string }
 interface Pkg { id: string; nameAr: string; priceMinor: number; tests: { id: string; nameAr: string }[]; listTotal: number }
 
 const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
@@ -25,6 +26,9 @@ export default function NewOrderPage() {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [tests, setTests] = useState<Test[]>([]);
   const [packages, setPackages] = useState<Pkg[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [doctorId, setDoctorId] = useState('');
+  const [homeFee, setHomeFee] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pkgId, setPkgId] = useState<string>('');
   const [priority, setPriority] = useState<'ROUTINE' | 'URGENT' | 'STAT'>('ROUTINE');
@@ -38,7 +42,11 @@ export default function NewOrderPage() {
 
   useEffect(() => {
     api('/api/lab/tests').then((res: any) => setTests(res?.tests ?? [])).catch(() => {});
-    api('/api/lab/packages').then((res: any) => setPackages(res?.packages ?? [])).catch(() => {});
+    api('/api/lab/packages').then((res: any) => {
+      setPackages(res?.packages ?? []);
+      setHomeFee(Number(res?.homeCollectionFeeMinor ?? 0));
+    }).catch(() => {});
+    api('/api/doctors').then((res: any) => setDoctors(res?.items ?? res ?? [])).catch(() => {});
   }, []);
 
   const search = useCallback((text: string) => {
@@ -51,9 +59,11 @@ export default function NewOrderPage() {
 
   const chosenPkg = packages.find(p => p.id === pkgId) ?? null;
   const chosenTests = tests.filter(t => picked.has(t.id));
-  const total = chosenPkg
+  const testsTotal = chosenPkg
     ? chosenPkg.priceMinor
     : chosenTests.reduce((sum, t) => sum + t.priceMinor, 0);
+  const visitFee = home ? homeFee : 0;
+  const total = testsTotal + visitFee;
 
   const shownTests = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -74,6 +84,7 @@ export default function NewOrderPage() {
           testIds: [...picked],
           packageId: pkgId || null,
           priority,
+          orderingDoctorId: doctorId || null,
           homeCollection: home,
           homeAddress: home ? address : null,
           homeSlotAt: home && slot ? new Date(slot).toISOString() : null,
@@ -144,6 +155,17 @@ export default function NewOrderPage() {
         )}
       </div>
 
+      <div className="mb-3 rounded-2xl border border-line bg-surface p-3">
+        <label className="mb-1 block text-xs font-bold text-soft">الطبيب المحوّل (اختياري)</label>
+        <select value={doctorId} onChange={e => setDoctorId(e.target.value)}
+          className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
+          <option value="">بدون طبيب — جايب العينة بنفسه</option>
+          {doctors.map(d => (
+            <option key={d.id} value={d.id}>{d.name}{d.specialty ? ` — ${d.specialty}` : ''}</option>
+          ))}
+        </select>
+      </div>
+
       {packages.length > 0 && (
         <div className="mb-3 rounded-2xl border border-line bg-surface p-3">
           <div className="mb-1 text-xs font-bold text-soft">باقة (سعر واحد)</div>
@@ -177,18 +199,20 @@ export default function NewOrderPage() {
         </div>
         <div className="max-h-72 overflow-y-auto rounded-xl border border-line">
           {shownTests.map(t => (
-            <label key={t.id} className="flex cursor-pointer items-center justify-between gap-2 border-b border-line px-3 py-2 last:border-b-0 hover:bg-primary-50">
-              <span className="flex items-center gap-2">
-                <input type="checkbox" checked={picked.has(t.id)} disabled={Boolean(pkgId)}
-                  onChange={e => setPicked(prev => {
-                    const next = new Set(prev);
-                    e.target.checked ? next.add(t.id) : next.delete(t.id);
-                    return next;
-                  })} className="h-4 w-4" />
+            <label key={t.id} className="flex cursor-pointer items-center gap-2 border-b border-line px-3 py-2 last:border-b-0 hover:bg-primary-50">
+              {/* the box sits on the leading edge, against the name it selects: a box on the far
+                  side of the row makes the eye cross the whole row to pair it with its test */}
+              <input type="checkbox" checked={picked.has(t.id)} disabled={Boolean(pkgId)}
+                onChange={e => setPicked(prev => {
+                  const next = new Set(prev);
+                  e.target.checked ? next.add(t.id) : next.delete(t.id);
+                  return next;
+                })} className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1">
                 <span className="text-sm text-ink">{t.nameAr}</span>
-                <span className="text-[11px] text-soft" dir="ltr">{t.code}</span>
+                <span className="ms-2 text-[11px] text-soft" dir="ltr">{t.code}{t.unit ? ` · ${t.unit}` : ''}</span>
               </span>
-              <span className="font-mono text-xs text-soft">{egp(t.priceMinor)}</span>
+              <span className="shrink-0 font-mono text-xs text-soft">{egp(t.priceMinor)}</span>
             </label>
           ))}
         </div>
@@ -205,6 +229,11 @@ export default function NewOrderPage() {
               className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
             <input type="datetime-local" value={slot} onChange={e => setSlot(e.target.value)} dir="ltr"
               className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+            <div className="text-[11px] text-soft sm:col-span-2">
+              {homeFee > 0
+                ? <>زيارة المنزل: <span className="font-mono font-bold text-ink">{egp(homeFee)}</span> — محسوبة في الإجمالي تحت</>
+                : 'المعمل مش بيحسب رسوم على زيارة المنزل'}
+            </div>
           </div>
         )}
       </div>
@@ -214,6 +243,7 @@ export default function NewOrderPage() {
           <span className="text-soft">الإجمالي: </span>
           <span className="font-mono text-base font-extrabold text-ink">{egp(total)}</span>
           {chosenPkg && <span className="ms-2 text-[11px] text-soft">باقة بدل {egp(chosenPkg.listTotal)}</span>}
+          {visitFee > 0 && <span className="ms-2 text-[11px] text-soft">منها زيارة منزل {egp(visitFee)}</span>}
         </div>
         <button onClick={place} disabled={saving}
           className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-extrabold text-primary-ink disabled:opacity-50">

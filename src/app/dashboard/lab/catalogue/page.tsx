@@ -17,6 +17,7 @@ interface Test {
   code: string;
   nameAr: string;
   nameEn: string | null;
+  unit: string | null;
   section: string;
   specimenType: string;
   container: string | null;
@@ -34,6 +35,7 @@ const FIELD: Record<string, string> = {
   container: 'الحاوية',
   specimenType: 'نوع العينة',
   nameAr: 'الاسم',
+  unit: 'الوحدة',
   active: 'مفعّل',
 };
 
@@ -46,7 +48,7 @@ export default function CataloguePage() {
   const [q, setQ] = useState('');
   const [section, setSection] = useState('');
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', turnaroundHours: '24', price: '0' });
+  const [draft, setDraft] = useState({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', unit: '', turnaroundHours: '24', price: '0' });
   const searchRef = useRef<HTMLInputElement>(null);
   const [field, setField] = useState('priceMinor');
   const [value, setValue] = useState('');
@@ -89,6 +91,7 @@ export default function CataloguePage() {
           code: draft.code,
           nameAr: draft.nameAr,
           nameEn: draft.nameEn || null,
+        unit: draft.unit || null,
           section: draft.section,
           specimenType: draft.specimenType,
           container: draft.container || null,
@@ -97,7 +100,7 @@ export default function CataloguePage() {
         },
       });
       setAdding(false);
-      setDraft({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', turnaroundHours: '24', price: '0' });
+      setDraft({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', unit: '', turnaroundHours: '24', price: '0' });
       load();
     } catch (e: any) {
       setNote(e?.message ?? 'مش قادر أضيف التحليل');
@@ -177,7 +180,7 @@ export default function CataloguePage() {
                 <tr key={t.id} className="border-t border-line align-top">
                   <td className="td">
                     <div className="font-bold text-ink">{t.nameAr}</div>
-                    <div className="text-[11px] text-soft" dir="ltr">{t.code}{t.nameEn ? ` · ${t.nameEn}` : ''}</div>
+                    <div className="text-[11px] text-soft" dir="ltr">{t.code}{t.nameEn ? ` · ${t.nameEn}` : ''}{t.unit ? ` · ${t.unit}` : ''}</div>
                   </td>
                   <td className="td text-xs">{sections[t.section] ?? t.section}</td>
                   <td className="td font-mono text-sm">{egp(t.priceMinor)}</td>
@@ -224,6 +227,8 @@ export default function CataloguePage() {
                 <input value={draft.container} onChange={e => setDraft({ ...draft, container: e.target.value })} placeholder="الحاوية — EDTA" dir="ltr"
                   className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
               </div>
+              <input value={draft.unit} onChange={e => setDraft({ ...draft, unit: e.target.value })} placeholder="الوحدة — mg/dL" dir="ltr"
+                className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
               <div className="grid grid-cols-2 gap-2">
                 <input value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} placeholder="السعر بالجنيه" dir="ltr"
                   className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
