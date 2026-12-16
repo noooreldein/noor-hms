@@ -1131,3 +1131,202 @@ model DispenseLine {
 
   @@index([dispenseId])
 }
+
+// ===== Laboratory domain =====
+//
+// The lab edition's own record: what was ordered, the specimen that carried it,
+// and the result that was released. It is deliberately separate from the clinic
+// models — a visit note is a consultation, an order is a request for a
+// measurement — and the clinic edition carries it too, because a clinic that
+// sends samples out needs to read what comes back.
+
+/// A test the lab offers: what it measures, what specimen it needs, how long it
+/// takes and what it costs. The catalogue is the price list.
+model LabTest {
+  id              String   @id @default(cuid())
+  clinicId        String
+  /// Short code the desk and the instrument use, e.g. CBC, HBA1C.
+  code            String
+  nameAr          String
+  nameEn          String?
+  /// CHEMISTRY | HAEMATOLOGY | MICROBIOLOGY | IMMUNOLOGY | PARASITOLOGY | OTHER
+  section         String
+  specimenType    String   @default("BLOOD")
+  /// EDTA | SERUM | CITRATE | URINE | SWAB …
+  container       String?
+  /// Hours from accessioning to a released result, the promise the TAT is measured against.
+  turnaroundHours Int      @default(24)
+  priceMinor      Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  ranges    LabReferenceRange[]
+  lines     LabOrderLine[]
+  packageItems LabPackageItem[]
+
+  @@unique([clinicId, code])
+  @@index([clinicId, section, active])
+}
+
+/// What "normal" means for one test, for one kind of patient. A result is only
+/// abnormal relative to a range, so the range is data, not a constant in code.
+model LabReferenceRange {
+  id          String  @id @default(cuid())
+  testId      String
+  test        LabTest @relation(fields: [testId], references: [id], onDelete: Cascade)
+  /// M | F | ANY
+  sex         String  @default("ANY")
+  ageFromDays Int     @default(0)
+  ageToDays   Int?
+  unit        String?
+  low         Float?
+  high        Float?
+  /// Outside these, the lab phones the doctor instead of waiting for a review.
+  criticalLow  Float?
+  criticalHigh Float?
+  /// For qualitative tests ("Negative", "Non-reactive").
+  textValue   String?
+  note        String?
+
+  @@index([testId, sex])
+}
+
+/// A package is how Egyptian labs sell: a group of tests at one price, often for
+/// a check-up or a pre-marital panel.
+model LabPackage {
+  id         String   @id @default(cuid())
+  clinicId   String
+  nameAr     String
+  nameEn     String?
+  priceMinor Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  deletedAt  DateTime?
+
+  items  LabPackageItem[]
+  orders LabOrder[]
+
+  @@index([clinicId, active])
+}
+
+model LabPackageItem {
+  id        String     @id @default(cuid())
+  packageId String
+  package   LabPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  testId    String
+  test      LabTest    @relation(fields: [testId], references: [id], onDelete: Restrict)
+
+  @@unique([packageId, testId])
+}
+
+/// A request for tests, from a doctor or from the patient directly.
+model LabOrder {
+  id            String   @id @default(cuid())
+  clinicId      String
+  patientId     String
+  /// The doctor who asked. A lab reports back to the doctor, so this is a real
+  /// entity and not a free-text name.
+  orderingDoctorId String?
+  /// Set when the order came as a package.
+  packageId     String?
+  package       LabPackage? @relation(fields: [packageId], references: [id])
+  /// ROUTINE | URGENT | STAT
+  priority      String   @default("ROUTINE")
+  /// ORDERED | COLLECTED | IN_LAB | IN_PROGRESS | AUTHORISED | RELEASED | CANCELLED
+  status        String   @default("ORDERED")
+  /// Home collection, when the sample comes to the patient.
+  homeCollection Boolean @default(false)
+  homeAddress   String?
+  homeSlotAt    DateTime?
+  notes         String?
+  totalMinor    Int      @default(0)
+  orderedAt     DateTime @default(now())
+  releasedAt    DateTime?
+  deletedAt     DateTime?
+
+  lines     LabOrderLine[]
+  specimens Specimen[]
+
+  @@index([clinicId, status, orderedAt])
+  @@index([clinicId, patientId])
+}
+
+model LabOrderLine {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  testId    String
+  test      LabTest  @relation(fields: [testId], references: [id], onDelete: Restrict)
+  /// The price at the time of ordering: the catalogue may change, the bill may not.
+  priceMinor Int
+  /// ORDERED | COLLECTED | IN_PROGRESS | RESULTED | AUTHORISED | CANCELLED
+  status     String  @default("ORDERED")
+
+  result LabResult?
+
+  @@index([orderId])
+}
+
+/// The physical sample. It has a barcode because that is how it is tracked from
+/// the chair to the analyser and back, and it is what a patient can quote to see
+/// a result without an account.
+model Specimen {
+  id          String   @id @default(cuid())
+  clinicId    String
+  orderId     String
+  order       LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Accession number printed on the label; unique across the lab.
+  barcode     String   @unique
+  specimenType String  @default("BLOOD")
+  /// COLLECTED | RECEIVED | IN_LAB | REJECTED | CONSUMED
+  status      String   @default("COLLECTED")
+  collectedAt DateTime @default(now())
+  collectedBy String?
+  receivedAt  DateTime?
+  /// Why a sample was refused (haemolysed, wrong tube, unlabelled).
+  rejectionReason String?
+  createdAt   DateTime @default(now())
+
+  @@index([clinicId, status, collectedAt])
+  @@index([orderId])
+}
+
+/// One measured value. Entering it and releasing it are different acts: a result
+/// is entered by whoever ran it and released by someone authorised to sign it out.
+model LabResult {
+  id          String   @id @default(cuid())
+  clinicId    String
+  orderLineId String   @unique
+  orderLine   LabOrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  patientId   String
+  testId      String
+  specimenId  String?
+  /// DRAFT | ENTERED | AUTHORISED | RELEASED | AMENDED
+  status      String   @default("DRAFT")
+  valueNumeric Float?
+  valueText    String?
+  unit         String?
+  /// LOW | NORMAL | HIGH | CRITICAL_LOW | CRITICAL_HIGH | ABNORMAL
+  flag         String?
+  /// The range the flag was decided against, copied so an old report still reads
+  /// the way it did when it was signed.
+  rangeLow     Float?
+  rangeHigh    Float?
+  /// The previous value for the same patient and test, and whether this one
+  /// moved enough to be worth a second look.
+  previousValue Float?
+  deltaFlag     Boolean @default(false)
+  comment       String?
+  enteredById   String?
+  enteredAt     DateTime?
+  authorisedById String?
+  authorisedAt   DateTime?
+  releasedAt     DateTime?
+  /// Set when a released result is corrected: the replacement points at the one it replaces.
+  replacesId     String?
+  createdAt      DateTime @default(now())
+
+  @@index([clinicId, status])
+  @@index([patientId, testId, createdAt])
+}
