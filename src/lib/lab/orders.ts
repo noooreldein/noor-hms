@@ -1,0 +1,389 @@
+/**
+ * The specimen's life, from the order to the released report.
+ *
+ * One module holds the transitions, so the routes stay thin and the rules stay
+ * in one place: an order is priced when it is created (not when it is read), a
+ * specimen gets its barcode when it is accessioned, a result is flagged against
+ * the range that applied at that moment, a critical value raises its alert in the
+ * same transaction, and a release is refused while an alert is open.
+ */
+import { randomBytes } from 'crypto';
+import { prisma } from '../db';
+import { flagFor, pickRange, deltaExceeded, ageInDays, isPanic, type Range } from './results';
+import { canAuthorise, type AuthorisationPolicy } from './policy';
+import { raiseAlert } from './alerts';
+
+/** Delta threshold used when a test does not carry its own. */
+export const DEFAULT_DELTA_FRACTION = 0.5;
+
+export interface OrderInput {
+  patientId: string;
+  testIds?: string[];
+  packageId?: string | null;
+  priority?: 'ROUTINE' | 'URGENT' | 'STAT';
+  orderingDoctorId?: string | null;
+  homeCollection?: boolean;
+  homeAddress?: string | null;
+  homeSlotAt?: Date | null;
+  notes?: string | null;
+}
+
+/**
+ * Create an order and price it.
+ *
+ * The price on each line is copied from the catalogue at this moment: a clinic
+ * may raise its prices tomorrow, and last month's bill must not change with it.
+ */
+export async function createOrder(clinicId: string, input: OrderInput) {
+  if (!input.patientId) throw new Error('مطلوب تحديد المريض');
+
+  const testIds = new Set<string>(input.testIds ?? []);
+  let packagePrice: number | null = null;
+
+  if (input.packageId) {
+    const pkg = await prisma.labPackage.findFirst({
+      where: { id: input.packageId, clinicId, deletedAt: null },
+      include: { items: true },
+    });
+    if (!pkg) throw new Error('الباكدج غير موجود');
+    pkg.items.forEach(item => testIds.add(item.testId));
+    packagePrice = pkg.priceMinor;
+  }
+
+  if (!testIds.size) throw new Error('مطلوب تحليل واحد على الأقل');
+
+  const tests = await prisma.labTest.findMany({
+    where: { clinicId, id: { in: [...testIds] }, deletedAt: null },
+    select: { id: true, priceMinor: true },
+  });
+  if (tests.length !== testIds.size) throw new Error('فيه تحليل مش موجود في القائمة');
+
+  // A package has one price; its lines carry their share so the bill still adds up.
+  const listTotal = tests.reduce((sum, test) => sum + test.priceMinor, 0);
+  const total = packagePrice ?? listTotal;
+  const priceFor = (testId: string) => {
+    if (packagePrice == null) return tests.find(t => t.id === testId)!.priceMinor;
+    const own = tests.find(t => t.id === testId)!.priceMinor;
+    return listTotal === 0 ? 0 : Math.round((own / listTotal) * packagePrice);
+  };
+
+  const order = await prisma.labOrder.create({
+    data: {
+      clinicId,
+      patientId: input.patientId,
+      orderingDoctorId: input.orderingDoctorId ?? null,
+      packageId: input.packageId ?? null,
+      priority: input.priority ?? 'ROUTINE',
+      status: 'ORDERED',
+      homeCollection: input.homeCollection ?? false,
+      homeAddress: input.homeAddress ?? null,
+      homeSlotAt: input.homeSlotAt ?? null,
+      notes: input.notes ?? null,
+      totalMinor: total,
+      lines: {
+        create: [...testIds].map(testId => ({ testId, priceMinor: priceFor(testId) })),
+      },
+    },
+    include: { lines: true },
+  });
+  return order;
+}
+
+/** A barcode a label printer can print and a human can read out. */
+export function barcodeFor(now: Date = new Date()): string {
+  const stamp = now.toISOString().slice(2, 10).replace(/-/g, '');
+  return `L${stamp}${randomBytes(3).toString('hex').toUpperCase()}`;
+}
+
+/**
+ * Accessioning: the sample is in the lab and now has an identity.
+ *
+ * One specimen per specimen type on the order — a CBC and a glucose on the same
+ * EDTA tube is one tube, not two labels.
+ */
+export async function accession(
+  clinicId: string,
+  orderId: string,
+  options: { collectedBy?: string | null; collectedAt?: Date } = {},
+) {
+  const order = await prisma.labOrder.findFirst({
+    where: { id: orderId, clinicId, deletedAt: null },
+    include: { lines: { include: { test: true } }, specimens: true },
+  });
+  if (!order) throw new Error('الطلب غير موجود');
+  if (order.status === 'CANCELLED') throw new Error('الطلب ملغي');
+
+  const existingTypes = new Set(order.specimens.map(s => s.specimenType));
+  const types = [...new Set(order.lines.map(line => line.test.specimenType))];
+
+  const created: { id: string; barcode: string; specimenType: string }[] = [];
+  for (const specimenType of types) {
+    if (existingTypes.has(specimenType)) continue;
+    let barcode = barcodeFor(options.collectedAt);
+    // the barcode is unique across the lab; a collision is cheap to retry
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const taken = await prisma.specimen.findUnique({ where: { barcode }, select: { id: true } });
+      if (!taken) break;
+      barcode = barcodeFor(options.collectedAt);
+    }
+    const specimen = await prisma.specimen.create({
+      data: {
+        clinicId,
+        orderId,
+        barcode,
+        specimenType,
+        status: 'COLLECTED',
+        collectedAt: options.collectedAt ?? new Date(),
+        collectedBy: options.collectedBy ?? null,
+      },
+      select: { id: true, barcode: true, specimenType: true },
+    });
+    created.push(specimen);
+  }
+
+  if (order.status === 'ORDERED') {
+    await prisma.labOrder.update({ where: { id: orderId }, data: { status: 'COLLECTED' } });
+  }
+  return created;
+}
+
+export interface WorklistRow {
+  orderId: string;
+  orderLineId: string;
+  patientId: string;
+  patientName: string;
+  testId: string;
+  testName: string;
+  section: string;
+  priority: string;
+  status: string;
+  orderedAt: Date;
+  turnaroundHours: number;
+  barcode: string | null;
+  resultId: string | null;
+}
+
+/** Everything waiting in one section, urgent first and oldest first within that. */
+export async function worklist(clinicId: string, section?: string): Promise<WorklistRow[]> {
+  const lines = await prisma.labOrderLine.findMany({
+    where: {
+      order: { clinicId, deletedAt: null, status: { notIn: ['CANCELLED'] } },
+      status: { in: ['ORDERED', 'COLLECTED', 'IN_PROGRESS', 'RESULTED'] },
+      ...(section ? { test: { section } } : {}),
+    },
+    include: {
+      test: { select: { id: true, nameAr: true, section: true, specimenType: true, turnaroundHours: true } },
+      order: {
+        select: {
+          id: true, patientId: true, priority: true, orderedAt: true,
+          patient: { select: { name: true } },
+          specimens: { select: { barcode: true, specimenType: true } },
+        },
+      },
+      result: { select: { id: true } },
+    },
+    orderBy: { order: { orderedAt: 'asc' } },
+    take: 500,
+  });
+
+  const rank: Record<string, number> = { STAT: 0, URGENT: 1, ROUTINE: 2 };
+  return lines
+    .map(line => ({
+      orderId: line.order.id,
+      orderLineId: line.id,
+      patientId: line.order.patientId,
+      patientName: line.order.patient.name,
+      testId: line.test.id,
+      testName: line.test.nameAr,
+      section: line.test.section,
+      priority: line.order.priority,
+      status: line.status,
+      orderedAt: line.order.orderedAt,
+      turnaroundHours: line.test.turnaroundHours,
+      barcode: line.order.specimens.find(s => s.specimenType === line.test.specimenType)?.barcode ?? null,
+      resultId: line.result?.id ?? null,
+    }))
+    .sort((a, b) => (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) || +a.orderedAt - +b.orderedAt);
+}
+
+export interface EntryInput {
+  orderLineId: string;
+  valueNumeric?: number | null;
+  valueText?: string | null;
+  enteredById: string;
+  comment?: string | null;
+  deltaFraction?: number;
+}
+
+/**
+ * Enter a result.
+ *
+ * The range is chosen for this patient and copied onto the row, the flag is
+ * decided against it, the previous value is compared, and a critical value
+ * raises its alert in the same transaction as the result. If the alert cannot be
+ * written, the result is not written either.
+ */
+export async function enterResult(clinicId: string, input: EntryInput) {
+  const line = await prisma.labOrderLine.findFirst({
+    where: { id: input.orderLineId, order: { clinicId, deletedAt: null } },
+    include: {
+      test: { include: { ranges: true } },
+      order: { select: { id: true, patientId: true, orderingDoctorId: true } },
+      result: true,
+    },
+  });
+  if (!line) throw new Error('بند الطلب غير موجود');
+  if (line.result?.status === 'RELEASED') throw new Error('النتيجة مُفرجة بالفعل — التعديل يحتاج تصحيحاً');
+
+  const patient = await prisma.patient.findUnique({
+    where: { id: line.order.patientId },
+    select: { gender: true, birthDate: true },
+  });
+  const now = new Date();
+  const ageDays = ageInDays(patient?.birthDate ?? null, now);
+  // the patient record stores the Arabic label; a range is written M/F/ANY
+  const sex = patient?.gender === 'ذكر' ? 'M' : patient?.gender === 'أنثى' ? 'F' : null;
+  const range = pickRange(line.test.ranges as Range[], { sex, ageDays });
+  const flag = flagFor(input.valueNumeric ?? null, range);
+
+  const previous = await prisma.labResult.findFirst({
+    where: {
+      clinicId,
+      patientId: line.order.patientId,
+      testId: line.testId,
+      status: { in: ['AUTHORISED', 'RELEASED'] },
+      id: { not: line.result?.id ?? '' },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { valueNumeric: true },
+  });
+  const delta = deltaExceeded(previous?.valueNumeric ?? null, input.valueNumeric ?? null, input.deltaFraction ?? DEFAULT_DELTA_FRACTION);
+
+  const specimen = await prisma.specimen.findFirst({
+    where: { orderId: line.order.id, specimenType: line.test.specimenType },
+    select: { id: true },
+  });
+
+  const saved = await prisma.$transaction(async tx => {
+    const result = await tx.labResult.upsert({
+      where: { orderLineId: line.id },
+      create: {
+        clinicId,
+        orderLineId: line.id,
+        patientId: line.order.patientId,
+        testId: line.testId,
+        specimenId: specimen?.id ?? null,
+        status: 'ENTERED',
+        valueNumeric: input.valueNumeric ?? null,
+        valueText: input.valueText ?? null,
+        unit: range?.unit ?? null,
+        flag,
+        rangeLow: range?.low ?? null,
+        rangeHigh: range?.high ?? null,
+        previousValue: previous?.valueNumeric ?? null,
+        deltaFlag: delta,
+        comment: input.comment ?? null,
+        enteredById: input.enteredById,
+        enteredAt: now,
+      },
+      update: {
+        status: 'ENTERED',
+        valueNumeric: input.valueNumeric ?? null,
+        valueText: input.valueText ?? null,
+        unit: range?.unit ?? null,
+        flag,
+        rangeLow: range?.low ?? null,
+        rangeHigh: range?.high ?? null,
+        previousValue: previous?.valueNumeric ?? null,
+        deltaFlag: delta,
+        comment: input.comment ?? null,
+        enteredById: input.enteredById,
+        enteredAt: now,
+      },
+    });
+
+    if (isPanic(flag)) {
+      await raiseAlert(tx as any, {
+        clinicId,
+        resultId: result.id,
+        orderId: line.order.id,
+        patientId: line.order.patientId,
+        testId: line.testId,
+        flag: flag!,
+        valueText: input.valueText ?? (input.valueNumeric != null ? `${input.valueNumeric} ${range?.unit ?? ''}`.trim() : null),
+        doctorId: line.order.orderingDoctorId,
+      });
+    }
+
+    await tx.labOrderLine.update({ where: { id: line.id }, data: { status: 'RESULTED' } });
+    return result;
+  });
+
+  return { result: saved, flag, delta, range };
+}
+
+export type TransitionResult =
+  | { ok: true; status: string }
+  | { ok: false; reason: 'NOT_FOUND' | 'NOT_ALLOWED' | 'SAME_PERSON' | 'NOT_ENTERED' | 'NOT_ENTERED_YET' | 'BLOCKED_BY_ALERT' | 'BAD_STATE' };
+
+/**
+ * Authorise: a second person signs, or the same person under a SELF policy.
+ * The policy that was in force is written onto the result, so a report signed
+ * under one policy still explains itself after the lab changes it.
+ */
+export async function authoriseResult(
+  clinicId: string,
+  resultId: string,
+  actor: { id: string; canAuthorise: boolean },
+  policy: AuthorisationPolicy,
+  now: Date = new Date(),
+): Promise<TransitionResult> {
+  const result = await prisma.labResult.findFirst({ where: { id: resultId, clinicId } });
+  if (!result) return { ok: false, reason: 'NOT_FOUND' };
+  if (result.status === 'AUTHORISED' || result.status === 'RELEASED') return { ok: false, reason: 'BAD_STATE' };
+  if (!result.enteredById) return { ok: false, reason: 'NOT_ENTERED' };
+
+  const check = canAuthorise(policy, { enteredById: result.enteredById }, actor);
+  if (!check.ok) return { ok: false, reason: check.reason };
+
+  await prisma.$transaction(async tx => {
+    await tx.labResult.update({
+      where: { id: resultId },
+      data: { status: 'AUTHORISED', authorisedById: actor.id, authorisedAt: now },
+    });
+    await tx.labOrderLine.update({ where: { id: result.orderLineId }, data: { status: 'AUTHORISED' } });
+  });
+  return { ok: true, status: 'AUTHORISED' };
+}
+
+/**
+ * Release: the result becomes the patient's.
+ *
+ * Refused while a critical alert on it is open — that is the whole point of the
+ * alert. When every line of the order is released, the order is released too.
+ */
+export async function releaseResult(
+  clinicId: string,
+  resultId: string,
+  now: Date = new Date(),
+): Promise<TransitionResult> {
+  const result = await prisma.labResult.findFirst({ where: { id: resultId, clinicId } });
+  if (!result) return { ok: false, reason: 'NOT_FOUND' };
+  if (result.status !== 'AUTHORISED') return { ok: false, reason: 'BAD_STATE' };
+
+  const open = await prisma.labAlert.count({ where: { resultId, acknowledgedAt: null } });
+  if (open > 0) return { ok: false, reason: 'BLOCKED_BY_ALERT' };
+
+  await prisma.$transaction(async tx => {
+    await tx.labResult.update({ where: { id: resultId }, data: { status: 'RELEASED', releasedAt: now } });
+    const line = await tx.labOrderLine.findUnique({ where: { id: result.orderLineId }, select: { orderId: true } });
+    if (!line) return;
+    const outstanding = await tx.labOrderLine.count({
+      where: { orderId: line.orderId, status: { notIn: ['AUTHORISED', 'CANCELLED'] } },
+    });
+    if (outstanding === 0) {
+      await tx.labOrder.update({ where: { id: line.orderId }, data: { status: 'RELEASED', releasedAt: now } });
+    }
+  });
+  return { ok: true, status: 'RELEASED' };
+}

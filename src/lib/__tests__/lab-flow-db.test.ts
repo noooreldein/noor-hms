@@ -1,0 +1,200 @@
+/**
+ * The specimen's whole life, against a real database.
+ *
+ * Order → accession → result → authorise → release, including the two rules that
+ * matter clinically: a critical value raises its alert inside the same
+ * transaction and blocks the release until a person acknowledges it, and the
+ * price on the line is the price when it was ordered, not when it was read.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { PrismaClient } from '@prisma/client';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { accession, authoriseResult, createOrder, enterResult, releaseResult, worklist } from '../lab/orders';
+import { acknowledgeAlert, openAlerts } from '../lab/alerts';
+
+function databaseUrl(): string | null {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  try {
+    const line = readFileSync(resolve(process.cwd(), '.env'), 'utf8')
+      .split('\n')
+      .find(l => l.trim().startsWith('DATABASE_URL='));
+    return line ? line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+const url = databaseUrl();
+const prisma = url ? new PrismaClient({ datasources: { db: { url } } }) : null;
+let ready = false;
+const uniq = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let clinicId = '';
+let patientId = '';
+let doctorId = '';
+let potassiumId = '';
+let glucoseId = '';
+let packageId = '';
+
+const itDb = (name: string, fn: () => Promise<void>) =>
+  it(name, async ctx => {
+    if (!ready) return ctx.skip();
+    await fn();
+  });
+
+beforeAll(async () => {
+  if (!prisma) return;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    await prisma.labResult.count();
+  } catch {
+    return;
+  }
+  ready = true;
+
+  clinicId = (await prisma.clinic.create({ data: { name: `معمل السير ${uniq}` } })).id;
+  patientId = (await prisma.patient.create({
+    data: { clinicId, name: 'مريض السير', phone: '01000000002', gender: 'ذكر', birthDate: new Date('1990-01-01') },
+  })).id;
+  doctorId = (await prisma.doctor.create({ data: { clinicId, name: 'د. منى', specialty: 'باطنة' } })).id;
+
+  potassiumId = (await prisma.labTest.create({
+    data: {
+      clinicId, code: `K-${uniq}`, nameAr: 'بوتاسيوم', section: 'CHEMISTRY',
+      specimenType: 'SERUM', priceMinor: 5000, turnaroundHours: 6,
+      ranges: { create: [{ sex: 'ANY', ageFromDays: 0, unit: 'mmol/L', low: 3.5, high: 5.1, criticalLow: 2.5, criticalHigh: 6.5 }] },
+    },
+  })).id;
+
+  glucoseId = (await prisma.labTest.create({
+    data: {
+      clinicId, code: `G-${uniq}`, nameAr: 'سكر صائم', section: 'CHEMISTRY',
+      specimenType: 'SERUM', priceMinor: 3000, turnaroundHours: 4,
+      ranges: { create: [{ sex: 'ANY', ageFromDays: 0, unit: 'mg/dL', low: 70, high: 100 }] },
+    },
+  })).id;
+
+  packageId = (await prisma.labPackage.create({
+    data: {
+      clinicId, nameAr: 'باكدج وظائف كلى', priceMinor: 7000,
+      items: { create: [{ testId: potassiumId }, { testId: glucoseId }] },
+    },
+  })).id;
+});
+
+afterAll(async () => {
+  if (!prisma || !ready) return;
+  await prisma.labAlert.deleteMany({ where: { clinicId } });
+  await prisma.labResult.deleteMany({ where: { clinicId } });
+  await prisma.specimen.deleteMany({ where: { clinicId } });
+  await prisma.labOrder.deleteMany({ where: { clinicId } });
+  await prisma.labPackage.deleteMany({ where: { clinicId } });
+  await prisma.labTest.deleteMany({ where: { clinicId } });
+  await prisma.doctor.deleteMany({ where: { clinicId } });
+  await prisma.patient.deleteMany({ where: { clinicId } });
+  await prisma.clinic.deleteMany({ where: { id: clinicId } });
+  await prisma.$disconnect();
+});
+
+describe('an order', () => {
+  itDb('prices its lines from the catalogue and adds up', async () => {
+    const order = await createOrder(clinicId, {
+      patientId, testIds: [potassiumId, glucoseId], orderingDoctorId: doctorId,
+    });
+    expect(order.totalMinor).toBe(8000);
+    expect(order.lines.map(l => l.priceMinor).sort()).toEqual([3000, 5000]);
+  });
+
+  itDb('prices a package as one price, split across its lines', async () => {
+    const order = await createOrder(clinicId, { patientId, packageId });
+    expect(order.totalMinor).toBe(7000);
+    expect(order.lines.reduce((sum, line) => sum + line.priceMinor, 0)).toBe(7000);
+    expect(order.lines).toHaveLength(2);
+  });
+});
+
+describe('the specimen', () => {
+  itDb('gets one barcode per specimen type, and the order moves on', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [potassiumId, glucoseId], orderingDoctorId: doctorId });
+    const specimens = await accession(clinicId, order.id, { collectedBy: 'فنية السحب' });
+
+    // both tests use SERUM, so one tube, one label
+    expect(specimens).toHaveLength(1);
+    expect(specimens[0].barcode).toMatch(/^L\d{6}[0-9A-F]{6}$/);
+
+    const reloaded = await prisma!.labOrder.findUnique({ where: { id: order.id } });
+    expect(reloaded?.status).toBe('COLLECTED');
+
+    const again = await accession(clinicId, order.id);
+    expect(again).toHaveLength(0); // accessioning twice does not print a second label
+  });
+
+  itDb('shows the work with its barcode and its turnaround', async () => {
+    const rows = await worklist(clinicId, 'CHEMISTRY');
+    expect(rows.length).toBeGreaterThan(0);
+    // the accessioned order carries its label; an order nobody has accessioned yet does not
+    const labelled = rows.find(row => row.barcode);
+    expect(labelled?.barcode).toMatch(/^L\d{6}[0-9A-F]{6}$/);
+    expect(labelled?.turnaroundHours).toBeGreaterThan(0);
+    expect(rows.some(row => row.barcode === null)).toBe(true);
+  });
+});
+
+describe('a result', () => {
+  itDb('is flagged against the range, and a normal value raises no alert', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [glucoseId], orderingDoctorId: doctorId });
+    const line = order.lines[0];
+    const { flag } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 88, enteredById: 'tech-1' });
+    expect(flag).toBe('NORMAL');
+    expect(await openAlerts(clinicId)).toHaveLength(0);
+  });
+
+  itDb('raises an alert in the same transaction when the value is critical', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [potassiumId], orderingDoctorId: doctorId });
+    const line = order.lines[0];
+    const { result, flag } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 7.2, enteredById: 'tech-1' });
+
+    expect(flag).toBe('CRITICAL_HIGH');
+    expect(result.rangeHigh).toBe(5.1);
+    const alerts = await openAlerts(clinicId);
+    expect(alerts.some(a => a.resultId === result.id)).toBe(true);
+  });
+});
+
+describe('authorisation and release', () => {
+  itDb('refuses the same person under a second-person policy, and the release while the alert is open', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [potassiumId], orderingDoctorId: doctorId });
+    const line = order.lines[0];
+    const { result } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 7.4, enteredById: 'tech-1' });
+
+    const self = await authoriseResult(clinicId, result.id, { id: 'tech-1', canAuthorise: true }, 'SECOND_PERSON');
+    expect(self).toEqual({ ok: false, reason: 'SAME_PERSON' });
+
+    const other = await authoriseResult(clinicId, result.id, { id: 'manager-1', canAuthorise: true }, 'SECOND_PERSON');
+    expect(other).toEqual({ ok: true, status: 'AUTHORISED' });
+
+    const blocked = await releaseResult(clinicId, result.id);
+    expect(blocked).toEqual({ ok: false, reason: 'BLOCKED_BY_ALERT' });
+
+    const alert = (await openAlerts(clinicId)).find(a => a.resultId === result.id)!;
+    await acknowledgeAlert(clinicId, alert.id, 'desk-1', 'PHONE', 'اتصلت بالدكتور');
+
+    const released = await releaseResult(clinicId, result.id);
+    expect(released).toEqual({ ok: true, status: 'RELEASED' });
+
+    const row = await prisma!.labResult.findUnique({ where: { id: result.id } });
+    expect(row?.status).toBe('RELEASED');
+    expect(row?.authorisedById).toBe('manager-1');
+  });
+
+  itDb('lets a single-handed lab sign its own work under SELF', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [glucoseId], orderingDoctorId: doctorId });
+    const line = order.lines[0];
+    const { result } = await enterResult(clinicId, { orderLineId: line.id, valueNumeric: 95, enteredById: 'solo-1' });
+    expect(await authoriseResult(clinicId, result.id, { id: 'solo-1', canAuthorise: true }, 'SELF')).toEqual({
+      ok: true, status: 'AUTHORISED',
+    });
+    expect(await releaseResult(clinicId, result.id)).toEqual({ ok: true, status: 'RELEASED' });
+  });
+});

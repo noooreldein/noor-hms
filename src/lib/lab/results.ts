@@ -25,6 +25,7 @@ export interface Range {
   criticalLow: number | null;
   criticalHigh: number | null;
   textValue: string | null;
+  unit?: string | null;
 }
 
 /** Age in whole days, which is the unit a reference range is written in. */

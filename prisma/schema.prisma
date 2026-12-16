@@ -119,6 +119,8 @@ model Patient {
   creditNotes   CreditNote[]
   payments      Payment[]
   dispenses     Dispense[]
+  labOrders     LabOrder[]
+  labResults    LabResult[]
 
   @@index([clinicId, name])
   @@index([clinicId, deletedAt])
@@ -1225,6 +1227,7 @@ model LabOrder {
   id            String   @id @default(cuid())
   clinicId      String
   patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   /// The doctor who asked. A lab reports back to the doctor, so this is a real
   /// entity and not a free-text name.
   orderingDoctorId String?
@@ -1300,6 +1303,7 @@ model LabResult {
   orderLineId String   @unique
   orderLine   LabOrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
   patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   testId      String
   specimenId  String?
   /// DRAFT | ENTERED | AUTHORISED | RELEASED | AMENDED
