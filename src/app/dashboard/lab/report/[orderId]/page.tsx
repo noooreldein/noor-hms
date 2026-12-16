@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
+import { transliterate } from '@/lib/lab/transliterate';
 
 const FLAG_AR: Record<string, string> = {
   LOW: 'منخفض', HIGH: 'مرتفع', CRITICAL_LOW: 'منخفض بشكل خطير',
@@ -161,7 +162,7 @@ export default function ReportPage() {
                     <>
                       تم إبلاغ {data.order.doctorName ?? 'الطبيب المسؤول'} الساعة {fmt(a.acknowledgedAt)}
                       {a.acknowledgedByName ? ` — سجّلها ${a.acknowledgedByName}` : ''}
-                      {a.acknowledgedNote ? ` (${a.acknowledgedNote})` : ''}
+                      {a.acknowledgedNote ? ` · ${a.acknowledgedNote}` : ''}
                     </>
                   ) : (
                     <span className="font-extrabold">لم يتم الإبلاغ بعد — التنبيه مفتوح</span>
@@ -173,7 +174,7 @@ export default function ReportPage() {
               {criticalLines.map((l: any, i: number) => (
                 <div key={i}>
                   {l.alert.acknowledgedAt
-                    ? `Critical value — ${l.testNameEn || l.testName}: ${data.order.doctorName ?? 'responsible clinician'} notified at ${fmtEn(l.alert.acknowledgedAt)}${l.alert.acknowledgedByName ? `, recorded by ${l.alert.acknowledgedByName}` : ''}.`
+                    ? `Critical value — ${l.testNameEn || l.testName}: ${transliterate(data.order.doctorName) || 'responsible clinician'} notified at ${fmtEn(l.alert.acknowledgedAt)}${l.alert.acknowledgedByName ? `, recorded by ${transliterate(l.alert.acknowledgedByName)}` : ''}.`
                     : `Critical value — ${l.testNameEn || l.testName}: NOT YET COMMUNICATED (alert open).`}
                 </div>
               ))}
@@ -222,12 +223,18 @@ export default function ReportPage() {
           </tbody>
         </table>
 
-        {data.lines.some((l: any) => l.source === 'INSTRUMENT') && (
-          <div className="mt-2 text-[10px] text-soft" dir="ltr">
-            Entered by instrument: {data.lines.filter((l: any) => l.source === 'INSTRUMENT')
-              .map((l: any) => `${l.testNameEn || l.testName}${l.instrumentName ? ` (${l.instrumentName})` : ''}`).join(', ')}.
-          </div>
-        )}
+        <div className="mt-2 text-[10px] text-soft" dir="ltr">
+          {data.lines.map((l: any, i: number) => (
+            <div key={i}>
+              {l.testNameEn || l.testName}: entered by {l.source === 'INSTRUMENT'
+                ? `instrument${l.instrumentName ? ` (${l.instrumentName})` : ''}`
+                : transliterate(l.enteredByName) || '—'}
+              {' · '}authorised by {transliterate(l.authorisedByName) || '—'}
+              {l.authorisationPolicy ? ` (${l.authorisationPolicy === 'SELF' ? 'single authoriser' : 'second person'})` : ''}
+              {' '}on {fmtEn(l.authorisedAt)}
+            </div>
+          ))}
+        </div>
 
         {data.specimens?.length > 0 && (
           <div className="mt-3 text-[11px] text-soft">

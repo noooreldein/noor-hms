@@ -43,7 +43,7 @@ async function main() {
       name: 'معمل النيل للتحاليل',
       specialty: 'تحاليل طبية',
       phone: '050 240 1199',
-      address: '٩ شارع الجيش، المنصورة، الدقهلية',
+      address: '9 شارع الجيش، المنصورة، الدقهلية',
       timezone: CAIRO,
       // three people work here, so AUTO resolves to a second signature
       labAuthorisationPolicy: 'AUTO',
@@ -240,7 +240,8 @@ async function main() {
       clinicId: clinic.id, resultId: doneResult.id, orderId: done.id, patientId: people[3].id, testId: hba1c.id,
       flag: 'CRITICAL_HIGH', valueText: '11.8 %', doctorId: referrer.id, createdAt: minsAgo(40),
       acknowledgedById: desk.id, acknowledgedAt: minsAgo(32), acknowledgedChannel: 'PHONE',
-      acknowledgedNote: 'الدكتور اتصل الساعة 11:52 م',
+      // one time on the band: the acknowledgement time is the record of the call
+      acknowledgedNote: null,
     },
   });
 

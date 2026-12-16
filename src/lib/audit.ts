@@ -15,7 +15,9 @@ export type AuditEntity =
   | 'VisitNote' | 'Vital' | 'Dispense'
   // the laboratory: a critical alert being acknowledged is a clinical act and
   // belongs in the trail with the rest of them
-  | 'LabAlert' | 'LabResult' | 'LabOrder' | 'Specimen';
+  | 'LabAlert' | 'LabResult' | 'LabOrder' | 'Specimen'
+  // an outbound message is a record like any other: who approved it and when
+  | 'LabNotice';
 
 /**
  * The fields worth keeping per entity. Deliberately excludes secrets and file
@@ -24,6 +26,7 @@ export type AuditEntity =
  */
 export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
   LabAlert: ['resultId', 'flag', 'acknowledgedById', 'acknowledgedAt', 'acknowledgedChannel', 'acknowledgedNote'],
+  LabNotice: ['status', 'body', 'approvedById', 'approvedAt', 'approvedBody', 'sentById', 'sentAt'],
   LabResult: ['status', 'valueNumeric', 'valueText', 'flag', 'authorisedById', 'authorisedAt', 'releasedAt'],
   LabOrder: ['status', 'priority', 'totalMinor', 'releasedAt'],
   Specimen: ['barcode', 'status', 'rejectionReason'],
