@@ -262,7 +262,8 @@ export interface EntryInput {
   orderLineId: string;
   valueNumeric?: number | null;
   valueText?: string | null;
-  enteredById: string;
+  /** Null when an instrument wrote it: nobody typed this value. */
+  enteredById: string | null;
   comment?: string | null;
   deltaFraction?: number;
 }

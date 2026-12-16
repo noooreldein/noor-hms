@@ -35,6 +35,23 @@ function age(birthDate: string | null): string {
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
+/**
+ * The English half of the document gets English time. «12:15 م» inside an English
+ * sentence is an Arabic word in an English line, and it reads as a document assembled
+ * from two sources rather than written for both readers.
+ */
+function stampEn(iso: string | null, timeZone: string): string {
+  if (!iso) return '—';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: true,
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
+  const hour = Number(get('hour'));
+  const suffix = get('dayPeriod').toUpperCase().includes('PM') ? 'PM' : 'AM';
+  return `${get('day')}/${get('month')}/${get('year')} ${hour}:${get('minute')} ${suffix}`;
+}
+
 /** One numeral system per document, decided by the lab's setting. */
 function digits(text: string, style: string): string {
   if (style !== 'ARABIC_INDIC') return text;
@@ -73,6 +90,7 @@ export default function ReportPage() {
   const style: string = data.lab.numeralStyle ?? 'LATIN';
   const tz: string = data.lab.timezone ?? 'Africa/Cairo';
   const fmt = (iso: string | null) => stamp(iso, style, tz);
+  const fmtEn = (iso: string | null) => stampEn(iso, tz);
   const criticalLines = data.lines.filter((l: any) => l.alert);
   const panic = criticalLines.length > 0;
 
@@ -152,9 +170,13 @@ export default function ReportPage() {
               );
             })}
             <div className="mt-0.5 text-[11px]" dir="ltr">
-              {criticalLines.every((l: any) => l.alert.acknowledgedAt)
-                ? 'Critical value — clinician notified.'
-                : 'Critical value — NOT YET COMMUNICATED.'}
+              {criticalLines.map((l: any, i: number) => (
+                <div key={i}>
+                  {l.alert.acknowledgedAt
+                    ? `Critical value — ${l.testNameEn || l.testName}: ${data.order.doctorName ?? 'responsible clinician'} notified at ${fmtEn(l.alert.acknowledgedAt)}${l.alert.acknowledgedByName ? `, recorded by ${l.alert.acknowledgedByName}` : ''}.`
+                    : `Critical value — ${l.testNameEn || l.testName}: NOT YET COMMUNICATED (alert open).`}
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -227,7 +249,7 @@ export default function ReportPage() {
           {data.order.releasedAt ? (
             <>
               <div>هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونياً في {fmt(data.order.releasedAt)}. أي تعديل بعد الإفراج يظهر كتقرير معدَّل ويحمل سببه.</div>
-              <div className="mt-0.5" dir="ltr">Released electronically on {fmt(data.order.releasedAt)}. Any amendment after release is marked as such.</div>
+              <div className="mt-0.5" dir="ltr">Released electronically on {fmtEn(data.order.releasedAt)}. Any amendment after release is marked as such.</div>
             </>
           ) : (
             <>

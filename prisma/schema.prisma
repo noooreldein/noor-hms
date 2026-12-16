@@ -1343,6 +1343,11 @@ model LabResult {
   specimenId  String?
   /// DRAFT | ENTERED | AUTHORISED | RELEASED | AMENDED
   status      String   @default("DRAFT")
+  /// MANUAL | INSTRUMENT — where the number came from. An instrument result is carried
+  /// exactly as the analyser sent it; this says its origin, not its meaning.
+  source      String   @default("MANUAL")
+  /// The analyser's own abnormal-flag character (N, H, L, …), kept verbatim.
+  instrumentFlag String?
   valueNumeric Float?
   valueText    String?
   unit         String?
