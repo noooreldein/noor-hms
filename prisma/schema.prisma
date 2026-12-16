@@ -1403,15 +1403,25 @@ model LabNotice {
   channel   String   @default("WHATSAPP")
   /// DRAFT | APPROVED | SENT | CANCELLED
   status    String   @default("DRAFT")
-  /// The text as prepared. Editing a draft changes this; editing after approval does not
-  /// change what was approved.
+  /// The message text. Fixed boilerplate the lab configures once: it says a report is
+  /// ready and where to collect it, and carries no clinical content of any kind.
   body      String
+  /// The printed report this notice carries — the file the system itself prints. The
+  /// owner's rule: the report image that goes out is the one the system printed, not one
+  /// composed around the values.
+  filePath     String?
+  /// SHA-256 of that file, so approval can be bound to bytes rather than to a promise.
+  fileHash     String?
+  fileBytes    Int?
   preparedById String?
   preparedAt   DateTime @default(now())
   approvedById String?
   approvedAt   DateTime?
   /// The exact text the approver saw and put their name behind.
   approvedBody String?
+  /// The hash of the file the approver saw. A send is refused unless the file still hashes
+  /// to this — an approval covers those bytes, not whatever the file became.
+  approvedHash String?
   cancelledById String?
   cancelledAt   DateTime?
   /// Set by whoever actually sent it, after approval. Null means it has not gone out.

@@ -34,6 +34,23 @@ await page.setViewport({ width: 1240, height: 1754, deviceScaleFactor: 2 });
 await page.goto(`${BASE}/dashboard/lab/report/${ORDER}`, { waitUntil: 'networkidle2' });
 await new Promise(r => setTimeout(r, 800));
 await page.screenshot({ path: OUT.replace(/\.pdf$/, '.png'), fullPage: true });
-await page.pdf({ path: OUT, format: 'A4', printBackground: true, margin: { top: '10mm', bottom: '10mm', left: '8mm', right: '8mm' } });
+// Page numbers come from Chrome's own print pipeline: it knows the page count because it
+// laid the pages out. Paginating the document ourselves to count pages would be work in
+// service of a number the renderer already has.
+const footer = `
+  <div style="width:100%;font-size:8px;color:#666;padding:0 10mm;display:flex;justify-content:space-between;direction:rtl;font-family:'Noto Naskh Arabic',serif;">
+    <span>صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span>
+    <span style="direction:ltr">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+  </div>`;
+
+await page.pdf({
+  path: OUT,
+  format: 'A4',
+  printBackground: true,
+  displayHeaderFooter: true,
+  headerTemplate: '<div></div>',
+  footerTemplate: footer,
+  margin: { top: '10mm', bottom: '14mm', left: '8mm', right: '8mm' },
+});
 console.log(OUT);
 await browser.close();

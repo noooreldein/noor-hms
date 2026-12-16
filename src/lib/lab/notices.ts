@@ -7,6 +7,8 @@
  * cannot ride out on an earlier approval; sending requires an approval that matches the
  * text being sent.
  */
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { prisma } from '../db';
 
 export type NoticeStatus = 'DRAFT' | 'APPROVED' | 'SENT' | 'CANCELLED';
@@ -14,6 +16,8 @@ export type NoticeStatus = 'DRAFT' | 'APPROVED' | 'SENT' | 'CANCELLED';
 export interface PrepareInput {
   clinicId: string;
   patientId: string;
+  /** The printed report this notice carries, and its hash. */
+  filePath?: string | null;
   orderId?: string | null;
   resultId?: string | null;
   kind?: 'RESULT_READY' | 'VISIT_REMINDER' | 'OTHER';
@@ -42,13 +46,21 @@ export async function prepareNotice(input: PrepareInput) {
       channel: input.channel ?? 'WHATSAPP',
       body: input.body,
       preparedById: input.preparedById,
+      filePath: input.filePath ?? null,
+      ...(input.filePath ? await fileFacts(input.filePath) : {}),
     },
   });
 }
 
+/** The bytes and their hash, read once when the file is attached. */
+async function fileFacts(path: string): Promise<{ fileHash: string; fileBytes: number }> {
+  const bytes = await readFile(path);
+  return { fileHash: createHash('sha256').update(bytes).digest('hex'), fileBytes: bytes.length };
+}
+
 export type NoticeResult =
   | { ok: true; notice: { id: string; status: string } }
-  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'SAME_PERSON' };
+  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'FILE_CHANGED' | 'SAME_PERSON' };
 
 /**
  * A person takes responsibility for the words. `canApprove` is the caller's permission,
@@ -67,9 +79,15 @@ export async function approveNotice(
   if (notice.status !== 'DRAFT') return { ok: false, reason: 'BAD_STATE' };
   if (!notice.body.trim()) return { ok: false, reason: 'EMPTY' };
 
+  // The approver's name goes on the words and on the file: the hash is taken from the
+  // file as it is now, which is the file they were shown.
   const updated = await prisma.labNotice.update({
     where: { id: notice.id },
-    data: { status: 'APPROVED', approvedById: actor.id, approvedAt: now, approvedBody: notice.body },
+    data: {
+      status: 'APPROVED', approvedById: actor.id, approvedAt: now,
+      approvedBody: notice.body,
+      approvedHash: notice.filePath ? (await fileFacts(notice.filePath)).fileHash : null,
+    },
   });
   return { ok: true, notice: { id: updated.id, status: updated.status } };
 }
@@ -104,6 +122,11 @@ export async function markSent(clinicId: string, noticeId: string, actorId: stri
   if (!notice) return { ok: false, reason: 'NOT_FOUND' };
   if (notice.status !== 'APPROVED') return { ok: false, reason: 'BAD_STATE' };
   if (notice.approvedBody == null || notice.approvedBody !== notice.body) return { ok: false, reason: 'BODY_CHANGED' };
+  // and the file must still be the file that was approved, byte for byte
+  if (notice.filePath) {
+    const current = await fileFacts(notice.filePath);
+    if (!notice.approvedHash || current.fileHash !== notice.approvedHash) return { ok: false, reason: 'FILE_CHANGED' };
+  }
 
   const updated = await prisma.labNotice.update({
     where: { id: notice.id },
