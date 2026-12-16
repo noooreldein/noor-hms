@@ -22,10 +22,12 @@ const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
 
 /** The collection windows a lab sells. A visit has a window, not a minute: the route is built from them. */
 const WINDOWS: { startHour: number; endHour: number; label: string }[] = [
-  { startHour: 9, endHour: 11, label: '٩ – ١١ ص' },
-  { startHour: 11, endHour: 13, label: '١١ – ١ م' },
-  { startHour: 13, endHour: 15, label: '١ – ٣ م' },
-  { startHour: 15, endHour: 17, label: '٣ – ٥ م' },
+  // labels are words, not «9 – 11»: a dash between two numbers is exactly what bidi reorders,
+  // and «من ٩ إلى ١١ ص» is how an Egyptian receptionist says it anyway
+  { startHour: 9, endHour: 11, label: 'من ٩ إلى ١١ ص' },
+  { startHour: 11, endHour: 13, label: 'من ١١ إلى ١ م' },
+  { startHour: 13, endHour: 15, label: 'من ١ إلى ٣ م' },
+  { startHour: 15, endHour: 17, label: 'من ٣ إلى ٥ م' },
 ];
 
 /** The chosen day plus a window, as the two instants the order stores. */
@@ -232,10 +234,11 @@ export default function NewOrderPage() {
                 })} className="h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm text-ink">{t.nameAr}</span>
-                {/* one LTR run, so the code stays before its unit: an RTL line splits two LTR
-                    runs around a neutral separator and lays them out backwards */}
-                <span className="block text-[11px] text-soft" dir="ltr">
-                  {t.code}{t.unit ? ` · ${t.unit}` : ''}
+                {/* the block stays in the page's RTL flow so the line sits under the name on the
+                    same edge; one inline LTR run inside it keeps the code before its unit, because
+                    an RTL line splits two LTR runs around a neutral separator and reverses them */}
+                <span className="block text-[11px] text-soft">
+                  <span dir="ltr">{t.code}{t.unit ? ` · ${t.unit}` : ''}</span>
                 </span>
               </span>
               <span className="shrink-0 font-mono text-xs text-soft">{egp(t.priceMinor)}</span>
