@@ -25,7 +25,8 @@
     "check:bidi": "node scripts/check-bidi-separators.mjs",
     "check:surface": "node scripts/check-surface.mjs",
     "check:overflow": "node scripts/check-overflow.mjs",
-    "audit:money:repair": "node scripts/audit-money-repair.mjs"
+    "audit:money:repair": "node scripts/audit-money-repair.mjs",
+    "pretest": "node scripts/edition.mjs prepare"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
