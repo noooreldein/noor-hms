@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/auth';
 import { bad } from '@/lib/api';
 import { NOT_DELETED } from '@/lib/soft-delete';
 import { recordAudit, requestMeta, userActor } from '@/lib/audit';
+import { CLINICAL_RELATIONS } from '@/lib/edition-extras';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (error) return error;
   const includeFiles = req.nextUrl.searchParams.get('files') === '1';
 
-  const patient = await prisma.patient.findFirst({
+  const patient: any = await prisma.patient.findFirst({
     where: { id: params.id, clinicId: session.clinicId!, ...NOT_DELETED },
     include: {
       clinic: { select: { name: true, phone: true, address: true } },
@@ -28,11 +29,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         orderBy: { date: 'desc' },
         include: { doctor: { select: { name: true, specialty: true } } },
       },
-      prescriptions: {
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
-        include: { doctor: { select: { name: true } } },
-      },
+      ...(CLINICAL_RELATIONS as any),
       invoices: { where: { deletedAt: null }, orderBy: { issuedAt: 'desc' } },
       attachments: {
         where: { deletedAt: null },
@@ -57,15 +54,15 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       gender: patient.gender, birthDate: patient.birthDate, address: patient.address,
       notes: patient.notes, createdAt: patient.createdAt,
     },
-    appointments: patient.appointments.map(a => ({
+    appointments: patient.appointments.map((a: any) => ({
       id: a.id, date: a.date, status: a.status, reason: a.reason, notes: a.notes,
       doctor: a.doctor.name, specialty: a.doctor.specialty,
     })),
-    prescriptions: patient.prescriptions.map(p => ({
+    prescriptions: patient.prescriptions.map((p: any) => ({
       id: p.id, createdAt: p.createdAt, diagnosis: p.diagnosis,
       medications: p.medications, notes: p.notes, doctor: p.doctor.name,
     })),
-    invoices: patient.invoices.map(i => ({
+    invoices: patient.invoices.map((i: any) => ({
       id: i.id, number: i.number, subtotalMinor: i.subtotalMinor,
       discountMinor: i.discountMinor, taxMinor: i.taxMinor,
       totalMinor: i.totalMinor, paidMinor: i.paidMinor,

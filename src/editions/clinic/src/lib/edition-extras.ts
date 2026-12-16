@@ -42,3 +42,25 @@ export async function shelfItems(clinicId: string): Promise<ShelfItemLine[]> {
     select: { id: true, name: true, stock: true, minStock: true, expiryDate: true },
   });
 }
+
+/**
+ * The clinical relations a patient record carries in this edition.
+ *
+ * Spread into a Prisma `include`: a visit note, a vital sign and a prescription
+ * belong to a consultation, so a laboratory's patient record has none of them
+ * and its client has no model to ask for.
+ */
+export const CLINICAL_RELATIONS = {
+  prescriptions: {
+    where: { deletedAt: null },
+    orderBy: { createdAt: 'desc' },
+    include: { doctor: { select: { name: true } } },
+  },
+  visitNotes: {
+    where: { deletedAt: null },
+    orderBy: { createdAt: 'desc' },
+    include: { doctor: { select: { name: true, specialty: true } } },
+    take: 100,
+  },
+  vitals: { where: { deletedAt: null }, orderBy: { measuredAt: 'desc' }, take: 200 },
+};

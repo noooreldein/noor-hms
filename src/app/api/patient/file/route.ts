@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { CLINICAL_RELATIONS } from '@/lib/edition-extras';
 import { requirePatient } from '@/lib/patient-auth';
 import { ok } from '@/lib/api';
 
@@ -7,7 +8,9 @@ export async function GET() {
   const { session, error } = await requirePatient();
   if (error) return error;
 
-  const records = await prisma.patient.findMany({
+  // the include carries the edition's clinical relations, so the row type is
+  // read loosely here: the lab's version of them is empty
+  const records = (await prisma.patient.findMany({
     where: { patientUserId: session.userId, deletedAt: null },
     include: {
       appointments: {
@@ -15,22 +18,18 @@ export async function GET() {
         orderBy: { date: 'desc' },
         include: { doctor: { select: { name: true } }, clinic: { select: { name: true } } },
       },
-      prescriptions: {
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
-        include: { doctor: { select: { name: true } }, clinic: { select: { name: true } } },
-      },
-    },
-  });
+      ...(CLINICAL_RELATIONS as any),
+    } as any,
+  })) as any[];
 
   const visits: any[] = [];
   const prescriptions: any[] = [];
   for (const r of records) {
-    r.appointments.forEach(a => visits.push({
+    ((r.appointments ?? []) as any[]).forEach((a: any) => visits.push({
       id: a.id, date: a.date, status: a.status, reason: a.reason,
       doctor: a.doctor.name, clinic: a.clinic.name,
     }));
-    r.prescriptions.forEach(p => prescriptions.push({
+    ((r as any).prescriptions ?? []).forEach((p: any) => prescriptions.push({
       id: p.id, diagnosis: p.diagnosis, medications: p.medications, notes: p.notes,
       createdAt: p.createdAt, doctor: p.doctor.name, clinic: p.clinic.name,
     }));

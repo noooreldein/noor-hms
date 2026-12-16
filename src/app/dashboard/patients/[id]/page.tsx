@@ -12,13 +12,11 @@ import { useToast } from '@/components/ui/Toast';
 import { fmtDate, fmtDateTime } from '@/lib/dates';
 import { fmtEGP } from '@/lib/money';
 import { GENDER_OPTIONS, genderLabel } from '@/lib/gender';
-import { VisitNoteEditor } from '@/components/VisitNoteEditor';
-import { VitalsPanel } from '@/components/VitalsPanel';
 import { isolateLtrRuns } from '@/lib/ltr-isolate';
 import { DateField } from '@/components/ui/DateField';
 import { Ident } from '@/components/ui/Ident';
 import { DateText } from '@/components/Unit';
-import { ClinicalVisitsPanel } from '@/components/ClinicalVisitsPanel';
+import { ClinicalVisitsPanel, VisitNoteEditor, VitalsPanel } from '@/lib/edition-clinical';
 
 /** Numbers, dates and drug names stay whole inside Arabic text on screen too. */
 const iso = (value: unknown) => isolateLtrRuns(String(value ?? ''));
@@ -177,8 +175,8 @@ export default function PatientFilePage() {
           className="lg:col-span-3"
           appointments={data.visits}
           notes={data.visitNotes}
-          onRecord={a => { setVisitTarget(a); setVisitOpen(true); }}
-          onCopy={async n => {
+          onRecord={(a: any) => { setVisitTarget(a); setVisitOpen(true); }}
+          onCopy={async (n: any) => {
             try {
               await api(`/api/patients/${id}/visits`, { method: 'POST', body: { doctorId: n.doctorId, copyFromId: n.id } });
               toast('تم سحب الزيارة لزيارة جديدة — راجعها وعدّلها'); load();

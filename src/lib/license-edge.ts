@@ -46,7 +46,7 @@ export const FEATURE_NAMES: Record<string, string> = {
   // payload that mentions it is ignored rather than mapped to a module that
   // does not exist in this build
   ...(IS_LAB ? {} : { pharmacy: 'الصيدلية' }),
-  prescriptions: 'الروشتات',
+  ...(IS_LAB ? {} : { prescriptions: 'الروشتات' }),
   whatsapp: 'رسائل الواتساب',
   audit: 'سجل التدقيق',
 };
@@ -63,8 +63,12 @@ export const FEATURE_ROUTES: [string, string][] = [
         ['/api/stock', 'pharmacy'],
         ['/dashboard/pharmacy', 'pharmacy'],
       ] as [string, string][])),
-  ['/api/prescriptions', 'prescriptions'],
-  ['/dashboard/prescriptions', 'prescriptions'],
+  ...(IS_LAB
+    ? []
+    : ([
+        ['/api/prescriptions', 'prescriptions'],
+        ['/dashboard/prescriptions', 'prescriptions'],
+      ] as [string, string][])),
   ['/api/whatsapp', 'whatsapp'],
   ['/dashboard/whatsapp', 'whatsapp'],
   ['/api/admin/audit', 'audit'],

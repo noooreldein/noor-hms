@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/db';
+import { CLINICAL_RELATIONS } from '@/lib/edition-extras';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { NOT_DELETED, softDeletePatient } from '@/lib/soft-delete';
@@ -20,20 +21,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         orderBy: { date: 'desc' },
         include: { doctor: { select: { name: true, specialty: true } } },
       },
-      prescriptions: {
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
-        include: { doctor: { select: { name: true } } },
-      },
       invoices: { where: { deletedAt: null }, orderBy: { issuedAt: 'desc' } },
-      visitNotes: {
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
-        include: { doctor: { select: { name: true, specialty: true } } },
-        take: 100,
-      },
-      vitals: { where: { deletedAt: null }, orderBy: { measuredAt: 'desc' }, take: 200 },
-    },
+      // the clinical file is the clinic edition's; the lab's record has none
+      ...(CLINICAL_RELATIONS as any),
+    } as any,
   });
   if (!patient) return bad('المريض غير موجود', 404);
 
@@ -49,10 +40,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       gender: patient.gender, birthDate: patient.birthDate, address: patient.address,
       notes: patient.notes, nationalId: patient.nationalId, createdAt: patient.createdAt,
     },
-    visitNotes: patient.visitNotes,
-    vitals: patient.vitals,
+    visitNotes: (patient as any).visitNotes ?? [],
+    vitals: (patient as any).vitals ?? [],
     visits: patient.appointments,
-    prescriptions: patient.prescriptions,
+    prescriptions: (patient as any).prescriptions ?? [],
     invoices: patient.invoices,
     attachments,
   });

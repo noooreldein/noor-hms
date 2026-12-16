@@ -1,4 +1,5 @@
 'use client';
+import { IS_CLINIC } from '@/lib/edition';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -11,7 +12,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: '/patient', label: 'الرئيسية', icon: 'home' },
   { href: '/patient/doctors', label: 'احجز دكتور', icon: 'search' },
   { href: '/patient/appointments', label: 'مواعيدي', icon: 'clock' },
-  { href: '/patient/prescriptions', label: 'روشتاتي', icon: 'rx' },
+  ...(IS_CLINIC ? [{ href: '/patient/prescriptions', label: 'روشتاتي', icon: 'rx' as IconName }] : []),
   { href: '/patient/file', label: 'ملفي الطبي', icon: 'heart' },
   { href: '/patient/invoices', label: 'فواتيري', icon: 'receipt' },
   { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },

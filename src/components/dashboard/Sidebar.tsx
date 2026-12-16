@@ -9,7 +9,7 @@ const ICONS: Record<string, string> = {
   patients: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   calendar: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   doctor: 'M12 2v6m0 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 8v12M9 22h6M5 12H2m20 0h-3',
-  rx: 'M18 2h-3a5 5 0 0 0-5 5c0 2 1 3 1 3l-6 6a2 2 0 1 0 3 3l6-6s1 1 3 1a5 5 0 0 0 0-10h-2M11 7l2 2m5-5-2 2',
+  ...(IS_CLINIC ? { rx: 'M18 2h-3a5 5 0 0 0-5 5c0 2 1 3 1 3l-6 6a2 2 0 1 0 3 3l6-6s1 1 3 1a5 5 0 0 0 0-10h-2M11 7l2 2m5-5-2 2' } : {}),
   // the shelf glyph only exists in the clinic edition
   ...(IS_CLINIC
     ? { pharmacy: 'M12 2v20M2 12h20M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' }
@@ -29,7 +29,7 @@ const NAV = [
   { href: '/dashboard/patients', label: 'المرضى', icon: 'patients' },
   { href: '/dashboard/appointments', label: 'المواعيد', icon: 'calendar' },
   { href: '/dashboard/doctors', label: 'الأطباء', icon: 'doctor' },
-  { href: '/dashboard/prescriptions', label: 'الروشتات', icon: 'rx' },
+  ...(IS_CLINIC ? [{ href: '/dashboard/prescriptions', label: 'الروشتات', icon: 'rx' }] : []),
   // the pharmacy is the clinic edition's; the lab edition has no shelf
   ...(IS_CLINIC ? [{ href: '/dashboard/pharmacy', label: 'الصيدلية', icon: 'pharmacy' }] : []),
   { href: '/dashboard/billing', label: 'الفواتير', icon: 'invoice' },

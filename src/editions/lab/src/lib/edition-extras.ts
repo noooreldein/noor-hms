@@ -33,3 +33,6 @@ export interface ShelfItemLine {
 export async function shelfItems(_clinicId: string): Promise<ShelfItemLine[]> {
   return [];
 }
+
+/** A laboratory's patient record carries no clinical relations. */
+export const CLINICAL_RELATIONS = {};
