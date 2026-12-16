@@ -24,6 +24,7 @@ const DB_TESTS = [
   'src/lib/__tests__/credit-note-number.test.ts',
   'src/lib/__tests__/credit-notes-db.test.ts',
   'src/lib/__tests__/doctor-share-credit.test.ts',
+  'src/lib/__tests__/lab-alerts-db.test.ts',
   'src/lib/__tests__/money-audit-db.test.ts',
   'src/lib/__tests__/money-db.test.ts',
   'src/lib/__tests__/payout-overlap-db.test.ts',

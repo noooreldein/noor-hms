@@ -12,7 +12,10 @@ import { prisma } from './db';
 export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'RESTORE' | 'EXPORT' | 'LINK';
 export type AuditEntity =
   | 'Patient' | 'Prescription' | 'Invoice' | 'Payment' | 'Appointment' | 'MedicalAttachment'
-  | 'VisitNote' | 'Vital' | 'Dispense';
+  | 'VisitNote' | 'Vital' | 'Dispense'
+  // the laboratory: a critical alert being acknowledged is a clinical act and
+  // belongs in the trail with the rest of them
+  | 'LabAlert' | 'LabResult' | 'LabOrder' | 'Specimen';
 
 /**
  * The fields worth keeping per entity. Deliberately excludes secrets and file
@@ -20,6 +23,10 @@ export type AuditEntity =
  * no business being copied into every audit row.
  */
 export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
+  LabAlert: ['resultId', 'flag', 'acknowledgedById', 'acknowledgedAt', 'acknowledgedChannel', 'acknowledgedNote'],
+  LabResult: ['status', 'valueNumeric', 'valueText', 'flag', 'authorisedById', 'authorisedAt', 'releasedAt'],
+  LabOrder: ['status', 'priority', 'totalMinor', 'releasedAt'],
+  Specimen: ['barcode', 'status', 'rejectionReason'],
   Patient: ['name', 'phone', 'email', 'gender', 'birthDate', 'address', 'notes', 'patientUserId', 'deletedAt'],
   Prescription: ['patientId', 'doctorId', 'diagnosis', 'medications', 'notes', 'deletedAt'],
   Invoice: [

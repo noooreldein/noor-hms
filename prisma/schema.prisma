@@ -1330,3 +1330,37 @@ model LabResult {
   @@index([clinicId, status])
   @@index([patientId, testId, createdAt])
 }
+
+/// A critical value, and the person who made sure a human knew about it.
+///
+/// It is written in the same transaction as the result, so there is no path that
+/// stores a critical value without one. Until it is acknowledged, the result
+/// cannot be released and the patient is not told anything: a "result is ready"
+/// message for a potassium of 7.2 is worse than silence.
+model LabAlert {
+  id        String   @id @default(cuid())
+  clinicId  String
+  resultId  String
+  orderId   String
+  patientId String
+  testId    String
+  /// CRITICAL_LOW | CRITICAL_HIGH
+  flag      String
+  /// The value as printed, so the person on the phone reads it correctly.
+  valueText String?
+  /// The doctor who ordered it, when there is one.
+  doctorId  String?
+  createdAt DateTime @default(now())
+
+  /// Null until a person takes responsibility. The front desk may acknowledge by
+  /// phone, which is what actually happens in a lab at 11pm.
+  acknowledgedById      String?
+  acknowledgedAt        DateTime?
+  /// PLATFORM | PHONE
+  acknowledgedChannel   String?
+  acknowledgedNote      String?
+
+  @@index([clinicId, acknowledgedAt])
+  @@index([resultId])
+  @@index([clinicId, createdAt])
+}
