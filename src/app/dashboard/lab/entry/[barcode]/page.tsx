@@ -32,7 +32,7 @@ export default function EntryPage() {
   const [data, setData] = useState<any>(null);
   const [missing, setMissing] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
-  const [saved, setSaved] = useState<Record<string, { flag: string | null; resultId: string; status: string }>>({});
+  const [saved, setSaved] = useState<Record<string, { resultId: string; status: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -43,11 +43,11 @@ export default function EntryPage() {
       .then(d => {
         setData(d);
         const v: Record<string, string> = {};
-        const s: Record<string, { flag: string | null; resultId: string; status: string }> = {};
+        const s: Record<string, { resultId: string; status: string }> = {};
         for (const line of d.lines as Line[]) {
           if (line.result) {
             v[line.orderLineId] = line.result.valueNumeric != null ? String(line.result.valueNumeric) : (line.result.valueText ?? '');
-            s[line.orderLineId] = { flag: null, resultId: line.result.id, status: line.result.status };
+            s[line.orderLineId] = { resultId: line.result.id, status: line.result.status };
           }
         }
         setValues(v);
@@ -74,7 +74,7 @@ export default function EntryPage() {
           valueText: Number.isFinite(numeric) ? null : raw,
         },
       });
-      setSaved(s => ({ ...s, [line.orderLineId]: { flag: res.flag, resultId: res.result.id, status: res.result.status } }));
+      setSaved(s => ({ ...s, [line.orderLineId]: { resultId: res.result.id, status: res.result.status } }));
       setNote('');
     } catch (e: any) {
       setNote(e?.message ?? 'مش قادر أحفظ');

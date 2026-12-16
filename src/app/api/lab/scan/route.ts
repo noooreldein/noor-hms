@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
         result: line.result
           ? {
               id: line.result.id, status: line.result.status, valueNumeric: line.result.valueNumeric,
-              valueText: line.result.valueText, unit: line.result.unit, flag: line.result.flag,
+              valueText: line.result.valueText, unit: line.result.unit,
               rangeLow: line.result.rangeLow, rangeHigh: line.result.rangeHigh,
             }
           : null,

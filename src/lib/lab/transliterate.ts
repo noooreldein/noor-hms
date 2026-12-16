@@ -57,7 +57,7 @@ const WORDS: Record<string, string> = {
   'سارة': 'Sara', 'منى': 'Mona', 'سمير': 'Samir', 'حسن': 'Hassan', 'حسين': 'Hussein',
   'سلمى': 'Salma', 'فاطمة': 'Fatma', 'الزهراء': 'Elzahraa', 'مصطفى': 'Mostafa',
   'إبراهيم': 'Ibrahim', 'يوسف': 'Youssef', 'علي': 'Ali', 'السيد': 'Elsayed',
-  'الشافعي': 'Elshafy', 'النيل': 'Elnil', 'د': 'Dr.', 'معمل': 'Lab',
+  'الشافعي': 'Elshafy', 'النيل': 'Elnil', 'د': 'Dr.', 'د.': 'Dr.', 'معمل': 'Lab',
 };
 
 export function transliterate(text: string | null | undefined): string {

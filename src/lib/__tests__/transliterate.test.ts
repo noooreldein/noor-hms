@@ -9,7 +9,8 @@ describe('transliteration for the English half of a report', () => {
   });
 
   it('keeps the honorific and capitalises words', () => {
-    expect(transliterate('د. هالة كامل')).toMatch(/^D\./);
+    // «د.» is «Dr.», not a truncated «D.»
+    expect(transliterate('د. هالة كامل')).toMatch(/^Dr\. /);
   });
 
   it('returns an empty string for nothing, rather than "null"', () => {

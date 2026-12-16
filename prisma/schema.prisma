@@ -1357,16 +1357,10 @@ model LabResult {
   valueNumeric Float?
   valueText    String?
   unit         String?
-  /// LOW | NORMAL | HIGH | CRITICAL_LOW | CRITICAL_HIGH | ABNORMAL
-  flag         String?
   /// The range the flag was decided against, copied so an old report still reads
   /// the way it did when it was signed.
   rangeLow     Float?
   rangeHigh    Float?
-  /// The previous value for the same patient and test, and whether this one
-  /// moved enough to be worth a second look.
-  previousValue Float?
-  deltaFlag     Boolean @default(false)
   comment       String?
   enteredById   String?
   enteredAt     DateTime?

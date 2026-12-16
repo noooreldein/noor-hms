@@ -125,6 +125,10 @@ export default function ReportPage() {
             <span className="text-soft">المريض: </span>
             <span className="font-bold text-ink">{data.patient.name}</span>
             <span className="text-soft"> · {data.patient.gender} · {age(data.patient.birthDate)}</span>
+            <div className="mt-0.5 text-[11px] text-soft">
+              ملف: <span dir="ltr" className="font-mono">{data.patientFileNo}</span>
+              {data.patient.nationalId && <> · قومي: <span dir="ltr" className="font-mono">{digits(data.patient.nationalId, style)}</span></>}
+            </div>
           </div>
           <div>
             <span className="text-soft">الطبيب المحوّل: </span>
@@ -133,6 +137,15 @@ export default function ReportPage() {
           <div>
             <span className="text-soft">تاريخ الطلب: </span>
             <span dir="ltr" className="font-mono text-ink">{fmt(data.order.orderedAt)}</span>
+          </div>
+          <div>
+            <span className="text-soft">سحب العينة: </span>
+            <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
+              {data.specimens?.[0]?.collectedAt ? fmt(data.specimens[0].collectedAt) : '—'}
+            </span>
+            {data.specimens?.[0]?.receivedAt && (
+              <span className="text-soft"> · استلام المعمل: <span dir="ltr" className="whitespace-nowrap font-mono">{fmt(data.specimens[0].receivedAt)}</span></span>
+            )}
           </div>
           <div>
             <span className="text-soft">تاريخ الإفراج: </span>
@@ -210,7 +223,12 @@ export default function ReportPage() {
           ))}
         </div>
 
-        <div className="mt-4 border-t border-line pt-2 text-[10px] text-soft">
+        <div className="mt-3 text-[10px] text-soft">
+          صادر من: {data.lab.name} — {data.lab.address}
+          <span className="ms-1" dir="ltr">Issued by {data.lab.name}.</span>
+        </div>
+
+        <div className="mt-2 border-t border-line pt-2 text-[10px] text-soft">
           {data.order.releasedAt ? (
             <>
               <div>هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونياً في {fmt(data.order.releasedAt)}. أي تعديل بعد الإفراج يظهر كتقرير معدَّل ويحمل سببه.</div>

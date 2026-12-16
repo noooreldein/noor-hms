@@ -84,7 +84,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!prisma || !ready) return;
-  await prisma.labAlert.deleteMany({ where: { clinicId } });
   await prisma.labResult.deleteMany({ where: { clinicId } });
   await prisma.specimen.deleteMany({ where: { clinicId } });
   await prisma.labOrder.deleteMany({ where: { clinicId } });
@@ -195,8 +194,7 @@ describe('a result', () => {
     // the range is the lab's own configuration, copied onto the row so a printed report
     // can show the number beside it
     expect(result.rangeLow).toBe(range?.low);
-    // and nothing else: no flag, no alert, no comparison recorded as a verdict
-    expect(result.flag).toBeNull();
+    // and nothing else: no flag column, no alert, no comparison recorded as a verdict
   });
 
   itDb('raises nothing when a value falls outside the range', async () => {
@@ -206,9 +204,7 @@ describe('a result', () => {
 
     expect(result.valueNumeric).toBe(7.2);
     expect(result.rangeHigh).toBe(5.1);
-    expect(result.flag).toBeNull();
-    // the system formed no view, so there is nothing to escalate
-    expect(await prisma!.labAlert.count({ where: { clinicId } })).toBe(0);
+    // the system formed no view of the number, so there is nothing to escalate
   });
 });
 

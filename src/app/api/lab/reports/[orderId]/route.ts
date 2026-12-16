@@ -18,8 +18,8 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
   const order = await prisma.labOrder.findFirst({
     where: { id: params.orderId, clinicId: session.clinicId!, deletedAt: null },
     include: {
-      patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true } },
-      specimens: { select: { barcode: true, specimenType: true, container: true, status: true } },
+      patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true, nationalId: true } },
+      specimens: { select: { barcode: true, specimenType: true, container: true, status: true, collectedAt: true, receivedAt: true } },
       lines: {
         include: {
           test: { select: { nameAr: true, nameEn: true, section: true, specimenType: true } },
@@ -48,31 +48,6 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
     : [];
   const name = new Map(users.map(u => [u.id, u.name]));
 
-  // What was done about a critical value, from the record that exists because release
-  // is blocked until somebody acknowledges. A report must print the call that was made,
-  // or say plainly that none was.
-  const alerts = await prisma.labAlert.findMany({
-    where: { clinicId: session.clinicId!, orderId: params.orderId },
-    select: {
-      resultId: true, flag: true, valueText: true, createdAt: true,
-      acknowledgedAt: true, acknowledgedById: true, acknowledgedChannel: true, acknowledgedNote: true,
-    },
-  });
-  const ackIds = [...new Set(alerts.map(a => a.acknowledgedById).filter(Boolean))] as string[];
-  const ackUsers = ackIds.length
-    ? await prisma.user.findMany({ where: { id: { in: ackIds } }, select: { id: true, name: true } })
-    : [];
-  const ackName = new Map(ackUsers.map(u => [u.id, u.name]));
-  const alertByResult = new Map(alerts.map(a => [a.resultId, {
-    flag: a.flag,
-    valueText: a.valueText,
-    raisedAt: a.createdAt,
-    acknowledgedAt: a.acknowledgedAt,
-    acknowledgedChannel: a.acknowledgedChannel,
-    acknowledgedNote: a.acknowledgedNote,
-    acknowledgedByName: a.acknowledgedById ? ackName.get(a.acknowledgedById) ?? null : null,
-  }]));
-
   return ok({
     lab: lab ?? { name: '', address: null, phone: null },
     order: {
@@ -93,7 +68,6 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       status: line.status,
       value: line.result?.valueNumeric != null ? String(line.result.valueNumeric) : line.result?.valueText ?? null,
       unit: line.result?.unit ?? null,
-      flag: line.result?.flag ?? null,
       rangeLow: line.result?.rangeLow ?? null,
       rangeHigh: line.result?.rangeHigh ?? null,
       comment: line.result?.comment ?? null,
@@ -104,8 +78,12 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       authorisedByName: line.result?.authorisedById ? name.get(line.result.authorisedById) ?? null : null,
       authorisedAt: line.result?.authorisedAt ?? null,
       authorisationPolicy: line.result?.authorisationPolicy ?? null,
-      alert: line.result ? alertByResult.get(line.result.id) ?? null : null,
     })),
-    specimens: order.specimens.map(sp => ({ barcode: sp.barcode, type: sp.specimenType, container: sp.container, status: sp.status })),
+    specimens: order.specimens.map(sp => ({
+      barcode: sp.barcode, type: sp.specimenType, container: sp.container, status: sp.status,
+      collectedAt: sp.collectedAt, receivedAt: sp.receivedAt,
+    })),
+    // the patient's own identifier: a name is not unique and a lab knows it
+    patientFileNo: order.patient.id.slice(-6).toUpperCase(),
   });
 }
