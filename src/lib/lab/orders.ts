@@ -299,10 +299,16 @@ export async function enterResult(clinicId: string, input: EntryInput) {
   });
   const delta = deltaExceeded(previous?.valueNumeric ?? null, input.valueNumeric ?? null, input.deltaFraction ?? DEFAULT_DELTA_FRACTION);
 
+  // The tube this line's value belongs to — and if the lab refused that tube, there is
+  // no result to enter. A rejected specimen is a redraw, not a warning: filing a value
+  // against it is how a result ends up attached to a sample nobody accepted.
   const specimen = await prisma.specimen.findFirst({
-    where: { orderId: line.order.id, specimenType: line.test.specimenType },
-    select: { id: true },
+    where: { orderId: line.order.id, specimenType: line.test.specimenType, container: line.test.container ?? null },
+    select: { id: true, status: true, rejectionReason: true },
   });
+  if (specimen?.status === 'REJECTED') {
+    throw new Error(`العينة مرفوضة${specimen.rejectionReason ? ` (${specimen.rejectionReason})` : ''} — لازم سحب تاني قبل إدخال نتيجة`);
+  }
 
   const saved = await prisma.$transaction(async tx => {
     const result = await tx.labResult.upsert({

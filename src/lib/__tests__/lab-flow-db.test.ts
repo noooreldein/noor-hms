@@ -170,6 +170,23 @@ describe('the specimen', () => {
 });
 
 describe('a result', () => {
+  itDb('is refused outright when the lab rejected that tube', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [potassiumId] });
+    const specimens = await accession(clinicId, order.id);
+    await prisma!.specimen.update({
+      where: { id: specimens[0].id },
+      data: { status: 'REJECTED', rejectionReason: 'هيموليزد' },
+    });
+
+    // not a warning on the screen: the value does not exist, so nobody can file one
+    await expect(
+      enterResult(clinicId, { orderLineId: order.lines[0].id, valueNumeric: 4.2, enteredById: 'tech-1' }),
+    ).rejects.toThrow(/مرفوضة/);
+
+    const stored = await prisma!.labResult.findUnique({ where: { orderLineId: order.lines[0].id } });
+    expect(stored).toBeNull();
+  });
+
   itDb('is flagged against the range, and a normal value raises no alert', async () => {
     const order = await createOrder(clinicId, { patientId, testIds: [glucoseId], orderingDoctorId: doctorId });
     const line = order.lines[0];

@@ -22,6 +22,7 @@ const SHOTS = [
   ['worklist', '/dashboard/lab/worklist'],
   ['entry', '/dashboard/lab/entry/SP-100247'],
   ['entry2', '/dashboard/lab/entry/SP-100243'],
+  ['authorise', '/dashboard/lab/authorise'],
   ['critical', '/dashboard/lab/critical'],
   ['sections', '/dashboard/lab/sections'],
 ];

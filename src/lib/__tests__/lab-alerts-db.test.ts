@@ -125,6 +125,15 @@ describe('a critical result', () => {
     expect(await openAlerts(clinicId)).toHaveLength(0);
   });
 
+  itDb('acknowledging takes the phone call, not the finding', async () => {
+    // The desk saying «الدكتور اتصل» closes the alert. It does not make a potassium of
+    // 7.2 normal: the result keeps its flag and its range, and the report still prints
+    // «مرتفع بشكل خطير» after the alert is gone.
+    const result = await prisma!.labResult.findUnique({ where: { id: resultId } });
+    expect(result?.flag).toBe('CRITICAL_HIGH');
+    expect(result?.valueNumeric).toBe(7.2);
+  });
+
   itDb('refuses to acknowledge the same alert twice', async () => {
     expect(await acknowledgeAlert(clinicId, alertId, 'desk-2', 'PLATFORM', null)).toEqual({
       ok: false, reason: 'ALREADY',

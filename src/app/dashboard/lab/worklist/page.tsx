@@ -196,7 +196,7 @@ export default function WorklistPage() {
                           the same otherwise, and they are not the same job */}
                       <span className="mt-0.5 block text-[11px] text-soft sm:hidden">
                         {STATUS_LABEL[r.status] ?? r.status}
-                        {r.barcode && <> · <span dir="ltr" className="whitespace-nowrap font-mono">{r.barcode}</span></>}
+                        {r.barcode && <> · <span dir="ltr" className="select-all whitespace-nowrap font-mono">{r.barcode}</span></>}
                       </span>
                     </td>
                     <td className="td">
@@ -210,7 +210,7 @@ export default function WorklistPage() {
                     <td className="td hidden sm:table-cell">
                       {r.barcode ? (
                         <Link href={`/dashboard/lab/entry/${encodeURIComponent(r.barcode)}`}
-                          className="font-mono text-xs text-primary-text underline" dir="ltr">
+                          className="select-all font-mono text-xs text-primary-text underline" dir="ltr">
                           {r.barcode}
                         </Link>
                       ) : <span className="text-xs text-soft">لسه مفيش عينة</span>}

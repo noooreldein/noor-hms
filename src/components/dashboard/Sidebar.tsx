@@ -17,6 +17,7 @@ const ICONS: Record<string, string> = {
   // a test tube: the lab edition's first-class object, not the clinic's shelf
   ...(IS_LAB ? { lab: 'M9 2v6.5L4.6 17A3 3 0 0 0 7.2 21h9.6a3 3 0 0 0 2.6-4L15 8.5V2M9 2h6M7.5 14h9' } : {}),
   invoice: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M8 13h8m-8 4h5',
+  check: 'M20 6 9 17l-5-5',
   alert: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z',
   reports: 'M3 3v18h18M7 15l3-4 3 3 5-7',
@@ -37,6 +38,7 @@ const NAV = [
   ...(IS_CLINIC ? [{ href: '/dashboard/pharmacy', label: 'الصيدلية', icon: 'pharmacy' }] : []),
   // the lab edition works from a bench, so its first entry is the bench
   ...(IS_LAB ? [{ href: '/dashboard/lab/worklist', label: 'شغل المعمل', icon: 'lab' }] : []),
+  ...(IS_LAB ? [{ href: '/dashboard/lab/authorise', label: 'اعتماد النتايج', icon: 'check' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/critical', label: 'القيم الحرجة', icon: 'alert' }] : []),
   { href: '/dashboard/billing', label: 'الفواتير', icon: 'invoice' },
   { href: '/dashboard/messages', label: 'رسائل المرضى', icon: 'chat' },
