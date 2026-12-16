@@ -11,36 +11,9 @@ import { Prisma, type StockReason } from '@prisma/client';
 import { prisma } from './db';
 import { expiredMedicineMessage } from './pharmacy-messages';
 
-/** How many days before its expiry date a batch starts warning. */
-export const EXPIRY_WARN_DAYS = 30;
-
-export type ExpiryState = 'none' | 'ok' | 'expiring' | 'expired';
-
-export function daysUntil(expiryDate: Date | string | null | undefined, now: Date = new Date()): number | null {
-  if (!expiryDate) return null;
-  const end = new Date(expiryDate);
-  if (Number.isNaN(end.getTime())) return null;
-  const a = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
-  const b = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Math.round((a - b) / 86_400_000);
-}
-
-/**
- * Where a batch sits relative to its expiry date. A batch expires at the end of
- * its expiry day, so the day itself is still sellable ("expiring", not
- * "expired"); the day after is not.
- */
-export function expiryState(
-  expiryDate: Date | string | null | undefined,
-  now: Date = new Date(),
-  warnDays: number = EXPIRY_WARN_DAYS,
-): ExpiryState {
-  const days = daysUntil(expiryDate, now);
-  if (days == null) return 'none';
-  if (days < 0) return 'expired';
-  if (days <= warnDays) return 'expiring';
-  return 'ok';
-}
+import { EXPIRY_WARN_DAYS, daysUntil, expiryState } from './expiry';
+export { EXPIRY_WARN_DAYS, daysUntil, expiryState };
+export type { ExpiryState } from './expiry';
 
 export { expiredMedicineMessage } from './pharmacy-messages';
 

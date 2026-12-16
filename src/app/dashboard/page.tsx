@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
+import { CAPABILITIES } from '@/lib/edition-capabilities';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge, statusBadge } from '@/components/ui/Badge';
 import { Reveal } from '@/components/ui/Reveal';
@@ -78,6 +79,7 @@ export default function OverviewPage() {
           </div>
         </div>
         <div className="flex flex-col gap-4">
+          {CAPABILITIES.pharmacy && (
           <div className="card">
             <div className="card-head"><h3 className="font-bold">تنبيهات الصيدلية</h3>
               <Badge tone={data.lowStock.length ? 'amber' : 'green'}>{data.lowStock.length}</Badge></div>
@@ -92,6 +94,7 @@ export default function OverviewPage() {
               )) : <div className="py-2 text-center text-sm text-soft">المخزون سليم ✓</div>}
             </div>
           </div>
+          )}
           <div className="card">
             <div className="card-head"><h3 className="font-bold">المواعيد القادمة</h3></div>
             <div className="card-body">

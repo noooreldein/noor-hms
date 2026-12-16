@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { startOfDay, endOfDay } from '@/lib/dates';
+import { shelfSnapshot } from '@/lib/edition-extras';
 
 /** First instant of the current month, in server time (the clinic's own clock
  *  for a single-deployment install; the reports screen does the zoned version). */
@@ -23,7 +24,7 @@ export async function GET() {
       include: { patient: true, doctor: true }, orderBy: { date: 'asc' },
     }),
     prisma.invoice.findMany({ where: { clinicId: cid, deletedAt: null } }),
-    prisma.medicine.findMany({ where: { clinicId: cid } }),
+    shelfSnapshot(cid),
     prisma.appointment.findMany({
       where: { clinicId: cid, status: 'SCHEDULED', deletedAt: null, date: { gte: new Date() } },
       include: { patient: true, doctor: true }, orderBy: { date: 'asc' }, take: 5,

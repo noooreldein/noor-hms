@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
 import { monthKey } from '@/lib/dates';
 import { monthlyRevenue, summarizeByDoctor } from '@/lib/reports';
+import { shelfSnapshot } from '@/lib/edition-extras';
 
 /**
  * Analytics endpoint — the clinic's own numbers only.
@@ -31,7 +32,7 @@ export async function GET() {
       select: { id: true, date: true, status: true, doctorId: true },
     }),
     prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
-    prisma.medicine.findMany({ where: { clinicId: cid }, select: { stock: true, priceMinor: true } }),
+    shelfSnapshot(cid),
     prisma.doctor.findMany({ where: { clinicId: cid }, select: { id: true, name: true } }),
   ]);
 

@@ -4,7 +4,8 @@
   "private": true,
   "description": "مدار HMS — نظام إدارة العيادات SaaS متعدد المستأجرين: سجلات مرضى، مواعيد، روشتات، صيدلية، فواتير واشتراكات",
   "scripts": {
-    "dev": "next dev",
+    "prebuild": "node scripts/edition.mjs prepare",
+    "dev": "node scripts/edition.mjs prepare && next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -13,6 +14,7 @@
     "db:studio": "prisma studio",
     "test": "vitest run --passWithNoTests",
     "db:migrate": "prisma migrate deploy",
+    "db:migrate:lab": "node scripts/edition.mjs prepare lab && prisma migrate deploy --schema prisma-lab/schema.prisma",
     "db:reset": "prisma migrate reset",
     "typecheck": "tsc --noEmit",
     "harness": "node scripts/harness.mjs",

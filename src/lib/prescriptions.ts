@@ -10,7 +10,8 @@
  * counter where the patient is already waiting.
  */
 import { prisma } from './db';
-import { daysUntil, expiryState } from './pharmacy';
+import { daysUntil, expiryState } from './expiry';
+import { shelfItems } from './edition-extras';
 import { expiredMedicineMessage } from './pharmacy-messages';
 
 export interface PrescriptionMedication {
@@ -41,10 +42,8 @@ export async function preparePrescription(clinicId: string, raw: unknown): Promi
     return { ok: false, code: 'EMPTY', error: 'أضف دواءً واحداً على الأقل' };
   }
 
-  const shelf = await prisma.medicine.findMany({
-    where: { clinicId },
-    select: { id: true, name: true, stock: true, minStock: true, expiryDate: true },
-  });
+  // the shelf exists only in the clinic edition; the lab's version returns none
+  const shelf = await shelfItems(clinicId);
   const byId = new Map(shelf.map(m => [m.id, m as ShelfItem]));
   const byName = new Map(shelf.map(m => [fold(m.name), m as ShelfItem]));
 

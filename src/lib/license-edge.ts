@@ -10,6 +10,8 @@
  * When the header is missing (local development, tests, `next dev`) nothing is
  * enforced — the gate is what makes a copy licensed in the first place.
  */
+import { IS_LAB } from './edition';
+
 export type PlanLimits = { seats: number | null; branches: number | null; projects: number | null; invoices?: number | null };
 
 export type LicensePlan = {
@@ -40,7 +42,10 @@ export const FEATURE_NAMES: Record<string, string> = {
   invoices: 'الفواتير',
   patient_portal: 'بوابة المريض',
   queue: 'قائمة الانتظار',
-  pharmacy: 'الصيدلية',
+  // the lab edition has no pharmacy, so it never names the feature: a licence
+  // payload that mentions it is ignored rather than mapped to a module that
+  // does not exist in this build
+  ...(IS_LAB ? {} : { pharmacy: 'الصيدلية' }),
   prescriptions: 'الروشتات',
   whatsapp: 'رسائل الواتساب',
   audit: 'سجل التدقيق',
@@ -50,10 +55,14 @@ export const FEATURE_NAMES: Record<string, string> = {
 export const FEATURE_ROUTES: [string, string][] = [
   ['/api/queue', 'queue'],
   ['/dashboard/queue', 'queue'],
-  ['/api/dispenses', 'pharmacy'],
-  ['/api/medicines', 'pharmacy'],
-  ['/api/stock', 'pharmacy'],
-  ['/dashboard/pharmacy', 'pharmacy'],
+  ...(IS_LAB
+    ? []
+    : ([
+        ['/api/dispenses', 'pharmacy'],
+        ['/api/medicines', 'pharmacy'],
+        ['/api/stock', 'pharmacy'],
+        ['/dashboard/pharmacy', 'pharmacy'],
+      ] as [string, string][])),
   ['/api/prescriptions', 'prescriptions'],
   ['/dashboard/prescriptions', 'prescriptions'],
   ['/api/whatsapp', 'whatsapp'],

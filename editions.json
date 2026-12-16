@@ -1,0 +1,13 @@
+{
+  "clinic": {
+    "label": "نسخة العيادة",
+    "prisma": { "models": [], "enums": [] }
+  },
+  "lab": {
+    "label": "نسخة المعمل",
+    "prisma": {
+      "models": ["Medicine", "StockMovement", "Dispense", "DispenseLine"],
+      "enums": ["StockReason"]
+    }
+  }
+}
