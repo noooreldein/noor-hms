@@ -33,6 +33,14 @@ export async function GET(req: NextRequest) {
     resolvePolicy(session.clinicId!),
   ]);
 
+  // Whose work am I signing? The reviewer's first question, answered without opening
+  // the result — and the range, because «منخفض» without «12 – 17» asks for trust.
+  const enteredByIds = [...new Set(rows.map(r => r.enteredById).filter(Boolean))] as string[];
+  const enterers = enteredByIds.length
+    ? await prisma.user.findMany({ where: { id: { in: enteredByIds } }, select: { id: true, name: true } })
+    : [];
+  const entererName = new Map(enterers.map(u => [u.id, u.name]));
+
   return ok({
     policy,
     results: rows.map(r => ({
@@ -45,6 +53,9 @@ export async function GET(req: NextRequest) {
       unit: r.unit,
       flag: r.flag,
       enteredById: r.enteredById,
+      enteredByName: r.enteredById ? entererName.get(r.enteredById) ?? null : null,
+      rangeLow: r.rangeLow,
+      rangeHigh: r.rangeHigh,
       enteredAt: r.enteredAt,
       waitingMinutes: r.enteredAt ? Math.max(0, Math.round((Date.now() - r.enteredAt.getTime()) / 60000)) : null,
       isMine: r.enteredById === session.userId,

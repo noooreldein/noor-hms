@@ -22,6 +22,9 @@ interface Row {
   value: string | null;
   unit: string | null;
   flag: string | null;
+  enteredByName: string | null;
+  rangeLow: number | null;
+  rangeHigh: number | null;
   enteredAt: string | null;
   waitingMinutes: number | null;
   isMine: boolean;
@@ -92,7 +95,14 @@ export default function AuthorisePage() {
                   <div className="text-sm font-extrabold text-ink">{r.patientName}</div>
                   <div className="text-xs text-soft">
                     {r.testName} · <span dir="ltr" className="font-mono font-bold text-ink">{r.value ?? '—'} {r.unit ?? ''}</span>
+                    {/* the flag alone asks the reviewer to trust it; the range lets them check */}
+                    {r.rangeLow != null && r.rangeHigh != null && (
+                      <span dir="ltr" className="font-mono"> ({r.rangeLow} – {r.rangeHigh})</span>
+                    )}
                     {r.flag && r.flag !== 'NORMAL' && <> · <span className="font-bold text-warn-ink">{FLAG_TEXT[r.flag] ?? r.flag}</span></>}
+                  </div>
+                  <div className="text-[11px] text-soft">
+                    كتبها: {r.enteredByName ?? '—'}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
