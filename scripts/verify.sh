@@ -15,6 +15,10 @@ set -euo pipefail
 : "${AUTH_SECRET:?set AUTH_SECRET (32+ characters)}"
 PORT="${PORT:-3100}"
 
+# Migrations read DIRECT_URL (a pooled host cannot run them); locally the two are
+# the same database.
+export DIRECT_URL="${DIRECT_URL:-$DATABASE_URL}"
+
 # The app and the harness must agree on these three, and none of them has a
 # default in the code: without them the reminder job refuses to run and the
 # webhook cannot be checked. Generated per run so a stray value in a shell

@@ -11,6 +11,9 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  // migrations and introspection need a direct connection on a pooled host
+  // (Supabase: 5432 instead of the 6543 pooler); runtime keeps the pooled URL
+  directUrl = env("DIRECT_URL")
 }
 
 model User {

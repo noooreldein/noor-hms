@@ -20,6 +20,8 @@ jobs:
           --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/noor_ci?schema=public
+      # migrations read DIRECT_URL; in CI the pooler does not exist, so it is the same
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/noor_ci?schema=public
       AUTH_SECRET: ci-auth-secret-that-is-long-enough-for-hs256
     steps:
       - uses: actions/checkout@v4
