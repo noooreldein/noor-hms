@@ -47,6 +47,8 @@ async function main() {
       timezone: CAIRO,
       // three people work here, so AUTO resolves to a second signature
       labAuthorisationPolicy: 'AUTO',
+      // the analyser on the bench authenticates with this, not with a session
+      instrumentToken: 'lab-demo-instrument-token',
     },
   });
 

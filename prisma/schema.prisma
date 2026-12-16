@@ -55,6 +55,9 @@ model Clinic {
   waConnectedAt        DateTime?
   /// Why the last connection attempt failed, in the clinic's words.
   waLastError          String?
+  /// The token an analyser presents when it pushes results. One per lab, revocable by
+  /// clearing it; an instrument has no session and never will.
+  instrumentToken String?
   /// LATIN | ARABIC_INDIC — how the printed documents write digits. A setting, because
   /// both are printed in Egypt and a document that mixes them looks like two documents.
   numeralStyle         String @default("LATIN")

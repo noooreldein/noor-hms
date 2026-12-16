@@ -41,7 +41,7 @@ const itDb = (name: string, fn: () => Promise<void>) =>
     await fn();
   });
 
-const result = (over: Partial<{ sampleId: string; testCode: string; value: string }> = {}) => ({
+const result = (over: Partial<{ sampleId: string; testCode: string; value: string; instrumentFlag: string | null }> = {}) => ({
   sampleId: barcode,
   testCode: `K-${uniq}`,
   value: '4.1',
