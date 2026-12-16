@@ -19,23 +19,6 @@ const shared = {
   esbuild: { jsx: 'automatic' as const },
 };
 
-/**
- * The clinic edition's own tests.
- *
- * The lab edition does not carry the clinical or pharmacy modules at all — they were
- * moved out of `src/` in the edition split — so their test files fail to import there.
- * A suite that cannot import is not a failure of the lab: it is a test for code this
- * edition does not ship. They run where the code runs.
- */
-const IS_LAB = process.env.NEXT_PUBLIC_EDITION === 'lab';
-const CLINIC_ONLY_TESTS = [
-  '**/clinical-visits.test.ts',
-  '**/clinical-visits-screen.test.ts',
-  '**/vitals.test.ts',
-  '**/pharmacy.test.ts',
-  '**/pharmacy-db.test.ts',
-];
-
 const DB_TESTS = [
   'src/lib/__tests__/appointment-overlap.test.ts',
   'src/lib/__tests__/credit-note-number.test.ts',
@@ -59,7 +42,11 @@ const unitTest = {
   name: 'unit',
   environment: 'node',
   include: ['src/**/*.test.ts'],
-  exclude: ['**/node_modules/**', ...DB_TESTS, ...(IS_LAB ? CLINIC_ONLY_TESTS : [])],
+  // `src/editions/<edition>/src` is the tracked source of an edition's own files;
+  // `prepare` copies it into `src/` to run. Running the copy under editions/ as well
+  // would run the clinic's tests inside a lab checkout, which is how a lab suite went
+  // red on code it does not ship.
+  exclude: ['**/node_modules/**', 'src/editions/**', ...DB_TESTS],
   setupFiles: ['src/lib/__tests__/db-gate.ts'],
 };
 
@@ -67,7 +54,6 @@ const dbTest = {
   name: 'db',
   environment: 'node',
   include: DB_TESTS,
-  exclude: IS_LAB ? CLINIC_ONLY_TESTS : [],
   setupFiles: ['src/lib/__tests__/db-gate.ts'],
   // One database, one file at a time.
   //

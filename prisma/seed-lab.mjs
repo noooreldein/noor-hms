@@ -31,6 +31,7 @@ async function main() {
     prisma.labPackage.deleteMany(),
     prisma.labReferenceRange.deleteMany(),
     prisma.labTest.deleteMany(),
+    prisma.labSection.deleteMany(),
     prisma.patient.deleteMany(),
     prisma.doctor.deleteMany(),
     prisma.user.deleteMany(),
@@ -67,6 +68,17 @@ async function main() {
     data: { clinicId: clinic.id, name: DOCTORS[1], specialty: 'باطنة', phone: '01001234567', feeMinor: 0, slotMinutes: 20 },
   });
 
+  // ── the lab's own sections, in its own words ──────────────────────────────
+  for (const [i, [code, nameAr]] of [
+    ['CHEMISTRY', 'كيمياء'],
+    ['HAEMATOLOGY', 'هيماتولوجي'],
+    ['IMMUNOLOGY', 'مناعة'],
+    ['HORMONES', 'هرمونات'],
+    ['MICROBIOLOGY', 'أحياء دقيقة'],
+  ].entries()) {
+    await prisma.labSection.create({ data: { clinicId: clinic.id, code, nameAr, sortOrder: i * 10 } });
+  }
+
   // ── catalogue ──────────────────────────────────────────────────────────────
   const mk = async (data, ranges) => {
     const test = await prisma.labTest.create({ data: { clinicId: clinic.id, ...data } });
@@ -98,7 +110,7 @@ async function main() {
     [{ sex: 'ANY', unit: 'mmol/L', low: 3.5, high: 5.1, criticalLow: 2.8, criticalHigh: 6.5 }],
   );
   const tsh = await mk(
-    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'TSH', section: 'IMMUNOLOGY', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 24, priceMinor: EGP(120) },
+    { code: 'TSH', nameAr: 'هرمون الغدة الدرقية', nameEn: 'TSH', section: 'HORMONES', specimenType: 'BLOOD', container: 'SERUM', turnaroundHours: 24, priceMinor: EGP(120) },
     [{ sex: 'ANY', unit: 'mIU/L', low: 0.4, high: 4.5 }],
   );
   const culture = await mk(
@@ -130,7 +142,7 @@ async function main() {
   }
 
   // ── a day of orders ────────────────────────────────────────────────────────
-  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId }) => {
+  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId, tubes }) => {
     const total = packageId ? 0 : tests.reduce((s, t) => s + t.priceMinor, 0);
     const o = await prisma.labOrder.create({
       data: {
@@ -143,13 +155,20 @@ async function main() {
       },
       include: { lines: true },
     });
-    if (barcode) {
+    // one label per tube: CBC is EDTA and creatinine is serum, so that order is two
+    const labels = tubes ?? (barcode ? [{ barcode, container: tests[0].container }] : []);
+    for (const tube of labels) {
+      const test = tests.find(t => (t.container ?? null) === (tube.container ?? null)) ?? tests[0];
       if (specimenStatus !== 'REJECTED') {
-        await prisma.labOrderLine.updateMany({ where: { orderId: o.id }, data: { status: 'COLLECTED' } });
+        await prisma.labOrderLine.updateMany({
+          where: { orderId: o.id, test: { container: tube.container ?? null } },
+          data: { status: 'COLLECTED' },
+        });
       }
       await prisma.specimen.create({
         data: {
-          clinicId: clinic.id, orderId: o.id, barcode, specimenType: tests[0].specimenType,
+          clinicId: clinic.id, orderId: o.id, barcode: tube.barcode, specimenType: test.specimenType,
+          container: tube.container ?? null,
           status: specimenStatus, collectedAt: orderedAt, receivedAt: specimenStatus === 'REJECTED' ? null : orderedAt,
           collectedBy: tech.name, rejectionReason: rejectionReason ?? null,
         },
@@ -175,7 +194,10 @@ async function main() {
   };
 
   // 1. STAT order with a critical potassium nobody has called about yet (42 minutes waiting)
-  const stat = await order({ patient: people[0], tests: [cbc, potassium], priority: 'STAT', status: 'IN_LAB', orderedAt: minsAgo(48), barcode: 'SP-100241' });
+  const stat = await order({
+    patient: people[0], tests: [cbc, potassium], priority: 'STAT', status: 'IN_LAB', orderedAt: minsAgo(48),
+    tubes: [{ barcode: 'SP-100241', container: 'EDTA' }, { barcode: 'SP-100247', container: 'SERUM' }],
+  });
   await result(stat, cbc, { value: 13.2, status: 'AUTHORISED', flag: 'NORMAL', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: tech.id, authorisedBy: pathologist.id });
   const crit = await result(stat, potassium, { value: 7.2, status: 'AUTHORISED', flag: 'CRITICAL_HIGH', rangeLow: 3.5, rangeHigh: 5.1, unit: 'mmol/L', enteredBy: tech.id, authorisedBy: pathologist.id });
   await prisma.labAlert.create({
@@ -189,7 +211,10 @@ async function main() {
   await order({ patient: people[1], tests: [hba1c], priority: 'URGENT', status: 'IN_LAB', orderedAt: minsAgo(35), barcode: 'SP-100242' });
 
   // 3. routine work with one value in and one still waiting, and a CBC waiting for a second signature
-  const second = await order({ patient: people[2], tests: [cbc, creatinine], orderedAt: minsAgo(90), barcode: 'SP-100243' });
+  const second = await order({
+    patient: people[2], tests: [cbc, creatinine], orderedAt: minsAgo(90),
+    tubes: [{ barcode: 'SP-100243', container: 'EDTA' }, { barcode: 'SP-100246', container: 'SERUM' }],
+  });
   await result(second, cbc, { value: 11.1, status: 'ENTERED', flag: 'LOW', rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: pathologist.id });
 
   // 4. released and done
@@ -206,7 +231,7 @@ async function main() {
     clinic: clinic.name,
     users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, password: 'lab-demo-2026' },
     tests: 6, packages: 1, patients: people.length,
-    orders: 6, specimens: 5, alerts: 1,
+    orders: 6, alerts: 1,
   }, null, 2));
 }
 

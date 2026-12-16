@@ -60,6 +60,9 @@ export interface OpenAlert {
   flag: string;
   valueText: string | null;
   doctorName: string | null;
+  /** The number the desk dials first, and the one they read out to the patient. */
+  doctorPhone: string | null;
+  patientPhone: string | null;
   createdAt: Date;
   /** Whole minutes since the alert was raised: the number the desk reads out. */
   waitingMinutes: number;
@@ -88,7 +91,7 @@ export async function openAlerts(clinicId: string, now: Date = new Date()): Prom
   const [patients, tests, doctors] = await Promise.all([
     prisma.patient.findMany({
       where: { id: { in: [...new Set(rows.map(r => r.patientId))] } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, phone: true },
     }),
     prisma.labTest.findMany({
       where: { id: { in: [...new Set(rows.map(r => r.testId))] } },
@@ -96,10 +99,12 @@ export async function openAlerts(clinicId: string, now: Date = new Date()): Prom
     }),
     prisma.doctor.findMany({
       where: { id: { in: [...new Set(rows.map(r => r.doctorId).filter(Boolean))] as string[] } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, phone: true },
     }),
   ]);
   const patientName = new Map(patients.map(p => [p.id, p.name]));
+  const patientPhone = new Map(patients.map(p => [p.id, p.phone]));
+  const doctorPhone = new Map(doctors.map(d => [d.id, d.phone]));
   const testName = new Map(tests.map(t => [t.id, t.nameAr]));
   const doctorName = new Map(doctors.map(d => [d.id, d.name]));
 
@@ -114,6 +119,8 @@ export async function openAlerts(clinicId: string, now: Date = new Date()): Prom
       flag: row.flag,
       valueText: row.valueText,
       doctorName: row.doctorId ? doctorName.get(row.doctorId) ?? null : null,
+      doctorPhone: row.doctorId ? doctorPhone.get(row.doctorId) ?? null : null,
+      patientPhone: patientPhone.get(row.patientId) ?? null,
       createdAt: row.createdAt,
       waitingMinutes,
       overdue: waitingMinutes >= ALERT_OVERDUE_MINUTES,

@@ -1148,6 +1148,26 @@ model DispenseLine {
 
 /// A test the lab offers: what it measures, what specimen it needs, how long it
 /// takes and what it costs. The catalogue is the price list.
+/// A section of the lab, in the lab's own words.
+///
+/// The code is what an instrument or an interface speaks (CHEMISTRY); the Arabic
+/// name is what the bench says (كيمياء), and a lab that runs a section nobody
+/// thought of — هرمونات, أحياء دقيقة — adds it here rather than waiting for a
+/// release. Tests point at the code, so the label can change without touching a
+/// single result.
+model LabSection {
+  id        String   @id @default(cuid())
+  clinicId  String
+  code      String
+  nameAr    String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([clinicId, code])
+  @@index([clinicId, active])
+}
+
 model LabTest {
   id              String   @id @default(cuid())
   clinicId        String
@@ -1286,6 +1306,10 @@ model Specimen {
   /// Accession number printed on the label; unique across the lab.
   barcode     String   @unique
   specimenType String  @default("BLOOD")
+  /// EDTA | SERUM | CITRATE | URINE | SWAB … — the tube, which is what decides
+  /// whether two tests can share one specimen. CBC (EDTA) and creatinine (SERUM)
+  /// are both BLOOD and are still two different tubes.
+  container   String?
   /// COLLECTED | RECEIVED | IN_LAB | REJECTED | CONSUMED
   status      String   @default("COLLECTED")
   collectedAt DateTime @default(now())

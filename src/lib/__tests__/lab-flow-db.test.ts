@@ -130,6 +130,34 @@ describe('the specimen', () => {
     expect(again).toHaveLength(0); // accessioning twice does not print a second label
   });
 
+  itDb('prints a second label when the tests need a second tube', async () => {
+    // CBC runs on EDTA and creatinine on serum. Both are BLOOD, so grouping by type
+    // put two tubes behind one barcode — a real lab would have rejected the sample.
+    const cbcId = (await prisma!.labTest.create({
+      data: {
+        clinicId, code: `CBC-${uniq}`, nameAr: 'صورة دم', section: 'HAEMATOLOGY',
+        specimenType: 'BLOOD', container: 'EDTA', priceMinor: 6000, turnaroundHours: 4,
+      },
+    })).id;
+    const serumId = (await prisma!.labTest.create({
+      data: {
+        clinicId, code: `CREA-${uniq}`, nameAr: 'كرياتينين', section: 'CHEMISTRY',
+        specimenType: 'BLOOD', container: 'SERUM', priceMinor: 4000, turnaroundHours: 4,
+      },
+    })).id;
+
+    const order = await createOrder(clinicId, { patientId, testIds: [cbcId, serumId] });
+    const specimens = await accession(clinicId, order.id);
+    expect(specimens).toHaveLength(2);
+    expect(new Set(specimens.map(s => s.barcode)).size).toBe(2);
+
+    // and each line points at its own tube on the bench
+    const rows = await worklist(clinicId);
+    const forOrder = rows.filter(row => row.orderId === order.id);
+    expect(forOrder).toHaveLength(2);
+    expect(new Set(forOrder.map(row => row.barcode)).size).toBe(2);
+  });
+
   itDb('shows the work with its barcode and its turnaround', async () => {
     const rows = await worklist(clinicId, 'CHEMISTRY');
     expect(rows.length).toBeGreaterThan(0);

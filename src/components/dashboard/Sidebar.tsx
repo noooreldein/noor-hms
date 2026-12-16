@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { DEMO_NOTICE, PUBLIC_DEMO } from '@/lib/demo';
-import { IS_CLINIC, IS_LAB } from '@/lib/edition';
+import { IS_CLINIC, IS_LAB, PRODUCT_NAME } from '@/lib/edition';
 import { Ico } from '@/components/ui/Icon';
 
 const ICONS: Record<string, string> = {
@@ -97,7 +97,7 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 font-extrabold text-primary-ink">M</div>
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-primary-ink">{clinicName}</div>
-          <div className="text-[10px]">مدار HMS</div>
+          <div className="text-[10px]">{PRODUCT_NAME}</div>
           {/* The user card with the licence line is hidden below md, so on a phone the clinic
               showed no demo notice at all — and a phone is how most visitors will open this.
               The notice lives in the header here, where nothing covers a row. */}

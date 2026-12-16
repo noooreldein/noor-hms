@@ -25,6 +25,7 @@ interface Row {
   orderedAt: string;
   barcode: string | null;
   resultId: string | null;
+  critical: boolean;
 }
 
 const PRIORITY: Record<string, { tone: 'red' | 'amber' | 'gray'; label: string }> = {
@@ -38,6 +39,8 @@ const STATUS_LABEL: Record<string, string> = {
   COLLECTED: 'العينة اتسحبت',
   IN_PROGRESS: 'شغال عليه',
   RESULTED: 'النتيجة اتكتبت',
+  AUTHORISED: 'معتمدة',
+  RELEASED: 'اترفعت للمريض',
 };
 
 /** How long it has been waiting, in the words someone says out loud. */
@@ -54,6 +57,7 @@ export default function WorklistPage() {
   const [section, setSection] = useState<string>('');
   const [urgentOnly, setUrgentOnly] = useState(false);
   const [code, setCode] = useState('');
+  const [sectionNames, setSectionNames] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const scanRef = useRef<HTMLInputElement>(null);
 
@@ -65,6 +69,17 @@ export default function WorklistPage() {
   }, [section]);
 
   useEffect(() => { load(); }, [load]);
+
+  // The bench says «كيمياء», the instrument says CHEMISTRY: both are true, and the
+  // chip shows the lab's own word with the code underneath for the people who need it.
+  useEffect(() => {
+    api('/api/lab/sections')
+      .then(res => {
+        const list = (res as any)?.sections ?? listOf<{ code: string; nameAr: string }>(res);
+        setSectionNames(Object.fromEntries(list.map((x: { code: string; nameAr: string }) => [x.code, x.nameAr])));
+      })
+      .catch(() => {});
+  }, []);
 
   // a worklist that never refreshes is a worklist that lies about the bench
   useEffect(() => {
@@ -102,6 +117,10 @@ export default function WorklistPage() {
             className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-ink hover:bg-primary-50">
             القيم الحرجة
           </Link>
+          <Link href="/dashboard/lab/sections"
+            className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft hover:bg-primary-50">
+            الأقسام
+          </Link>
           <button onClick={load} className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">
             تحديث
           </button>
@@ -135,9 +154,9 @@ export default function WorklistPage() {
           كل الأقسام
         </button>
         {sections.map(([name, count]) => (
-          <button key={name} onClick={() => setSection(name)}
+          <button key={name} onClick={() => setSection(name)} title={name}
             className={`rounded-full px-3 py-1.5 text-xs font-bold ${section === name ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
-            {name} <span className="opacity-70">{count}</span>
+            {sectionNames[name] ?? name} <span className="opacity-70">{count}</span>
           </button>
         ))}
         <button onClick={() => setUrgentOnly(v => !v)}
@@ -172,8 +191,20 @@ export default function WorklistPage() {
                     <td className="td">
                       {r.testName}
                       <span className="ms-1 hidden text-xs text-soft sm:inline">{r.section}</span>
+                      {/* the phone drops the status column, so the status travels with the
+                          test name: a collected sample and one waiting for a redraw look
+                          the same otherwise, and they are not the same job */}
+                      <span className="mt-0.5 block text-[11px] text-soft sm:hidden">
+                        {STATUS_LABEL[r.status] ?? r.status}
+                        {r.barcode && <> · <span dir="ltr" className="whitespace-nowrap font-mono">{r.barcode}</span></>}
+                      </span>
                     </td>
-                    <td className="td"><Badge tone={p.tone} shape={p.tone === 'gray' ? 'text' : 'outline'}>{p.label}</Badge></td>
+                    <td className="td">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Badge tone={p.tone} shape={p.tone === 'gray' ? 'text' : 'outline'}>{p.label}</Badge>
+                        {r.critical && <Badge tone="red" shape="pill">قيمة حرجة</Badge>}
+                      </div>
+                    </td>
                     <td className="td hidden text-xs text-soft sm:table-cell">{STATUS_LABEL[r.status] ?? r.status}</td>
                     <td className="td hidden text-xs text-soft sm:table-cell">{waited(r.orderedAt)}</td>
                     <td className="td hidden sm:table-cell">

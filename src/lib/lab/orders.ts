@@ -113,12 +113,18 @@ export async function accession(
   if (!order) throw new Error('الطلب غير موجود');
   if (order.status === 'CANCELLED') throw new Error('الطلب ملغي');
 
-  const existingTypes = new Set(order.specimens.map(s => s.specimenType));
-  const types = [...new Set(order.lines.map(line => line.test.specimenType))];
+  // A specimen is a tube, not a test type: CBC runs on EDTA and creatinine on
+  // serum, and both are "BLOOD". Grouping by type alone put two tubes' worth of
+  // tests behind one barcode.
+  const tubeKey = (specimenType: string, container: string | null | undefined) => `${specimenType}|${container ?? ''}`;
+  const existingTubes = new Set(order.specimens.map(sp => tubeKey(sp.specimenType, sp.container)));
+  const tubes = [...new Map(
+    order.lines.map(line => [tubeKey(line.test.specimenType, line.test.container), { specimenType: line.test.specimenType, container: line.test.container }]),
+  ).values()];
 
-  const created: { id: string; barcode: string; specimenType: string }[] = [];
-  for (const specimenType of types) {
-    if (existingTypes.has(specimenType)) continue;
+  const created: { id: string; barcode: string; specimenType: string; container: string | null }[] = [];
+  for (const { specimenType, container } of tubes) {
+    if (existingTubes.has(tubeKey(specimenType, container))) continue;
     let barcode = barcodeFor(options.collectedAt);
     // the barcode is unique across the lab; a collision is cheap to retry
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -132,11 +138,12 @@ export async function accession(
         orderId,
         barcode,
         specimenType,
+        container: container ?? null,
         status: 'COLLECTED',
         collectedAt: options.collectedAt ?? new Date(),
         collectedBy: options.collectedBy ?? null,
       },
-      select: { id: true, barcode: true, specimenType: true },
+      select: { id: true, barcode: true, specimenType: true, container: true },
     });
     created.push(specimen);
   }
@@ -148,9 +155,12 @@ export async function accession(
   // A line whose sample exists is no longer waiting for one. The worklist reads the
   // line status, so leaving it at ORDERED printed a barcode and «مستني العينة» on the
   // same row. A refused sample does not count: that line does wait for a new draw.
-  const accessioned = new Set([...order.specimens.filter(sp => sp.status !== 'REJECTED').map(sp => sp.specimenType), ...created.map(sp => sp.specimenType)]);
+  const accessioned = new Set([
+    ...order.specimens.filter(sp => sp.status !== 'REJECTED').map(sp => tubeKey(sp.specimenType, sp.container)),
+    ...created.map(sp => tubeKey(sp.specimenType, sp.container)),
+  ]);
   const lineIds = order.lines
-    .filter(line => line.status === 'ORDERED' && accessioned.has(line.test.specimenType))
+    .filter(line => line.status === 'ORDERED' && accessioned.has(tubeKey(line.test.specimenType, line.test.container)))
     .map(line => line.id);
   if (lineIds.length) {
     await prisma.labOrderLine.updateMany({ where: { id: { in: lineIds } }, data: { status: 'COLLECTED' } });
@@ -172,26 +182,40 @@ export interface WorklistRow {
   turnaroundHours: number;
   barcode: string | null;
   resultId: string | null;
+  /** An unacknowledged critical value on this line. */
+  critical: boolean;
 }
 
 /** Everything waiting in one section, urgent first and oldest first within that. */
 export async function worklist(clinicId: string, section?: string): Promise<WorklistRow[]> {
+  // A sample whose value is critical is work, whatever state the result is in. The
+  // technician lives on this screen; making them remember to open a second one to find
+  // out that a potassium of 7.2 is sitting in their section is how it sits there.
+  const openAlerts = await prisma.labAlert.findMany({
+    where: { clinicId, acknowledgedAt: null },
+    select: { resultId: true },
+  });
+  const criticalResultIds = openAlerts.map(a => a.resultId);
+
   const lines = await prisma.labOrderLine.findMany({
     where: {
       order: { clinicId, deletedAt: null, status: { notIn: ['CANCELLED'] } },
-      status: { in: ['ORDERED', 'COLLECTED', 'IN_PROGRESS', 'RESULTED'] },
+      OR: [
+        { status: { in: ['ORDERED', 'COLLECTED', 'IN_PROGRESS', 'RESULTED'] } },
+        ...(criticalResultIds.length ? [{ result: { id: { in: criticalResultIds } } }] : []),
+      ],
       ...(section ? { test: { section } } : {}),
     },
     include: {
-      test: { select: { id: true, nameAr: true, section: true, specimenType: true, turnaroundHours: true } },
+      test: { select: { id: true, nameAr: true, section: true, specimenType: true, container: true, turnaroundHours: true } },
       order: {
         select: {
           id: true, patientId: true, priority: true, orderedAt: true,
           patient: { select: { name: true } },
-          specimens: { select: { barcode: true, specimenType: true } },
+          specimens: { select: { barcode: true, specimenType: true, container: true } },
         },
       },
-      result: { select: { id: true } },
+      result: { select: { id: true, flag: true } },
     },
     orderBy: { order: { orderedAt: 'asc' } },
     take: 500,
@@ -211,10 +235,15 @@ export async function worklist(clinicId: string, section?: string): Promise<Work
       status: line.status,
       orderedAt: line.order.orderedAt,
       turnaroundHours: line.test.turnaroundHours,
-      barcode: line.order.specimens.find(s => s.specimenType === line.test.specimenType)?.barcode ?? null,
+      barcode: line.order.specimens.find(sp => sp.specimenType === line.test.specimenType && (sp.container ?? null) === (line.test.container ?? null))?.barcode ?? null,
       resultId: line.result?.id ?? null,
+      // an unacknowledged critical value on this line, so the row can say so itself
+      critical: line.result?.id ? criticalResultIds.includes(line.result.id) : false,
     }))
-    .sort((a, b) => (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) || +a.orderedAt - +b.orderedAt);
+    .sort((a, b) =>
+      Number(b.critical) - Number(a.critical) ||
+      (rank[a.priority] ?? 9) - (rank[b.priority] ?? 9) ||
+      +a.orderedAt - +b.orderedAt);
 }
 
 export interface EntryInput {

@@ -20,8 +20,10 @@ const BROWSER = process.env.CHROME
 
 const SHOTS = [
   ['worklist', '/dashboard/lab/worklist'],
-  ['entry', '/dashboard/lab/entry/SP-100241'],
+  ['entry', '/dashboard/lab/entry/SP-100247'],
+  ['entry2', '/dashboard/lab/entry/SP-100243'],
   ['critical', '/dashboard/lab/critical'],
+  ['sections', '/dashboard/lab/sections'],
 ];
 const WIDTHS = [[1440, 1000, 'desk'], [390, 844, 'phone']];
 

@@ -21,6 +21,8 @@ interface Alert {
   flag: string;
   valueText: string | null;
   doctorName: string | null;
+  doctorPhone: string | null;
+  patientPhone: string | null;
   waitingMinutes: number;
   overdue: boolean;
 }
@@ -78,7 +80,25 @@ export default function CriticalPage() {
                   <div className="text-sm font-extrabold text-ink">{a.patientName}</div>
                   <div className="text-xs text-soft">
                     {a.testName} · <span dir="ltr" className="font-mono font-bold">{a.valueText ?? '—'}</span>
-                    {a.doctorName ? ` · د. ${a.doctorName}` : ' · مفيش دكتور مسؤول'}
+                  </div>
+                  {/* The doctor is who gets called first, so their number comes first and
+                      both numbers are dialable: a number you have to copy into a phone is
+                      a number that gets dialled later. */}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                    {a.doctorPhone ? (
+                      <a href={`tel:${a.doctorPhone.replace(/\s+/g, '')}`} dir="ltr"
+                        className="font-bold text-primary-text underline">
+                        د. {a.doctorName} · {a.doctorPhone}
+                      </a>
+                    ) : (
+                      <span className="text-soft">{a.doctorName ? `د. ${a.doctorName} · مفيش رقم` : 'مفيش دكتور مسؤول'}</span>
+                    )}
+                    {a.patientPhone && (
+                      <a href={`tel:${a.patientPhone.replace(/\s+/g, '')}`} dir="ltr"
+                        className="text-soft underline">
+                        المريض {a.patientPhone}
+                      </a>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

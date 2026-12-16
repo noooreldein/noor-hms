@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
           patient: { select: { id: true, name: true, gender: true, birthDate: true } },
           lines: {
             include: {
-              test: { select: { id: true, nameAr: true, section: true, specimenType: true, turnaroundHours: true } },
+              test: { select: { id: true, nameAr: true, section: true, specimenType: true, container: true, turnaroundHours: true } },
               result: true,
             },
           },
@@ -37,11 +37,11 @@ export async function GET(req: NextRequest) {
   if (!specimen) return bad('مفيش عينة بالباركود ده', 404);
 
   return ok({
-    specimen: { id: specimen.id, barcode: specimen.barcode, type: specimen.specimenType, status: specimen.status },
+    specimen: { id: specimen.id, barcode: specimen.barcode, type: specimen.specimenType, container: specimen.container, status: specimen.status },
     order: { id: specimen.order.id, status: specimen.order.status, priority: specimen.order.priority, orderedAt: specimen.order.orderedAt },
     patient: specimen.order.patient,
     lines: specimen.order.lines
-      .filter(line => line.test.specimenType === specimen.specimenType)
+      .filter(line => line.test.specimenType === specimen.specimenType && (line.test.container ?? null) === (specimen.container ?? null))
       .map(line => ({
         orderLineId: line.id,
         test: line.test,
