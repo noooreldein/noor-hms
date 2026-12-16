@@ -29,6 +29,8 @@ export interface InstrumentResult {
 
 export interface AstmMessage {
   protocol: 'ASTM';
+  /** The analyser's own name, from the H record, so a result can say who produced it. */
+  sender: string | null;
   results: InstrumentResult[];
   /** Sample ids the message mentions, in order, so an unknown one can be answered. */
   sampleIds: string[];
@@ -66,10 +68,16 @@ export function parseAstm(raw: string): AstmMessage {
   const records = text.split('\r').filter(r => r.trim().length > 0);
   const results: InstrumentResult[] = [];
   const sampleIds: string[] = [];
+  let sender: string | null = null;
 
   for (const record of records) {
     const type = record[0];
     const f = fields(record);
+
+    if (type === 'H') {
+      // H|\^&|||sender^version|… — the analyser names itself here
+      sender = parts(f[4])[0]?.trim() || null;
+    }
 
     if (type === 'O') {
       // O|seq|sampleId^instrumentSampleId|instrumentSpecimenId|testId^^^code…
@@ -103,7 +111,7 @@ export function parseAstm(raw: string): AstmMessage {
     }
   }
 
-  return { protocol: 'ASTM', results, sampleIds };
+  return { protocol: 'ASTM', sender, results, sampleIds };
 }
 
 /** ASTM timestamps: YYYYMMDDHHMMSS, sometimes with a fraction. */

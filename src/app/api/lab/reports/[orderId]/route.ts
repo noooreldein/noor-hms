@@ -98,6 +98,8 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       rangeHigh: line.result?.rangeHigh ?? null,
       comment: line.result?.comment ?? null,
       enteredByName: line.result?.enteredById ? name.get(line.result.enteredById) ?? null : null,
+      source: line.result?.source ?? 'MANUAL',
+      instrumentName: line.result?.instrumentName ?? null,
       enteredAt: line.result?.enteredAt ?? null,
       authorisedByName: line.result?.authorisedById ? name.get(line.result.authorisedById) ?? null : null,
       authorisedAt: line.result?.authorisedAt ?? null,

@@ -28,7 +28,11 @@ export interface IngestReport {
   complete: boolean;
 }
 
-export async function ingestResults(clinicId: string, results: InstrumentResult[]): Promise<IngestReport> {
+export async function ingestResults(
+  clinicId: string,
+  results: InstrumentResult[],
+  instrumentName: string | null = null,
+): Promise<IngestReport> {
   const outcomes: IngestOutcome[] = [];
 
   for (const incoming of results) {
@@ -103,7 +107,7 @@ export async function ingestResults(clinicId: string, results: InstrumentResult[
       });
       await prisma.labResult.update({
         where: { id: result.id },
-        data: { source: 'INSTRUMENT', instrumentFlag: incoming.instrumentFlag },
+        data: { source: 'INSTRUMENT', instrumentFlag: incoming.instrumentFlag, instrumentName },
       });
       outcomes.push({ kind: 'ACCEPTED', sampleId, testCode, resultId: result.id, flag });
     } catch (error: any) {

@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
   try {
     if (protocol === 'HL7') {
       const parsed = parseHl7(message);
-      const report = await ingestResults(clinic.id, parsed.results);
+      const report = await ingestResults(clinic.id, parsed.results, parsed.sender);
       return ok({
         protocol, ...report,
         ack: hl7Ack({
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     const parsed = parseAstm(message);
-    const report = await ingestResults(clinic.id, parsed.results);
+    const report = await ingestResults(clinic.id, parsed.results, parsed.sender);
     return ok({ protocol: 'ASTM', ...report, ack: astmAck({ accepted: report.complete }) });
   } catch (error: any) {
     return bad(error?.message ?? 'الرسالة غير مفهومة', 400);

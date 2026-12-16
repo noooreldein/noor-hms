@@ -182,13 +182,14 @@ async function main() {
     return o;
   };
 
-  const result = async (o, test, { value, text, status, flag, rangeLow, rangeHigh, unit, enteredBy, authorisedBy }) => {
+  const result = async (o, test, { value, text, status, flag, rangeLow, rangeHigh, unit, enteredBy, authorisedBy, source, instrumentName }) => {
     const line = o.lines.find(l => l.testId === test.id);
     const r = await prisma.labResult.create({
       data: {
         clinicId: clinic.id, orderLineId: line.id, patientId: o.patientId, testId: test.id,
         status, valueNumeric: value ?? null, valueText: text ?? null, unit: unit ?? null, flag: flag ?? null,
         rangeLow: rangeLow ?? null, rangeHigh: rangeHigh ?? null,
+        source: source ?? 'MANUAL', instrumentName: instrumentName ?? null,
         enteredById: enteredBy ?? null, enteredAt: status === 'DRAFT' ? null : minsAgo(30),
         authorisedById: authorisedBy ?? null, authorisedAt: authorisedBy ? minsAgo(20) : null,
         // the lab runs AUTO, and three people work here, so results were signed under
@@ -229,7 +230,11 @@ async function main() {
   // released, and released with a critical value that was actually called through:
   // the report has to be able to show the call, not just claim one happened
   const done = await order({ patient: people[3], tests: [hba1c], status: 'RELEASED', orderedAt: minsAgo(600), releasedAt: minsAgo(10), barcode: 'SP-100244' });
-  const doneResult = await result(done, hba1c, { value: 11.8, status: 'RELEASED', flag: 'CRITICAL_HIGH', rangeLow: 4, rangeHigh: 5.7, unit: '%', enteredBy: tech.id, authorisedBy: pathologist.id });
+  // this one came off the analyser, so the report names the machine rather than a person
+  const doneResult = await result(done, hba1c, {
+    value: 11.8, status: 'RELEASED', flag: 'CRITICAL_HIGH', rangeLow: 4, rangeHigh: 5.7, unit: '%',
+    source: 'INSTRUMENT', instrumentName: 'Cobas c311', authorisedBy: pathologist.id,
+  });
   await prisma.labAlert.create({
     data: {
       clinicId: clinic.id, resultId: doneResult.id, orderId: done.id, patientId: people[3].id, testId: hba1c.id,

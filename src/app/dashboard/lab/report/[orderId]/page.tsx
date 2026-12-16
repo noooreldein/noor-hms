@@ -222,6 +222,13 @@ export default function ReportPage() {
           </tbody>
         </table>
 
+        {data.lines.some((l: any) => l.source === 'INSTRUMENT') && (
+          <div className="mt-2 text-[10px] text-soft" dir="ltr">
+            Entered by instrument: {data.lines.filter((l: any) => l.source === 'INSTRUMENT')
+              .map((l: any) => `${l.testNameEn || l.testName}${l.instrumentName ? ` (${l.instrumentName})` : ''}`).join(', ')}.
+          </div>
+        )}
+
         {data.specimens?.length > 0 && (
           <div className="mt-3 text-[11px] text-soft">
             العينات:{' '}
@@ -238,7 +245,11 @@ export default function ReportPage() {
           {data.lines.filter((l: any) => l.enteredByName || l.authorisedByName).map((l: any, i: number) => (
             <div key={i} className="sm:col-span-2">
               <span className="font-bold text-ink">{l.testName}:</span>{' '}
-              كتبها {l.enteredByName ?? '—'} · اعتمدها {l.authorisedByName ?? '—'}
+              {/* a machine is named as a machine: a reader must be able to tell whether a
+                  person or an analyser produced the number */}
+              كتبها {l.source === 'INSTRUMENT'
+                ? `جهاز التحليل${l.instrumentName ? ` (${l.instrumentName})` : ''}`
+                : l.enteredByName ?? '—'} · اعتمدها {l.authorisedByName ?? '—'}
               {l.authorisationPolicy ? ` (${POLICY[l.authorisationPolicy] ?? l.authorisationPolicy})` : ''}
               {' '}· <span dir="ltr" className="font-mono">{fmt(l.authorisedAt)}</span>
             </div>

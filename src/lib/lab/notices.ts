@@ -1,0 +1,122 @@
+/**
+ * Messages that leave the building, and the person who let them out.
+ *
+ * The rule this file enforces: nothing is sent by the system. A notice is prepared, a
+ * named person reads it, and their approval is stored together with the exact text they
+ * read. Editing the body afterwards does not touch `approvedBody`, so a later edit
+ * cannot ride out on an earlier approval; sending requires an approval that matches the
+ * text being sent.
+ */
+import { prisma } from '../db';
+
+export type NoticeStatus = 'DRAFT' | 'APPROVED' | 'SENT' | 'CANCELLED';
+
+export interface PrepareInput {
+  clinicId: string;
+  patientId: string;
+  orderId?: string | null;
+  resultId?: string | null;
+  kind?: 'RESULT_READY' | 'VISIT_REMINDER' | 'OTHER';
+  channel?: 'WHATSAPP' | 'PORTAL' | 'PRINT';
+  body: string;
+  preparedById: string;
+}
+
+/** The text a result-ready notice carries: what is ready, and nothing it cannot know. */
+export function resultReadyText(input: { patientName: string; labName: string; tests: string[]; reportNo: number | null }): string {
+  const list = input.tests.join('، ');
+  return `أهلاً ${input.patientName}، نتيجة ${list} جاهزة في ${input.labName}` +
+    (input.reportNo != null ? ` (رقم التقرير ${input.reportNo})` : '') +
+    '. تقدر تستلمها من المعمل في مواعيد العمل.';
+}
+
+export async function prepareNotice(input: PrepareInput) {
+  if (!input.body.trim()) throw new Error('الرسالة فاضية');
+  return prisma.labNotice.create({
+    data: {
+      clinicId: input.clinicId,
+      patientId: input.patientId,
+      orderId: input.orderId ?? null,
+      resultId: input.resultId ?? null,
+      kind: input.kind ?? 'RESULT_READY',
+      channel: input.channel ?? 'WHATSAPP',
+      body: input.body,
+      preparedById: input.preparedById,
+    },
+  });
+}
+
+export type NoticeResult =
+  | { ok: true; notice: { id: string; status: string } }
+  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'SAME_PERSON' };
+
+/**
+ * A person takes responsibility for the words. `canApprove` is the caller's permission,
+ * decided by the route from the session; the policy of who may approve is the lab's,
+ * not this function's.
+ */
+export async function approveNotice(
+  clinicId: string,
+  noticeId: string,
+  actor: { id: string; canApprove: boolean },
+  now: Date = new Date(),
+): Promise<NoticeResult> {
+  const notice = await prisma.labNotice.findFirst({ where: { id: noticeId, clinicId } });
+  if (!notice) return { ok: false, reason: 'NOT_FOUND' };
+  if (!actor.canApprove) return { ok: false, reason: 'SAME_PERSON' };
+  if (notice.status !== 'DRAFT') return { ok: false, reason: 'BAD_STATE' };
+  if (!notice.body.trim()) return { ok: false, reason: 'EMPTY' };
+
+  const updated = await prisma.labNotice.update({
+    where: { id: notice.id },
+    data: { status: 'APPROVED', approvedById: actor.id, approvedAt: now, approvedBody: notice.body },
+  });
+  return { ok: true, notice: { id: updated.id, status: updated.status } };
+}
+
+/** Editing before approval is allowed; the body is what will be approved next. */
+export async function editNotice(clinicId: string, noticeId: string, body: string) {
+  const notice = await prisma.labNotice.findFirst({ where: { id: noticeId, clinicId } });
+  if (!notice) return { ok: false as const, reason: 'NOT_FOUND' as const };
+  if (notice.status !== 'DRAFT') return { ok: false as const, reason: 'BAD_STATE' as const };
+  if (!body.trim()) return { ok: false as const, reason: 'EMPTY' as const };
+  const updated = await prisma.labNotice.update({ where: { id: notice.id }, data: { body } });
+  return { ok: true as const, notice: updated };
+}
+
+export async function cancelNotice(clinicId: string, noticeId: string, actorId: string, now: Date = new Date()) {
+  const notice = await prisma.labNotice.findFirst({ where: { id: noticeId, clinicId } });
+  if (!notice) return { ok: false as const, reason: 'NOT_FOUND' as const };
+  if (notice.status === 'SENT' || notice.status === 'CANCELLED') return { ok: false as const, reason: 'BAD_STATE' as const };
+  const updated = await prisma.labNotice.update({
+    where: { id: notice.id },
+    data: { status: 'CANCELLED', cancelledById: actorId, cancelledAt: now },
+  });
+  return { ok: true as const, notice: updated };
+}
+
+/**
+ * Recording that an approved message went out. Refused unless the text still matches what
+ * was approved — an approval covers the words the approver read, not whatever they became.
+ */
+export async function markSent(clinicId: string, noticeId: string, actorId: string, now: Date = new Date()): Promise<NoticeResult> {
+  const notice = await prisma.labNotice.findFirst({ where: { id: noticeId, clinicId } });
+  if (!notice) return { ok: false, reason: 'NOT_FOUND' };
+  if (notice.status !== 'APPROVED') return { ok: false, reason: 'BAD_STATE' };
+  if (notice.approvedBody == null || notice.approvedBody !== notice.body) return { ok: false, reason: 'BODY_CHANGED' };
+
+  const updated = await prisma.labNotice.update({
+    where: { id: notice.id },
+    data: { status: 'SENT', sentById: actorId, sentAt: now },
+  });
+  return { ok: true, notice: { id: updated.id, status: updated.status } };
+}
+
+/** The queue a person works through: drafts waiting for a name. */
+export async function pendingNotices(clinicId: string) {
+  return prisma.labNotice.findMany({
+    where: { clinicId, status: 'DRAFT' },
+    orderBy: { preparedAt: 'asc' },
+    take: 200,
+  });
+}

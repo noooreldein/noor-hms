@@ -13,6 +13,8 @@ import type { InstrumentResult } from './astm';
 
 export interface Hl7Message {
   protocol: 'HL7';
+  /** MSH-3: the sending application, which is the analyser's name. */
+  sender: string | null;
   messageType: string;
   controlId: string | null;
   results: InstrumentResult[];
@@ -44,6 +46,7 @@ export function parseHl7(raw: string): Hl7Message {
   const mshFields = fields(msh);
   const messageType = (mshFields[8] ?? '').trim();
   const controlId = (mshFields[9] ?? '').trim() || null;
+  const sender = (mshFields[2] ?? '').trim() || null;
 
   if (!messageType.startsWith('ORU')) {
     throw new Error(`HL7: نوع الرسالة ${messageType || 'غير معروف'} مش مدعوم — بنقرا ORU^R01 بس`);
@@ -80,7 +83,7 @@ export function parseHl7(raw: string): Hl7Message {
     });
   }
 
-  return { protocol: 'HL7', messageType, controlId, results, sampleIds };
+  return { protocol: 'HL7', sender, messageType, controlId, results, sampleIds };
 }
 
 /** The ACK an HL7 sender expects, framed in MLLP. */

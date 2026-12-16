@@ -1351,6 +1351,9 @@ model LabResult {
   source      String   @default("MANUAL")
   /// The analyser's own abnormal-flag character (N, H, L, …), kept verbatim.
   instrumentFlag String?
+  /// The analyser's own name, from the message header: a report says which machine
+  /// produced the number, because a reader must be able to tell a machine from a person.
+  instrumentName String?
   valueNumeric Float?
   valueText    String?
   unit         String?
@@ -1388,6 +1391,43 @@ model LabResult {
 /// stores a critical value without one. Until it is acknowledged, the result
 /// cannot be released and the patient is not told anything: a "result is ready"
 /// message for a potassium of 7.2 is worse than silence.
+/// A message prepared for a patient or a doctor, and the person who approved it.
+///
+/// Nothing in this product sends on its own. A notice is written, then a named person
+/// reads it and approves it, and what they approved is copied into `approvedBody` — so
+/// an edit after approval cannot ride out on the earlier approval, and a message that
+/// went out can always be shown exactly as it left.
+model LabNotice {
+  id        String   @id @default(cuid())
+  clinicId  String
+  patientId String
+  orderId   String?
+  resultId  String?
+  /// RESULT_READY | VISIT_REMINDER | OTHER
+  kind      String   @default("RESULT_READY")
+  /// WHATSAPP | PORTAL | PRINT — where it is meant to go, not where it went.
+  channel   String   @default("WHATSAPP")
+  /// DRAFT | APPROVED | SENT | CANCELLED
+  status    String   @default("DRAFT")
+  /// The text as prepared. Editing a draft changes this; editing after approval does not
+  /// change what was approved.
+  body      String
+  preparedById String?
+  preparedAt   DateTime @default(now())
+  approvedById String?
+  approvedAt   DateTime?
+  /// The exact text the approver saw and put their name behind.
+  approvedBody String?
+  cancelledById String?
+  cancelledAt   DateTime?
+  /// Set by whoever actually sent it, after approval. Null means it has not gone out.
+  sentById String?
+  sentAt   DateTime?
+
+  @@index([clinicId, status, preparedAt])
+  @@index([clinicId, patientId])
+}
+
 model LabAlert {
   id        String   @id @default(cuid())
   clinicId  String
