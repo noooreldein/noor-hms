@@ -158,8 +158,8 @@ export default function NoticesPage() {
                     <div className="mt-1 text-[11px]">
                       {file ? (
                         <span className="text-ok-ink">
-                          التقرير المرفق: <span dir="ltr" className="font-mono">{hash?.slice(0, 12)}…</span>
-                          {' '}({Math.round(((r as any).fileBytes ?? 0) / 1024)} KB)
+                          التقرير المرفق: تقرير-{r.orderId ? 'الطلب' : ''} {Math.max(1, Math.round(((r as any).fileBytes ?? 0) / 1024))} ك.ب
+                          {' '}<span dir="ltr" className="font-mono text-[10px] text-soft">{hash?.slice(0, 12)}…</span>
                         </span>
                       ) : (
                         <span className="text-warn-ink">

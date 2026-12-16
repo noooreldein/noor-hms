@@ -26,12 +26,20 @@ export interface PrepareInput {
   preparedById: string;
 }
 
-/** The text a result-ready notice carries: what is ready, and nothing it cannot know. */
-export function resultReadyText(input: { patientName: string; labName: string; tests: string[]; reportNo: number | null }): string {
-  const list = input.tests.join('، ');
-  return `أهلاً ${input.patientName}، نتيجة ${list} جاهزة في ${input.labName}` +
-    (input.reportNo != null ? ` (رقم التقرير ${input.reportNo})` : '') +
-    '. تقدر تستلمها من المعمل في مواعيد العمل.';
+/**
+ * The outbound text: one fixed sentence, the same for every patient.
+ *
+ * No patient name, no test name, no values — a name on an outgoing message tells whoever
+ * reads it that this person had that test, and a sentence with slots in it is a template
+ * rendered at send time, which is exactly what the hash gate exists to prevent. The report
+ * number and the lab's name are enough for someone to collect a report in person.
+ */
+export const RESULT_READY_TEXT =
+  'تقرير التحاليل جاهز للاستلام من المعمل في مواعيد العمل. برجاء إحضار إيصال الطلب أو رقم التقرير.';
+
+/** The lab may add its own name and nothing else. */
+export function resultReadyText(input: { labName?: string | null } = {}): string {
+  return input.labName ? `${RESULT_READY_TEXT} — ${input.labName}` : RESULT_READY_TEXT;
 }
 
 export async function prepareNotice(input: PrepareInput) {

@@ -1226,6 +1226,30 @@ model LabReferenceRange {
 
 /// A package is how Egyptian labs sell: a group of tests at one price, often for
 /// a check-up or a pre-marital panel.
+/// A change to the catalogue, with the date it takes effect.
+///
+/// A price or a turnaround is not an edit: it is an event. The test row carries the
+/// current values, because an order needs a price today; this table carries what changed,
+/// when it starts to apply, who did it and why, so a bill or a report printed last month
+/// still explains the number it used. The bill already copies the price at order time and
+/// the result copies the range it was judged against, so nothing is rewritten in place.
+model LabTestChange {
+  id        String   @id @default(cuid())
+  clinicId  String
+  testId    String
+  /// priceMinor | turnaroundHours | section | container | specimenType | active | nameAr
+  field     String
+  oldValue  String?
+  newValue  String?
+  /// When this change starts to apply. Defaults to now; a lab may schedule one ahead.
+  effectiveFrom DateTime @default(now())
+  reason    String?
+  changedById String?
+  changedAt   DateTime @default(now())
+
+  @@index([clinicId, testId, effectiveFrom])
+}
+
 model LabPackage {
   id         String   @id @default(cuid())
   clinicId   String

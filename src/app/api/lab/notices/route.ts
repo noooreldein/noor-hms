@@ -77,12 +77,8 @@ export async function POST(req: NextRequest) {
     prisma.clinic.findUnique({ where: { id: session.clinicId! }, select: { name: true } }),
     prisma.patient.findUnique({ where: { id: order.patientId }, select: { id: true, name: true } }),
   ]);
-  const text = resultReadyText({
-    patientName: patient?.name ?? '',
-    labName: lab?.name ?? '',
-    tests: order.lines.map(l => l.test.nameAr),
-    reportNo: order.reportNo,
-  });
+  // one fixed sentence: the report number is in the attached document, not in the text
+  const text = resultReadyText({ labName: lab?.name ?? null });
 
   const notice = await prepareNotice({
     clinicId: session.clinicId!,

@@ -63,11 +63,14 @@ const OTHER = 'OTHER' as const;
 
 describe('a notice', () => {
   itDb('is prepared with the words that will go out, and waits as a draft', async () => {
-    const body = resultReadyText({ patientName: 'مريض الإشعار', labName: 'معمل النيل', tests: ['صورة دم', 'بوتاسيوم'], reportNo: 12 });
+    const body = resultReadyText({ labName: 'معمل النيل' });
     const notice = await prepareNotice({ clinicId, patientId, body, preparedById: 'desk-1' });
     expect(notice.status).toBe('DRAFT');
     expect(notice.approvedAt).toBeNull();
-    expect(notice.body).toContain('رقم التقرير 12');
+    // the sentence is fixed: no name, no test, no values — the report number lives in the
+    // attached document, not in the message
+    expect(notice.body).toContain('تقرير التحاليل جاهز للاستلام');
+    expect(notice.body).not.toMatch(/فاطمة|HbA1c|الهيموجلوبين/);
 
     const queue = await pendingNotices(clinicId);
     expect(queue.some(n => n.id === notice.id)).toBe(true);
