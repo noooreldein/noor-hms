@@ -57,6 +57,10 @@ afterAll(async () => {
   await prisma?.$disconnect();
 });
 
+// These tests are about the words and the approval, so they use a kind that does not
+// require the printed report to be attached; the file rule has its own test file.
+const OTHER = 'OTHER' as const;
+
 describe('a notice', () => {
   itDb('is prepared with the words that will go out, and waits as a draft', async () => {
     const body = resultReadyText({ patientName: 'مريض الإشعار', labName: 'معمل النيل', tests: ['صورة دم', 'بوتاسيوم'], reportNo: 12 });
@@ -70,7 +74,7 @@ describe('a notice', () => {
   });
 
   itDb('stores the text the approver read, not a template', async () => {
-    const notice = await prepareNotice({ clinicId, patientId, body: 'النتيجة جاهزة', preparedById: 'desk-1' });
+    const notice = await prepareNotice({ clinicId, patientId, body: 'النتيجة جاهزة', preparedById: 'desk-1', kind: OTHER });
     const approved = await approveNotice(clinicId, notice.id, { id: 'manager-1', canApprove: true });
     expect(approved.ok).toBe(true);
 
@@ -82,7 +86,7 @@ describe('a notice', () => {
   });
 
   itDb('refuses an approval from someone without the right, and a second approval', async () => {
-    const notice = await prepareNotice({ clinicId, patientId, body: 'نص', preparedById: 'desk-1' });
+    const notice = await prepareNotice({ clinicId, patientId, body: 'نص', preparedById: 'desk-1', kind: OTHER });
     expect(await approveNotice(clinicId, notice.id, { id: 'intern-1', canApprove: false }))
       .toEqual({ ok: false, reason: 'SAME_PERSON' });
     expect((await approveNotice(clinicId, notice.id, { id: 'manager-1', canApprove: true })).ok).toBe(true);
@@ -91,12 +95,12 @@ describe('a notice', () => {
   });
 
   itDb('cannot be marked sent before it is approved', async () => {
-    const notice = await prepareNotice({ clinicId, patientId, body: 'نص', preparedById: 'desk-1' });
+    const notice = await prepareNotice({ clinicId, patientId, body: 'نص', preparedById: 'desk-1', kind: OTHER });
     expect(await markSent(clinicId, notice.id, 'desk-1')).toEqual({ ok: false, reason: 'BAD_STATE' });
   });
 
   itDb('cannot be sent after the words changed under an approval', async () => {
-    const notice = await prepareNotice({ clinicId, patientId, body: 'النتيجة جاهزة', preparedById: 'desk-1' });
+    const notice = await prepareNotice({ clinicId, patientId, body: 'النتيجة جاهزة', preparedById: 'desk-1', kind: OTHER });
     await approveNotice(clinicId, notice.id, { id: 'manager-1', canApprove: true });
 
     // an edit after approval is refused outright, so the only way the body could move is
@@ -107,7 +111,7 @@ describe('a notice', () => {
   });
 
   itDb('records who sent it, only once the approved words match', async () => {
-    const notice = await prepareNotice({ clinicId, patientId, body: 'النتيجة جاهزة', preparedById: 'desk-1' });
+    const notice = await prepareNotice({ clinicId, patientId, body: 'النتيجة جاهزة', preparedById: 'desk-1', kind: OTHER });
     await approveNotice(clinicId, notice.id, { id: 'manager-1', canApprove: true });
     expect((await markSent(clinicId, notice.id, 'desk-1')).ok).toBe(true);
 
@@ -118,7 +122,7 @@ describe('a notice', () => {
   });
 
   itDb('can be cancelled before it goes out, and not after', async () => {
-    const notice = await prepareNotice({ clinicId, patientId, body: 'نص', preparedById: 'desk-1' });
+    const notice = await prepareNotice({ clinicId, patientId, body: 'نص', preparedById: 'desk-1', kind: OTHER });
     expect((await cancelNotice(clinicId, notice.id, 'desk-1')).ok).toBe(true);
     expect(await approveNotice(clinicId, notice.id, { id: 'manager-1', canApprove: true }))
       .toEqual({ ok: false, reason: 'BAD_STATE' });

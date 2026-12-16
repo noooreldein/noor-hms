@@ -60,7 +60,7 @@ async function fileFacts(path: string): Promise<{ fileHash: string; fileBytes: n
 
 export type NoticeResult =
   | { ok: true; notice: { id: string; status: string } }
-  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'FILE_CHANGED' | 'SAME_PERSON' };
+  | { ok: false; reason: 'NOT_FOUND' | 'BAD_STATE' | 'EMPTY' | 'BODY_CHANGED' | 'FILE_CHANGED' | 'SAME_PERSON' | 'NO_FILE' };
 
 /**
  * A person takes responsibility for the words. `canApprove` is the caller's permission,
@@ -78,6 +78,9 @@ export async function approveNotice(
   if (!actor.canApprove) return { ok: false, reason: 'SAME_PERSON' };
   if (notice.status !== 'DRAFT') return { ok: false, reason: 'BAD_STATE' };
   if (!notice.body.trim()) return { ok: false, reason: 'EMPTY' };
+  // a result-ready notice is the printed report; approving one with nothing attached
+  // would approve a message with no document behind it
+  if (notice.kind === 'RESULT_READY' && !notice.filePath) return { ok: false, reason: 'NO_FILE' };
 
   // The approver's name goes on the words and on the file: the hash is taken from the
   // file as it is now, which is the file they were shown.
@@ -99,6 +102,25 @@ export async function editNotice(clinicId: string, noticeId: string, body: strin
   if (notice.status !== 'DRAFT') return { ok: false as const, reason: 'BAD_STATE' as const };
   if (!body.trim()) return { ok: false as const, reason: 'EMPTY' as const };
   const updated = await prisma.labNotice.update({ where: { id: notice.id }, data: { body } });
+  return { ok: true as const, notice: updated };
+}
+
+/**
+ * Attach the printed report to a notice.
+ *
+ * The file is the system's own report, rendered by the same pipeline the lab prints with;
+ * this records the bytes and their hash. Attaching after approval is refused, because the
+ * approval was given for what was there.
+ */
+export async function attachFile(clinicId: string, noticeId: string, filePath: string) {
+  const notice = await prisma.labNotice.findFirst({ where: { id: noticeId, clinicId } });
+  if (!notice) return { ok: false as const, reason: 'NOT_FOUND' as const };
+  if (notice.status !== 'DRAFT') return { ok: false as const, reason: 'BAD_STATE' as const };
+  const facts = await fileFacts(filePath);
+  const updated = await prisma.labNotice.update({
+    where: { id: notice.id },
+    data: { filePath, fileHash: facts.fileHash, fileBytes: facts.fileBytes },
+  });
   return { ok: true as const, notice: updated };
 }
 

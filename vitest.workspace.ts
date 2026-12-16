@@ -27,6 +27,7 @@ const DB_TESTS = [
   'src/lib/__tests__/instrument-ingest-db.test.ts',
   'src/lib/__tests__/lab-alerts-db.test.ts',
   'src/lib/__tests__/lab-notices-db.test.ts',
+  'src/lib/__tests__/lab-notices-file-db.test.ts',
   'src/lib/__tests__/lab-flow-db.test.ts',
   'src/lib/__tests__/money-audit-db.test.ts',
   'src/lib/__tests__/money-db.test.ts',

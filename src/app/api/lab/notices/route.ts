@@ -39,6 +39,8 @@ export async function GET(req: NextRequest) {
     notices: rows.map(r => ({
       id: r.id, kind: r.kind, channel: r.channel, status: r.status, body: r.body,
       approvedBody: r.approvedBody,
+      // the queue has to show whether the printed report is attached, and what was approved
+      filePath: r.filePath, fileHash: r.fileHash, fileBytes: r.fileBytes, approvedHash: r.approvedHash,
       patientName: patient.get(r.patientId)?.name ?? '—',
       patientPhone: patient.get(r.patientId)?.phone ?? null,
       preparedByName: r.preparedById ? person.get(r.preparedById) ?? null : null,
