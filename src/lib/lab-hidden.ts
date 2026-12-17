@@ -33,6 +33,7 @@ const HIDDEN: Entry[] = [
 export const LAB_PATIENT_PAGES: Entry[] = [
   { path: '/patient/lab', why: 'the patient\'s own orders and released reports' },
   { path: '/patient/lab/invoices', why: 'what the patient owes, read from LabInvoice' },
+  { path: '/patient/assistant', why: 'the lab\'s front desk: answers from the patient\'s own record and refuses anything clinical' },
 ];
 
 export function labHides(pathname: string): boolean {

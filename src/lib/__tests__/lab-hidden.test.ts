@@ -47,7 +47,9 @@ describe('what the lab edition hides', () => {
     const labOwn = LAB_PATIENT_PAGES.map(e => e.path);
     for (const p of pages) {
       if (p === '/patient/lab') continue; // the lab's own root; its pages are listed below
-      const known = LAB_HIDDEN_PATHS.includes(p) || labOwn.some(o => o.startsWith(`${p}/`));
+      // a page listed by its own path counts, and so does a directory that owns pages under it —
+      // «/patient/assistant» is a leaf, «/patient/lab» is a root
+      const known = LAB_HIDDEN_PATHS.includes(p) || labOwn.includes(p) || labOwn.some(o => o.startsWith(`${p}/`));
       expect(known, `${p} is neither served by the lab edition nor hidden: add it to LAB_PATIENT_PAGES or HIDDEN with a reason`).toBe(true);
     }
     for (const e of LAB_PATIENT_PAGES) {
