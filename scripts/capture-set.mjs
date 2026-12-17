@@ -20,6 +20,11 @@ import { execFileSync } from 'node:child_process';
  * prisma/seed-lab.mjs first; CAPTURE_KEEP_DB=1 skips it when you are capturing a state you just built
  * by hand.
  */
+if (!process.env.DATABASE_URL && process.env.CAPTURE_KEEP_DB !== '1') {
+  console.error('capture-set: set DATABASE_URL to the demo database — the set reseeds it from prisma/seed-lab.mjs so a picture cannot show a row older than the code');
+  process.exit(1);
+}
+
 if (process.env.CAPTURE_KEEP_DB !== '1') {
   process.stdout.write('reseeding the demo database from prisma/seed-lab.mjs\n');
   execFileSync('node', ['prisma/seed-lab.mjs'], { stdio: 'inherit', env: process.env });
@@ -47,6 +52,8 @@ async function signIn(page, kind) {
   if (!ok) throw new Error(`sign-in failed for ${kind}`);
 }
 
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+
 const SCREENS = [
   { name: 'desk-billing', who: 'desk', path: '/dashboard/lab/billing', key: /غير مسدد|إجمالي|فاتورة/ },
   { name: 'home-collection', who: 'desk', path: '/dashboard/lab/collection', key: /زيار|سحب|مندوب/ },
@@ -57,7 +64,7 @@ const SCREENS = [
 ];
 
 const results = [];
-for (const screen of SCREENS) {
+for (const screen of SCREENS.filter(s => !ONLY || ONLY.includes(s.name))) {
   for (const [w, h, tag] of [[1440, 1000, 'desk'], [390, 844, 'phone']]) {
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 2 });

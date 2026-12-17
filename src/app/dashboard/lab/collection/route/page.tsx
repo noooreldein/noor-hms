@@ -13,6 +13,7 @@ import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { Barcode } from '@/components/ui/Barcode';
+import { PersonName } from '@/components/PersonName';
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
@@ -83,7 +84,7 @@ export default function RouteSheetPage() {
                 {v.routeOrder ?? i + 1}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-bold text-ink">{v.patient.name}</div>
+                <div className="text-sm font-bold text-ink"><PersonName name={v.patient.name} /></div>
                 <div className="text-xs text-soft">
                   {/* words, not a dash: a dash between two times in an RTL line is reordered, and «من … إلى …»
        is how a window is said out loud anyway */}

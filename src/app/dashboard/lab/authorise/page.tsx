@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
+import { PersonName } from '@/components/PersonName';
 
 interface Row {
   id: string;
@@ -86,7 +87,7 @@ export default function AuthorisePage() {
             <div key={r.id} className="rounded-2xl border border-line bg-surface p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-extrabold text-ink">{r.patientName}</div>
+                  <div className="text-sm font-extrabold text-ink"><PersonName name={r.patientName} /></div>
                   <div className="text-xs text-soft">
                     {r.testName} · <span dir="ltr" className="font-mono font-bold text-ink">{[r.value ?? '—', r.unit ?? ''].filter(Boolean).join(' ')}</span>
                     {/* the range is a labelled thing, not a bracket beside a number: a parenthesised

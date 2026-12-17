@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, listOf } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
+import { PersonName } from '@/components/PersonName';
 
 interface Row {
   orderId: string;
@@ -184,7 +185,7 @@ export default function WorklistPage() {
                     onClick={() => { if (r.barcode) router.push(`/dashboard/lab/entry/${encodeURIComponent(r.barcode)}`); }}
                     className={`border-t border-line hover:bg-primary-50/60 ${r.barcode ? 'cursor-pointer' : ''}`}>
                     <td className="td font-bold">
-                      {r.patientName}
+                      <PersonName name={r.patientName} />
                       {r.patientFileNo != null && <span className="ms-1 font-mono text-[11px] font-normal text-soft">#{r.patientFileNo}</span>}
                     </td>
                     <td className="td">

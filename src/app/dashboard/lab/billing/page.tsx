@@ -13,6 +13,7 @@ import { api } from '@/lib/client';
 import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
+import { PersonName } from '@/components/PersonName';
 
 interface Invoice {
   id: string;
@@ -195,7 +196,7 @@ export default function LabBillingPage() {
                 <button key={r.id} onClick={() => openInvoice(r.id)}
                   className="flex w-full items-center gap-3 px-3 py-2.5 text-right hover:bg-primary-50">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-bold text-ink">{r.patient.name}</div>
+                    <div className="text-sm font-bold text-ink"><PersonName name={r.patient.name} /></div>
                     <div className="text-[11px] text-soft">
                       <Ref value={r.number} className="font-mono" />
                       {' · '}تقرير <span className="font-mono">{r.order.reportNo}</span>

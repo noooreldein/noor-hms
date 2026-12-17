@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 import { ITEM_LABEL, RECEIVED_AR, MISSING_AR, REJECTED_AR } from '@/lib/lab/transfer-labels';
+import { PersonName } from '@/components/PersonName';
 
 const STATUS: Record<string, { tone: 'gray' | 'amber' | 'green' | 'red'; label: string }> = {
   OPEN: { tone: 'gray', label: 'بيتجهز' },
@@ -135,7 +136,7 @@ export default function TransfersPage() {
                   onChange={e => setPicked(p => (e.target.checked ? [...p, w.id] : p.filter(x => x !== w.id)))}
                 />
                 <span className="font-mono text-xs text-ink" dir="ltr">{w.barcode}</span>
-                <span className="min-w-0 flex-1 text-ink">{w.order.patient.name}</span>
+                <PersonName name={w.order.patient.name} className="min-w-0 flex-1 text-ink" />
                 <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink" dir="ltr">{w.container ?? '—'}</span>
                 <span className="text-xs text-soft">{day(w.collectedAt)}</span>
               </label>

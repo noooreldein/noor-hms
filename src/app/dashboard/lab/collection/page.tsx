@@ -12,6 +12,7 @@ import { api } from '@/lib/client';
 import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
+import { PersonName } from '@/components/PersonName';
 
 interface Visit {
   id: string;
@@ -155,7 +156,7 @@ export default function CollectionPage() {
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold text-ink">{v.patient.name}</div>
+                  <div className="text-sm font-bold text-ink"><PersonName name={v.patient.name} /></div>
                   <div className="text-[11px] text-soft">
                     من <span className="font-mono">{hhmm(v.windowStart)}</span> إلى <span className="font-mono">{hhmm(v.windowEnd)}</span>
                     {' · '}{v.address}

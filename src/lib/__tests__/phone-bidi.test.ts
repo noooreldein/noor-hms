@@ -39,21 +39,40 @@ function walk(dir: string, out: string[] = []): string[] {
 const BASELINE_PATH = resolve(process.cwd(), 'src/lib/__tests__/bidi-baseline.json');
 
 /** A line that renders a value in text with a hand-written direction, outside the three components. */
+/** Every edition's source of truth, so one run covers the clinic tree from a lab-prepared tree too. */
+function editionOriginals(): Map<string, string> {
+  const map = new Map<string, string>();
+  const root = join(SRC, 'editions');
+  for (const edition of readdirSync(root)) {
+    const inner = join(root, edition, 'src');
+    try {
+      if (!statSync(inner).isDirectory()) continue;
+    } catch { continue; }
+    for (const f of walk(inner)) map.set(f.replace(inner, ''), f);
+  }
+  return map;
+}
+
 function rawDirectionalSites(): string[] {
-  return walk(SRC)
+  const originals = editionOriginals();
+  return [...walk(SRC), ...originals.values()]
     .filter(f => !f.includes('__tests__'))
     .filter(f => !/components\/(Phone|Ref|Money)\.tsx$/.test(f))
+    // the prepared copy of an edition file is skipped: its original is scanned instead
+    .filter(f => f.startsWith(join(SRC, 'editions')) || !originals.has(f.replace(SRC, '')))
     .flatMap(f => readFileSync(f, 'utf8').split('\n')
       .map((line, i) => ({ f, i: i + 1, line }))
       .filter(({ line }) => /dir="ltr"/.test(line))
       .filter(({ line }) => !/<input|<textarea|placeholder=|DateField|DateText/.test(line))
-      .map(({ f, i }) => `${f.replace(SRC, 'src')}:${i}`));
+      // keyed by file and the line itself, not by its number: a line number changes when anything above
+      // it moves, so a line-keyed ratchet fails on edits that have nothing to do with a raw value
+      .map(({ f, line }) => `${f.replace(SRC, 'src')}::${line.trim()}`));
 }
 
 describe('values that must not be reordered or split', () => {
   it('no new hand-written LTR run outside <Phone>, <Ref> and <Money>', () => {
     const baseline: string[] = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')).sites;
-    const now = rawDirectionalSites();
+    const now = [...new Set(rawDirectionalSites())];
     const added = now.filter(s => !baseline.includes(s));
     expect(added, `use <Phone>, <Ref> or <Money> here:\n${added.join('\n')}`).toEqual([]);
     expect(now.length, `the baseline may only shrink: ${now.length} sites now, ${baseline.length} listed`).toBeLessThanOrEqual(baseline.length);

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, listOf } from '@/lib/client';
+import { PersonName } from '@/components/PersonName';
 
 interface Notice {
   id: string;
@@ -146,7 +147,7 @@ export default function NoticesPage() {
                           })}
                           className="h-4 w-4" aria-label={`اختر ${r.patientName}`} />
                       )}
-                      <span className="text-sm font-extrabold text-ink">{r.patientName}</span>
+                      <span className="text-sm font-extrabold text-ink"><PersonName name={r.patientName} /></span>
                       <span className="text-xs text-soft">{KIND[r.kind] ?? r.kind}</span>
                     </div>
                     {/* the words are boilerplate: a report is ready and where to get it */}

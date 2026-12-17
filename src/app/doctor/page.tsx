@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+import { PersonName } from '@/components/PersonName';
 
 const STATUS_AR: Record<string, string> = {
   ORDERED: 'بانتظار العينة',
@@ -69,7 +70,7 @@ export default function DoctorOrdersPage() {
           <Link key={o.id} href={`/doctor/orders/${o.id}`} className="block rounded-2xl border border-line bg-surface px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <Ref value={o.reportNo ? `#${o.reportNo}` : '—'} className="font-mono text-xs text-soft" />
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{o.patient?.name}</span>
+              <PersonName name={o.patient?.name} className="min-w-0 flex-1 text-sm font-bold text-ink" />
               <Badge
                 tone={o.released ? 'green' : STATE_SHAPE[o.status]?.tone ?? 'gray'}
                 shape={o.released ? 'pill' : STATE_SHAPE[o.status]?.shape ?? 'outline'}
