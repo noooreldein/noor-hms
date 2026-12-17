@@ -716,8 +716,15 @@ NEXT_PUBLIC_EDITION=lab node scripts/edition.mjs prepare lab     # copies the ed
 npx prisma generate --schema prisma-lab/schema.prisma            # the client for the lab schema, not the clinic's
 npm run db:migrate:lab                                           # prepare + prisma migrate deploy --schema prisma-lab/schema.prisma
 NEXT_PUBLIC_EDITION=lab npm run build                            # prebuild runs prepare again, so keep the variable exported
-npm run verify                                                   # both editions' suites and the guards
+npm run verify                                                   # the clinic edition's full gate
 ```
+
+`npm run verify` runs the clinic edition's gate end to end — migrations from zero, typecheck, the suites,
+the production build, then an HTTP harness against a running app. **The harness is written for the clinic
+edition**: past the invoice and cash checks it walks the shelf and the prescriptions, and the lab edition
+has no medicines route, so it stops there with a 404. For a lab build the gate is `npx vitest run` in the
+lab-prepared tree plus `npm run build`; making the harness edition-aware is queued, and until it exists
+`npm run verify` is a clinic command and should be run in a clinic checkout.
 
 `npm run build` runs `prepare` as a prebuild step and it defaults to the **clinic** edition when
 `NEXT_PUBLIC_EDITION` is not exported — a clinic build looks almost right and is not the product. Export it
