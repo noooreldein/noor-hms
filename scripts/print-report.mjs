@@ -54,8 +54,15 @@ const html = await page.evaluate(() => {
   // the app's web fonts are not installed for a renderer outside the browser, so the stack names the
   // fonts that are: an Arabic face for the words, DejaVu for digits and Latin, and no lam-alef ligature
   // glyphs, because that glyph carries no alef of its own in the text layer
+  // The page's identity block is `grid ... sm:grid-cols-2`. A browser honours that inside the print
+  // media query; this renderer does not, and a stacked block costs four extra lines on every report —
+  // which is the difference between one page and two for a report with many tests. So the print
+  // stylesheet states the two columns outright instead of hoping the utility class survives.
   const shaping = '<style>body, body *{font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;'
-    + 'font-feature-settings:"rlig" 0, "liga" 0, "calt" 0;}</style>';
+    + 'font-feature-settings:"rlig" 0, "liga" 0, "calt" 0;}'
+    + '.grid{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;}'
+    + '.grid > *{min-width:0;}'
+    + '</style>';
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">${head}${shaping}</head><body>${document.body.innerHTML}</body></html>`;
 });
 const text = await page.evaluate(() => document.body.innerText);

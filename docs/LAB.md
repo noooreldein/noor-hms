@@ -641,3 +641,28 @@ the case is not evidence that the case cannot happen.
 money.ts fails, and so does turning a …Minor value into pounds with `toFixed(0)`. The print layer gets
 its own entry point, `moneyText`, because a PDF line is drawn left to right and needs the digits before
 the currency — same formatter, different order, and only one place that knows either.
+
+## Printed reports are rendered, not printed by a browser
+
+A PDF that comes out of Chrome's print pipeline writes Arabic in visual order: a haraka detaches from
+its letter, a lam-alef ligature loses its alef, and the words come back reversed when the text is
+extracted. A lab may have to defend a report, so the print path is a renderer of its own:
+`scripts/print-report.mjs` takes the DOM the screen shows, with the page's stylesheet, renders it with
+WeasyPrint, and then `scripts/pdf/text-layer.py` rewrites each font's ToUnicode from the font's own cmap.
+The rewrite is glyph-keyed: one glyph id, one character, and a glyph id the font claims for two different
+characters stops the run instead of being guessed. Only the text layer changes; the test asserts the
+rendered pixels are identical before and after the pass.
+
+Rejected engines, each tested on the same strings: wkhtmltopdf writes presentation forms in reverse;
+LibreOffice writes no text layer at all; fpdf2 with uharfbuzz loses the lam-alef alef and whole lines.
+
+The print stylesheet states the report's two columns outright. The screen gets them from a Tailwind
+utility inside a media query, which the renderer does not honour — and a stacked identity block costs
+four lines on every report, which is the difference between one page and two for a report with many
+tests.
+
+Known limitation, not a defect: extracting text from the page still assembles lines the way positioned
+boxes allow — a colon can lead its label, digits can precede the word they belong to, a shadda can land
+on its own line. The characters are right and copying a word gives the word; the line assembly is
+inherent to extracting RTL from a page built of boxes, and the browser's own print path had the same
+class of problem.
