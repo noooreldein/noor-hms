@@ -666,3 +666,104 @@ boxes allow — a colon can lead its label, digits can precede the word they bel
 on its own line. The characters are right and copying a word gives the word; the line assembly is
 inherent to extracting RTL from a page built of boxes, and the browser's own print path had the same
 class of problem.
+
+## Running it on Vercel or Cloudflare with Supabase
+
+**What this section can and cannot do.** It cannot deploy anything: there is no Supabase project, the
+owner creates it, and nobody should paste a connection string into a chat. What it is, is the runbook:
+the steps from an empty project to a running lab edition, in order, so that when the project exists the
+deploy is one sitting rather than an investigation.
+
+**The one thing that must not happen.** Until a prior cross-border transfer permit exists, this deploy is
+a preview on test data only. Egyptian law (PDPL 151/2020) requires the permit before personal data leaves
+the country, and a lab's database is patients: names, national IDs, phone numbers, results. A Supabase
+project in Frankfurt is a transfer. Demo data is not.
+
+### 1. The database
+
+1. Supabase → New project. Region: the closest to Egypt (Frankfurt, `eu-central-1`). Save the database
+   password; it is shown once.
+2. Project Settings → Database → Connection string → URI. Take **two**:
+   - **Transaction pooler, port 6543** → `DATABASE_URL`, with `?sslmode=require&pgbouncer=true&connection_limit=1`.
+     The app talks through this one: serverless functions open and close connections constantly and the
+     pooler is what keeps a small plan from running out.
+   - **Direct, port 5432** → `DIRECT_URL`. Migrations and introspection only; a pooled host cannot run
+     them. The app never reads it.
+3. Nothing else in the database is created by hand. The schema comes from the edition's migrations.
+
+### 2. The environment
+
+`.env.example` in the repo is the list. For the lab edition the ones that matter:
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | the pooled URI above |
+| `DIRECT_URL` | the direct URI above |
+| `AUTH_SECRET` | `openssl rand -base64 48`; the server refuses to start without it or with fewer than 32 characters |
+| `NEXT_PUBLIC_EDITION` | `lab` |
+| `NEXT_PUBLIC_PRODUCT_NAME` | the product name, when the owner picks one |
+| `STORAGE_DIR` | where notices are written when there is no object store; on a serverless host use the three below instead |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_LAB_BUCKET` | report and notice storage in Supabase Storage (bucket default `lab-reports`) |
+| `CRON_SECRET` | bearer token for `/api/cron/reminders`; without it the endpoint refuses to run |
+| `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_TOKEN` | optional; without them the verification link goes to the server log |
+| `WA_META_TOKEN`, `WA_META_APP_SECRET`, `WA_META_VERIFY_TOKEN` | optional; Meta's Cloud API for WhatsApp. The clinic's own number (Baileys) needs a long-running Node server, not a serverless host |
+
+### 3. Build and migrate, in this order
+
+```bash
+npm ci
+NEXT_PUBLIC_EDITION=lab node scripts/edition.mjs prepare lab     # copies the edition's files, writes prisma-lab/schema.prisma
+npx prisma generate --schema prisma-lab/schema.prisma            # the client for the lab schema, not the clinic's
+npm run db:migrate:lab                                           # prepare + prisma migrate deploy --schema prisma-lab/schema.prisma
+NEXT_PUBLIC_EDITION=lab npm run build                            # prebuild runs prepare again, so keep the variable exported
+npm run verify                                                   # both editions' suites and the guards
+```
+
+`npm run build` runs `prepare` as a prebuild step and it defaults to the **clinic** edition when
+`NEXT_PUBLIC_EDITION` is not exported — a clinic build looks almost right and is not the product. Export it
+in the build command, not only in the shell.
+
+Seeding: `prisma/seed-lab.mjs` refuses to run with `NODE_ENV=production` unless `ALLOW_DEMO_SEED=1`. Never
+set that on a project holding real patients.
+
+### 4. The web app on Vercel
+
+1. Import the repository, framework preset Next.js, build command
+   `NEXT_PUBLIC_EDITION=lab npm run build`, install `npm ci`.
+2. Add the environment variables from step 2 to Production and Preview. Do not add `DIRECT_URL` to the
+   runtime if the platform lets you scope it to the build; it is for migrations.
+3. Function limits that decide the shape: duration is 10s on Hobby, 60s on Pro, 900s on Enterprise; the
+   unzipped bundle limit is 250 MB; the runtime is Node or Edge, **not Python**. This app fits inside those
+   as a request/response web app — it is the print path that does not.
+
+### 5. The print worker (the part Vercel cannot run)
+
+The report renderer is Python: WeasyPrint (Pango/HarfBuzz shaping) plus pikepdf and fontTools for the
+glyph-keyed text layer. It exists because the browser's print pipeline and every Node library tested lost
+Arabic — visual order, detached harakat, a lam-alef without its alef. There are three honest ways to run it:
+
+1. **A small container** (Fly.io, Railway, or a Hetzner/Railway VM) running `scripts/print-report.mjs` and
+   `scripts/pdf/text-layer.py` as a queue consumer: it takes an order id, renders the page the app serves,
+   writes the PDF to Supabase Storage, and the app links to it. Cost: a 256 MB shared instance is roughly
+   $2–7 a month, a small VM €4–10; the render itself is a second or two per report and a lab prints hundreds
+   a day, not thousands a minute.
+2. **A Node-side renderer**: possible, but it means either shipping a WASM HarfBuzz pipeline or accepting a
+   text layer that is wrong in Arabic — the exact defect this path was built to remove. Not recommended
+   while Arabic correctness is the requirement.
+3. **A managed PDF service**: cheapest to build, and it takes patient data to a third country. Under the
+   permit question above that is the worst option, not the cheapest.
+
+Cloudflare Workers cannot run it either: no filesystem, a CPU-time budget measured in tens of milliseconds
+to a few seconds, and a 128 MB memory ceiling — WeasyPrint with embedded fonts and a PDF post-pass does not
+fit. Cloudflare is a good place for the web app; it is not a place for this worker.
+
+### 6. The order that works
+
+1. Supabase project, two URIs, region Frankfurt.
+2. Migrate from a laptop with `DIRECT_URL` set — never from a serverless function.
+3. Deploy the web app with `NEXT_PUBLIC_EDITION=lab` exported at build time.
+4. Bring up the print worker, point it at the app's URL and the Storage bucket, print one report, and check
+   the PDF's text with `pdftotext` before trusting it.
+5. First login with the manager account the migration creates, then create the real users in Settings.
+
+Prices in this section are today's list figures for orientation, not quotes; confirm them at signup.
