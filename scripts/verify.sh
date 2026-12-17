@@ -45,6 +45,10 @@ export CRON_SECRET="${CRON_SECRET:-cron-$(date +%s)-$RANDOM}"
 
 echo "== 1/6  prepare the $EDITION edition"
 node scripts/edition.mjs prepare "$EDITION"
+# Next writes the route types it typechecks against into .next/types. Preparing another edition changes
+# which pages exist, so a .next left behind by the other edition makes tsc fail on pages that are not
+# there any more — a stale artefact reported as a type error. The build regenerates it.
+rm -rf .next
 
 echo "== 2/6  migrate deploy from zero ($SCHEMA)"
 npx prisma migrate deploy --schema "$SCHEMA"
