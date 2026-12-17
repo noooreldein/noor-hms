@@ -208,12 +208,21 @@ export default function CataloguePage() {
       {adding && (
         <Modal title="تحليل جديد" onClose={() => setAdding(false)} width={460}>
             <div className="grid gap-2">
-              <input value={draft.nameAr} onChange={e => setDraft({ ...draft, nameAr: e.target.value })} placeholder="الاسم بالعربي"
-                className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
-              <input value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} placeholder="الكود — CBC" dir="ltr"
-                className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
-              <input value={draft.nameEn} onChange={e => setDraft({ ...draft, nameEn: e.target.value })} placeholder="الاسم بالإنجليزي (اختياري)" dir="ltr"
-                className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-soft">الاسم بالعربي</span>
+                <input value={draft.nameAr} onChange={e => setDraft({ ...draft, nameAr: e.target.value })} placeholder="صورة دم كاملة"
+                  className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-soft">الكود</span>
+                <input value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} placeholder="CBC" dir="ltr"
+                  className="w-full rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-soft">الاسم بالإنجليزي (اختياري)</span>
+                <input value={draft.nameEn} onChange={e => setDraft({ ...draft, nameEn: e.target.value })} placeholder="Complete blood count" dir="ltr"
+                  className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+              </label>
               <select value={draft.section} onChange={e => setDraft({ ...draft, section: e.target.value })}
                 className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
                 {(sectionCodes.length ? sectionCodes : ['CHEMISTRY']).map(code => (

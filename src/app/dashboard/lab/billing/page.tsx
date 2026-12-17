@@ -28,6 +28,10 @@ interface Invoice {
 
 interface Detail extends Invoice {
   status: string;
+  subtotalMinor: number;
+  discountMinor: number;
+  discountReason: string | null;
+  discountByName: string | null;
   order: Invoice['order'] & {
     homeCollection: boolean;
     homeFeeMinor: number;
@@ -58,6 +62,11 @@ export default function LabBillingPage() {
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // what was just collected, so the receipt can be printed before the patient walks away
+  const [justPaid, setJustPaid] = useState<{ paymentId: string; receiptNo: string; amountMinor: number } | null>(null);
+  const [discount, setDiscount] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
+  const [discounting, setDiscounting] = useState(false);
 
   const load = useCallback(() => {
     api(`/api/lab/invoices${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
@@ -94,9 +103,14 @@ export default function LabBillingPage() {
     setBusy(true);
     setError('');
     try {
-      await api(`/api/lab/invoices/${open.id}/payments`, {
+      const res = await api<any>(`/api/lab/invoices/${open.id}/payments`, {
         method: 'POST',
         body: { amountMinor: Math.round(Number(amount) * 100), method, note: note || null },
+      });
+      setJustPaid({
+        paymentId: res.payment.id,
+        receiptNo: res.payment.receiptNo,
+        amountMinor: res.payment.amountMinor,
       });
       setOpen(null);
       load();
@@ -105,6 +119,27 @@ export default function LabBillingPage() {
       setError(e?.message ?? 'مش قادر أسجل الدفعة');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function applyBillDiscount() {
+    if (!open) return;
+    setDiscounting(true);
+    setError('');
+    try {
+      const res = await api<any>(`/api/lab/invoices/${open.id}/discount`, {
+        method: 'POST',
+        body: { amountMinor: Math.round(Number(discount) * 100), reason: discountReason },
+      });
+      setOpen(res.invoice);
+      setDiscount('');
+      setDiscountReason('');
+      load();
+      loadShift();
+    } catch (e: any) {
+      setError(e?.message ?? 'مش قادر أحط الخصم');
+    } finally {
+      setDiscounting(false);
     }
   }
 
@@ -186,6 +221,18 @@ export default function LabBillingPage() {
         </div>
       </div>
 
+      {justPaid && (
+        <div className="fixed bottom-4 start-4 z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-float">
+          <div className="text-xs">
+            <div className="font-bold text-ink">اتقبض {egp(justPaid.amountMinor)}</div>
+            <div className="text-soft" dir="ltr">{justPaid.receiptNo}</div>
+          </div>
+          <a href={`/dashboard/lab/receipt/${justPaid.paymentId}`} target="_blank" rel="noreferrer"
+            className="rounded-xl bg-primary-600 px-3 py-2 text-xs font-extrabold text-primary-ink">اطبع الإيصال</a>
+          <button onClick={() => setJustPaid(null)} className="text-xs font-bold text-soft">تم</button>
+        </div>
+      )}
+
       {open && (
         <Modal
           title={`${open.patient.name} — ${open.number}`}
@@ -216,6 +263,13 @@ export default function LabBillingPage() {
               </div>
             </div>
 
+            {open.discountMinor > 0 && (
+              <div className="mb-2 flex items-center justify-between rounded-xl border border-line px-3 py-2 text-xs">
+                <span className="text-soft">خصم{open.discountReason ? ` — ${open.discountReason}` : ''}{open.discountByName ? ` (${open.discountByName})` : ''}</span>
+                <span className="font-mono font-bold text-ink">− {egp(open.discountMinor)}</span>
+              </div>
+            )}
+
             <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl border border-line px-3 py-2">
                 <div className="text-[10px] text-soft">على المريض</div>
@@ -232,7 +286,7 @@ export default function LabBillingPage() {
                 {open.payments.map(p => (
                   <div key={p.id} className="flex items-center justify-between px-3 py-1.5 text-[11px]">
                     <span className="text-soft">
-                      <span className="font-mono" dir="ltr">{p.receiptNo}</span> · {p.methodLabel} · {time(p.receivedAt)}
+                      <a href={`/dashboard/lab/receipt/${p.id}`} target="_blank" rel="noreferrer" className="font-mono underline" dir="ltr">{p.receiptNo}</a> · {p.methodLabel} · {time(p.receivedAt)}
                     </span>
                     <span className="font-mono font-bold text-ink">{egp(p.amountMinor)}</span>
                   </div>
@@ -244,6 +298,22 @@ export default function LabBillingPage() {
               <span className="text-soft">الباقي</span>
               <span className="font-mono text-base font-extrabold text-ink">{egp(open.balanceMinor)}</span>
             </div>
+
+            {open.status === 'OPEN' && open.payments.length === 0 && (
+              <div className="mb-2 grid gap-2 rounded-xl border border-dashed border-line p-2">
+                <div className="text-[11px] font-bold text-soft">خصم على الفاتورة (قبل التحصيل)</div>
+                <div className="flex gap-2">
+                  <input value={discount} onChange={e => setDiscount(e.target.value)} dir="ltr" inputMode="decimal" placeholder="0"
+                    className="w-24 rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                  <input value={discountReason} onChange={e => setDiscountReason(e.target.value)} placeholder="السبب — إحالة، عرض، موظف"
+                    className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                  <button onClick={applyBillDiscount} disabled={discounting}
+                    className="rounded-xl border border-line px-3 py-2 text-xs font-bold text-ink disabled:opacity-50">
+                    {discounting ? '…' : 'طبّق'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {open.status === 'OPEN' && open.balanceMinor > 0 && (
               <div className="grid gap-2">

@@ -22,6 +22,11 @@ const minsAgo = (m) => new Date(Date.now() - m * 60000);
 
 async function main() {
   await prisma.$transaction([
+    // the counters carry a clinicId but no foreign key, so deleting the clinic leaves them behind
+    prisma.invoiceCounter.deleteMany(),
+    prisma.receiptCounter.deleteMany(),
+    prisma.labPayment.deleteMany(),
+    prisma.labInvoice.deleteMany(),
     prisma.labResult.deleteMany(),
     prisma.specimen.deleteMany(),
     prisma.labOrderLine.deleteMany(),
@@ -196,7 +201,7 @@ async function main() {
       data: {
         clinicId: clinic.id, orderId: o.id, patientId: patient.id,
         number: `INV-2026-${String(++invoiceSeq).padStart(4, '0')}`,
-        totalMinor: o.totalMinor, patientShareMinor: o.totalMinor, payerShareMinor: 0, status: 'OPEN',
+        subtotalMinor: o.totalMinor, totalMinor: o.totalMinor, patientShareMinor: o.totalMinor, payerShareMinor: 0, status: 'OPEN',
         issuedAt: orderedAt,
       },
     });
@@ -264,6 +269,7 @@ async function main() {
     },
   });
   await prisma.labInvoice.update({ where: { id: done.invoice.id }, data: { status: 'PAID', settledAt: minsAgo(590) } });
+
   // this one came off the analyser, so the report names the machine rather than a person
   const doneResult = await result(done, hba1c, {
     value: 11.8, status: 'RELEASED', rangeLow: 4, rangeHigh: 5.7, unit: '%',
@@ -282,6 +288,17 @@ async function main() {
     tests: 6, packages: 1, patients: people.length,
     orders: 6,
   }, null, 2));
+
+  // The counters are what the app draws its next number from, and the seed has written its
+  // documents by hand: leave the counters behind and the first real invoice or receipt collides.
+  await prisma.invoiceCounter.upsert({
+    where: { clinicId: clinic.id }, create: { clinicId: clinic.id, lastNumber: invoiceSeq },
+    update: { lastNumber: invoiceSeq },
+  });
+  await prisma.receiptCounter.upsert({
+    where: { clinicId: clinic.id }, create: { clinicId: clinic.id, lastNumber: 2 },
+    update: { lastNumber: 2 },
+  });
 }
 
 main().finally(() => prisma.$disconnect());

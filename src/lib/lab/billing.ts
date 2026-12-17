@@ -61,6 +61,7 @@ export async function invoiceForOrder(
       orderId: input.orderId,
       patientId: input.patientId,
       number,
+      subtotalMinor: input.totalMinor,
       totalMinor: input.totalMinor,
       // until someone says otherwise the patient owes the whole bill
       patientShareMinor: input.totalMinor,
@@ -112,6 +113,58 @@ export async function setShares(clinicId: string, invoiceId: string, input: Shar
       payerId: payerShareMinor > 0 ? input.payerId ?? null : null,
       payerName: payerShareMinor > 0 ? input.payerName ?? null : null,
     },
+  });
+}
+
+/**
+ * Put a discount on a bill, with the reason and the person.
+ *
+ * Refused once money has been taken: the receipts were issued against the old total, and a bill
+ * that shrinks after a receipt exists no longer matches what the patient holds. The split is
+ * re-derived from the discounted total — a payer covering 2000 of a 6000 bill covers the same
+ * share of a 4500 one, and the patient's share is the remainder, so the two still add up.
+ */
+export async function applyDiscount(clinicId: string, invoiceId: string, input: {
+  amountMinor: number;
+  reason?: string | null;
+  byId?: string | null;
+  byName?: string | null;
+}) {
+  const amountMinor = Math.round(Number(input.amountMinor));
+  if (!Number.isFinite(amountMinor) || amountMinor < 0) throw new Error('الخصم غير صحيح');
+
+  return prisma.$transaction(async tx => {
+    const invoice = await tx.labInvoice.findFirst({
+      where: { id: invoiceId, clinicId },
+      include: { payments: { select: { id: true } } },
+    });
+    if (!invoice) throw new Error('الفاتورة غير موجودة');
+    if (invoice.status === 'VOID') throw new Error('الفاتورة ملغية');
+    if (invoice.payments.length) throw new Error('مش ممكن تحط خصم بعد ما اتقبض من الفاتورة');
+    // a bill written before the quote was stored has no subtotal; its total is the quote
+    const subtotal = invoice.subtotalMinor > 0 ? invoice.subtotalMinor : invoice.totalMinor;
+    if (amountMinor > subtotal) throw new Error('الخصم أكبر من إجمالي الفاتورة');
+    if (amountMinor > 0 && !String(input.reason ?? '').trim()) throw new Error('لازم سبب للخصم');
+
+    const totalMinor = subtotal - amountMinor;
+    // the payer keeps its share of the bill; the patient takes the difference
+    const payerShareMinor = invoice.payerShareMinor > 0 && subtotal > 0
+      ? Math.min(totalMinor, Math.round((invoice.payerShareMinor / subtotal) * totalMinor))
+      : 0;
+    const patientShareMinor = totalMinor - payerShareMinor;
+
+    return tx.labInvoice.update({
+      where: { id: invoice.id },
+      data: {
+        discountMinor: amountMinor,
+        discountReason: amountMinor > 0 ? String(input.reason).trim() : null,
+        discountById: amountMinor > 0 ? input.byId ?? null : null,
+        discountByName: amountMinor > 0 ? input.byName ?? null : null,
+        totalMinor,
+        patientShareMinor,
+        payerShareMinor,
+      },
+    });
   });
 }
 
@@ -265,6 +318,10 @@ export async function invoiceDetail(clinicId: string, invoiceId: string) {
       totalMinor: inv.order.totalMinor,
       lines: inv.order.lines,
     },
+    subtotalMinor: inv.subtotalMinor,
+    discountMinor: inv.discountMinor,
+    discountReason: inv.discountReason,
+    discountByName: inv.discountByName,
     totalMinor: inv.totalMinor,
     patientShareMinor: inv.patientShareMinor,
     payerShareMinor: inv.payerShareMinor,
@@ -319,5 +376,53 @@ export async function shiftTotals(clinicId: string, from: Date, to: Date) {
     receipts: payments.length,
     outstandingMinor,
     openInvoices: open.length,
+  };
+}
+
+/**
+ * One receipt: what was paid, on which bill, and what is left.
+ *
+ * It carries no test names and no values. A receipt is a money document that leaves the lab in a
+ * patient's pocket, and what a patient had tested is not the business of anyone who finds it.
+ */
+export async function receiptFor(clinicId: string, paymentId: string) {
+  const payment = await prisma.labPayment.findFirst({
+    where: { id: paymentId, clinicId },
+    include: {
+      patient: { select: { id: true, name: true, phone: true } },
+      invoice: {
+        include: {
+          payments: { select: { amountMinor: true } },
+          order: { select: { reportNo: true, orderedAt: true, lines: { select: { id: true } } } },
+        },
+      },
+    },
+  });
+  if (!payment) return null;
+
+  const paidOnInvoice = payment.invoice.payments.reduce((sum, p) => sum + p.amountMinor, 0);
+  return {
+    id: payment.id,
+    receiptNo: payment.receiptNo,
+    amountMinor: payment.amountMinor,
+    method: payment.method,
+    methodLabel: METHOD_LABEL[payment.method as PaymentMethod] ?? payment.method,
+    receivedAt: payment.receivedAt,
+    receivedByName: payment.receivedByName,
+    note: payment.note,
+    patient: payment.patient,
+    invoice: {
+      id: payment.invoice.id,
+      number: payment.invoice.number,
+      status: payment.invoice.status,
+      subtotalMinor: payment.invoice.subtotalMinor,
+      discountMinor: payment.invoice.discountMinor,
+      totalMinor: payment.invoice.totalMinor,
+      patientShareMinor: payment.invoice.patientShareMinor,
+      reportNo: payment.invoice.order.reportNo,
+      items: payment.invoice.order.lines.length,
+    },
+    paidOnInvoice,
+    balanceMinor: Math.max(0, payment.invoice.patientShareMinor - paidOnInvoice),
   };
 }

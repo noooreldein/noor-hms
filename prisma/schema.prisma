@@ -1373,6 +1373,16 @@ model LabInvoice {
   patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   /// The lab's own document number, from the same counter as every other document here.
   number    String
+  /// What the order cost when the bill was opened — the quote the desk gave. A discount is
+  /// subtracted from this, never from the catalogue.
+  subtotalMinor Int @default(0)
+  /// A discount is a line on the bill with a reason and a person behind it, applied before the
+  /// split so the shares still add up to what the patient owes.
+  discountMinor Int @default(0)
+  discountReason String?
+  discountById  String?
+  discountByName String?
+  /// The final total: subtotal minus the discount. The shares add up to this.
   totalMinor Int
   /// Who owes what. They always add up to totalMinor; a split that does not is refused.
   patientShareMinor Int

@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createOrder } from '../lab/orders';
-import { recordPayment, setShares, voidInvoice, invoiceDetail, openInvoices, shiftTotals } from '../lab/billing';
+import { recordPayment, setShares, voidInvoice, invoiceDetail, openInvoices, shiftTotals, applyDiscount, receiptFor } from '../lab/billing';
 
 function databaseUrl(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -120,6 +120,47 @@ describe('a lab invoice', () => {
 
     // a paid bill is not voidable, and neither is one with money against it
     await expect(voidInvoice(clinicId, invoice.id, 'غلط')).rejects.toThrow();
+  });
+
+  itDb('takes a discount with a reason and a person, and keeps the split adding up', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [testId] }); // 6000
+    const invoice = (await prisma!.labInvoice.findUnique({ where: { orderId: order.id } }))!;
+    await setShares(clinicId, invoice.id, { patientShareMinor: 4000, payerShareMinor: 2000, payerName: 'شركة الدلتا' });
+
+    // a discount with no reason is refused: a number nobody can explain is a number nobody trusts
+    await expect(applyDiscount(clinicId, invoice.id, { amountMinor: 1500 })).rejects.toThrow();
+
+    const discounted = await applyDiscount(clinicId, invoice.id, {
+      amountMinor: 1500, reason: 'إحالة من د. كريم', byId: 'manager-1', byName: 'manager@nilelab.eg',
+    });
+    expect(discounted.subtotalMinor).toBe(6000);
+    expect(discounted.discountMinor).toBe(1500);
+    expect(discounted.totalMinor).toBe(4500);
+    // the payer keeps its share of the bill and the patient takes the difference
+    expect(discounted.payerShareMinor).toBe(1500);
+    expect(discounted.patientShareMinor).toBe(3000);
+    expect(discounted.patientShareMinor + discounted.payerShareMinor).toBe(discounted.totalMinor);
+
+    // and the discount freezes once money is in
+    await recordPayment(clinicId, invoice.id, { amountMinor: 1000 });
+    await expect(applyDiscount(clinicId, invoice.id, { amountMinor: 500, reason: 'تخفيض تاني' })).rejects.toThrow();
+  });
+
+  itDb('hands the patient a receipt that names no test and no value', async () => {
+    const order = await createOrder(clinicId, { patientId, testIds: [testId] });
+    const invoice = (await prisma!.labInvoice.findUnique({ where: { orderId: order.id } }))!;
+    const paid = await recordPayment(clinicId, invoice.id, { amountMinor: 2000, method: 'CASH', receivedByName: 'desk@nilelab.eg' });
+
+    const receipt = await receiptFor(clinicId, paid.payment.id);
+    expect(receipt).not.toBeNull();
+    expect(receipt!.receiptNo).toBe(paid.payment.receiptNo);
+    expect(receipt!.amountMinor).toBe(2000);
+    expect(receipt!.balanceMinor).toBe(invoice.totalMinor - 2000);
+    expect(receipt!.patient.name).toBe('مريض الفواتير');
+    expect(receipt!.invoice.items).toBe(1);
+    // nothing clinical travels on it
+    expect(JSON.stringify(receipt)).not.toContain('تحليل للفاتورة');
+    expect(JSON.stringify(receipt)).not.toContain('mg/dL');
   });
 
   itDb('lists what is still owed and totals the shift by method', async () => {

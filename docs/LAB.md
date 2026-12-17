@@ -229,3 +229,23 @@ at four and paid at six belongs to the shift that took the money.
 
 Nothing in billing forms an opinion about a result. An invoice knows what was ordered and what it
 costs; it does not know what the tests said.
+
+## A discount is a line, not an edited total
+
+Every lab in Egypt gives a discount, and a system that cannot show «خصم 50 ج.م» gets worked around
+by someone editing the total somewhere worse. So a discount is recorded on the bill with its
+amount, its reason and the person who gave it, and it is subtracted from the quote the bill was
+opened with — never from the catalogue, and never by rewriting a line's price.
+
+It is applied before the split, so the shares still add up to what the patient owes: a payer
+covering a third of a 9000 bill covers a third of a 7500 one, and the patient's share is the
+remainder. A discount cannot be added once money has been taken against the bill, because the
+receipt in the patient's hand was issued against the old total.
+
+## The receipt
+
+A payment produces a receipt the patient takes away: the lab's letterhead, the receipt number,
+what was paid and by which method, what is left on the bill, and who took the money. It carries no
+test names and no values — a receipt is a money document that travels in a pocket, and what a
+patient had tested is nobody else's business. It prints through the same browser print pipeline as
+the report (scripts/receipt-pdf.mjs), on A5.
