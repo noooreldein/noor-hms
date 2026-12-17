@@ -134,7 +134,8 @@ async function main() {
     method: 'POST',
     body: { openingFloatMinor: 0 },
   })).json;
-  check('the drawer opens for the shift', Boolean(drawer?.shift?.id ?? drawer?.id), JSON.stringify(drawer).slice(0, 80));
+  // the route answers { alreadyOpen, day, row } — the shift it opened is `row`
+  check('the drawer opens for the shift', Boolean(drawer?.row?.id ?? drawer?.shift?.id ?? drawer?.id), JSON.stringify(drawer).slice(0, 80));
 
   // ---- 5. partial payment, then the rest ----
   const part = (await call(`/api/invoices/${invoice.id}/payments`, {
@@ -249,8 +250,10 @@ async function main() {
     opening.items.length === 1 && opening.items[0].delta === 10 && opening.items[0].balanceAfter === 10,
     opening.items.map(m => `${m.delta}->${m.balanceAfter}`).join(','));
 
+  // the product's rule: a batch arrives with the expiry printed on the box, and the desk types it.
+  // The harness is a desk here, so it types it too rather than asking the app to accept less.
   await call(`/api/medicines/${med.id}/stock`, {
-    method: 'POST', body: { reason: 'PURCHASE', qty: 5, note: 'فاتورة مورد' },
+    method: 'POST', body: { reason: 'PURCHASE', qty: 5, note: 'فاتورة مورد', expiryDate: '2028-01-31' },
   });
   const afterReceive = (await call(`/api/medicines/${med.id}/movements`)).json;
   check('receiving stock adds to the shelf', afterReceive.medicine.stock === 15, `stock=${afterReceive.medicine.stock}`);
