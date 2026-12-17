@@ -304,9 +304,9 @@ async function main() {
   // 7. the shelf: reagents, a control, a calibrator and a consumable, one of them at its reorder
   // line and one with a lot that expires first — the two states the screen exists to show
   const shelf = [
-    { code: 'R-GLU', nameAr: 'ريأجنت الجلوكوز', category: 'REAGENT', unit: 'علبة', supplier: 'شركة النيل للمستلزمات', reorderAt: 3,
+    { code: 'R-GLU', nameAr: 'كاشف الجلوكوز', category: 'REAGENT', unit: 'علبة', supplier: 'شركة النيل للمستلزمات', reorderAt: 3,
       lots: [{ lotNo: 'GL-2411', quantity: 4, expiresOn: '2027-04-30' }, { lotNo: 'GL-2502', quantity: 2, expiresOn: '2027-09-30' }] },
-    { code: 'R-CBC', nameAr: 'ريأجنت صورة الدم', category: 'REAGENT', unit: 'علبة', supplier: 'شركة النيل للمستلزمات', reorderAt: 2,
+    { code: 'R-CBC', nameAr: 'كاشف صورة الدم', category: 'REAGENT', unit: 'علبة', supplier: 'شركة النيل للمستلزمات', reorderAt: 2,
       lots: [{ lotNo: 'CB-2412', quantity: 1, expiresOn: '2027-02-28' }] },
     { code: 'C-NORM', nameAr: 'كنترول طبيعي', category: 'CONTROL', unit: 'قطعة', supplier: 'بيو-كنترول مصر', reorderAt: 5,
       lots: [{ lotNo: 'CN-2501', quantity: 8, expiresOn: '2027-01-31' }] },

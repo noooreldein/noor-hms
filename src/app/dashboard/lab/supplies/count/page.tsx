@@ -22,6 +22,7 @@ export default function CountSheetPage() {
   const num = (n: number | string) => (style === 'ARABIC_INDIC' ? toArabicDigits(n) : String(n));
   const today = isoToDdMmYyyy(new Date().toISOString());
   const supplies = (data?.supplies ?? []).filter((s: any) => s.active);
+  const expired = supplies.reduce((n: number, s: any) => n + (s.lots ?? []).filter((l: any) => l.state === 'EXPIRED').length, 0);
   const rows = supplies.flatMap((s: any) => (s.lots.length ? s.lots.map((l: any) => ({ s, l })) : [{ s, l: null }]));
 
   return (
@@ -44,7 +45,10 @@ export default function CountSheetPage() {
         </div>
         <div className="text-xs text-soft">{style === 'ARABIC_INDIC' ? toArabicDigits(today) : today}</div>
       </div>
-      <div className="mb-2 text-[11px] text-soft">{arabicCount(rows.length, COUNTS.lot)} في {arabicCount(supplies.length, COUNTS.supply)}</div>
+      <div className="mb-2 text-[11px] text-soft">
+        {arabicCount(rows.length, COUNTS.lot)} في {arabicCount(supplies.length, COUNTS.supply)}
+        {!!expired && ` · ${arabicCount(expired, COUNTS.lot)} منتهي — بيتعد للاتلاف مش للاستخدام`}
+      </div>
       <table className="w-full border-collapse text-[11px]">
         <thead>
           <tr className="border-y border-line text-soft">
@@ -66,7 +70,11 @@ export default function CountSheetPage() {
                 <div className="font-mono text-[10px] text-soft" dir="ltr">{s.code}</div>
               </td>
               <td className="py-1 font-mono text-ink" dir="ltr">{l ? l.lotNo : '—'}</td>
-              <td className="py-1 text-ink">{l?.expiresOn ? num(isoToDdMmYyyy(l.expiresOn)) : '—'}</td>
+              <td className="py-1 text-ink">
+                {l?.expiresOn ? num(isoToDdMmYyyy(l.expiresOn)) : '—'}
+                {l?.state === 'EXPIRED' && <span className="font-bold"> — منتهي</span>}
+                {l?.state === 'SOON' && <span className="font-bold"> — ينتهي قريب</span>}
+              </td>
               <td className="py-1 font-mono text-ink">{num(l ? l.onHand : s.onHand)} {s.unit}</td>
               <td className="py-1 text-soft">____________</td>
               <td className="py-1 text-soft">____________</td>

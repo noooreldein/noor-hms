@@ -48,7 +48,7 @@ const flow = await page.evaluate(async () => {
   const expired = calDetail.lots[0];
   const expiredTry = await post(`/api/lab/supplies/${cal.id}`, { action: 'consume', lotId: expired.id, quantity: 1 });
   log.push(`expiredConsumeRefused=${!expiredTry.ok} reason=${expiredTry.data.error ?? ''}`);
-  const disposed = await post(`/api/lab/supplies/${cal.id}`, { action: 'dispose', lotId: expired.id, quantity: 2, note: 'انتهى قبل الاستخدام' });
+  const disposed = await post(`/api/lab/supplies/${cal.id}`, { action: 'dispose', lotId: expired.id, quantity: 1, note: 'اتلفت علبة منتهية' });
   log.push(`dispose=${disposed.ok}`);
   log.push(`adjust=${(await post(`/api/lab/supplies/${rows.find(r => r.code === 'K-TIPS').id}`, { action: 'adjust', lotId: rows.find(r => r.code === 'K-TIPS').lots[0].id, delta: -2, note: 'الجرد لقى 10' })).ok}`);
 
@@ -68,7 +68,7 @@ for (const [w, h, tag] of [[1440, 1000, 'desk'], [390, 844, 'phone']]) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   console.log(`${file}  ${w}px  overflow=${overflow}`);
   await page.evaluate(() => {
-    const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('ريأجنت الجلوكوز'));
+    const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes('كاشف الجلوكوز'));
     b && b.click();
   });
   await new Promise(r => setTimeout(r, 900));

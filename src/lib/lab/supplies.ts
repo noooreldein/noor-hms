@@ -12,6 +12,26 @@ import { prisma } from '@/lib/db';
 export const SUPPLY_CATEGORIES = ['REAGENT', 'CONTROL', 'CALIBRATOR', 'CONSUMABLE'] as const;
 export type SupplyCategory = (typeof SUPPLY_CATEGORIES)[number];
 
+/**
+ * A lot within this many days of its expiry is worth a word on the screen and on the paper.
+ * Two months is the order lead time for most reagents here, so it is the point at which the lab
+ * still has time to do something about it.
+ */
+export const EXPIRY_SOON_DAYS = 60;
+
+export type LotState = 'EMPTY' | 'EXPIRED' | 'SOON' | 'OK';
+
+/** Where a lot stands today. Expired stock is not stock the bench can use. */
+export function lotState(lot: { expiresOn: Date | string | null; onHand: number }, now: Date = new Date()): LotState {
+  if (lot.onHand <= 0) return 'EMPTY';
+  if (!lot.expiresOn) return 'OK';
+  const expires = lot.expiresOn instanceof Date ? lot.expiresOn : new Date(lot.expiresOn);
+  const days = (expires.getTime() - now.getTime()) / 86_400_000;
+  if (days < 0) return 'EXPIRED';
+  if (days <= EXPIRY_SOON_DAYS) return 'SOON';
+  return 'OK';
+}
+
 export const MOVEMENT_KINDS = ['RECEIVED', 'CONSUMED', 'DISPOSED', 'ADJUSTED'] as const;
 export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 
@@ -139,10 +159,16 @@ export async function listSupplies(clinicId: string) {
     orderBy: [{ active: 'desc' }, { nameAr: 'asc' }],
     include: { lots: { orderBy: [{ expiresOn: 'asc' }, { receivedOn: 'asc' }] } },
   });
+  const now = new Date();
   return supplies.map(s => {
+    const states = s.lots.map(l => ({ lot: l, state: lotState(l, now) }));
     const onHand = s.lots.reduce((sum, l) => sum + l.onHand, 0);
-    const withStock = s.lots.filter(l => l.onHand > 0);
-    const nextExpiry = withStock.find(l => l.expiresOn)?.expiresOn ?? null;
+    // what the bench can actually use: expired stock sits on the shelf but is not stock
+    const usableOnHand = states.filter(x => x.state !== 'EXPIRED').reduce((sum, x) => sum + x.lot.onHand, 0);
+    const expiredLots = states.filter(x => x.state === 'EXPIRED').length;
+    const soonLots = states.filter(x => x.state === 'SOON').length;
+    const usable = s.lots.filter(l => lotState(l, now) !== 'EXPIRED' && l.onHand > 0);
+    const nextExpiry = usable.find(l => l.expiresOn)?.expiresOn ?? null;
     return {
       id: s.id,
       code: s.code,
@@ -153,16 +179,21 @@ export async function listSupplies(clinicId: string) {
       reorderAt: s.reorderAt,
       active: s.active,
       onHand,
+      usableOnHand,
+      expiredLots,
+      soonLots,
       lotCount: s.lots.length,
       nextExpiry,
-      // the lab's own reorder line, not a computed opinion about the future
-      belowReorder: s.reorderAt > 0 && onHand <= s.reorderAt,
-      lots: s.lots.map(l => ({
+      // the lab's own reorder line, not a computed opinion about the future — and it is measured
+      // against usable stock, because expired boxes do not cover the next run
+      belowReorder: s.reorderAt > 0 && usableOnHand <= s.reorderAt,
+      lots: states.map(({ lot: l, state }) => ({
         id: l.id,
         lotNo: l.lotNo,
         expiresOn: l.expiresOn,
         receivedOn: l.receivedOn,
         onHand: l.onHand,
+        state,
       })),
     };
   });

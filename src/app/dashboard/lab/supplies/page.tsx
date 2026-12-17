@@ -16,7 +16,7 @@ import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 
 const CATEGORY_AR: Record<string, string> = {
-  REAGENT: 'ريأجنت',
+  REAGENT: 'كاشف',
   CONTROL: 'كنترول',
   CALIBRATOR: 'كالوبريتور',
   CONSUMABLE: 'مستهلكات',
@@ -29,11 +29,11 @@ const KIND_AR: Record<string, string> = {
   ADJUSTED: 'تعديل جرد',
 };
 
-interface Lot { id: string; lotNo: string; expiresOn: string | null; receivedOn: string; onHand: number }
+interface Lot { id: string; lotNo: string; expiresOn: string | null; receivedOn: string; onHand: number; state?: string }
 interface Supply {
   id: string; code: string; nameAr: string; category: string; unit: string; supplier: string | null;
-  reorderAt: number; active: boolean; onHand: number; lotCount: number; nextExpiry: string | null;
-  belowReorder: boolean; lots: Lot[];
+  reorderAt: number; active: boolean; onHand: number; usableOnHand: number; expiredLots: number; soonLots: number;
+  lotCount: number; nextExpiry: string | null; belowReorder: boolean; lots: Lot[];
 }
 
 export default function SuppliesPage() {
@@ -46,6 +46,15 @@ export default function SuppliesPage() {
   const [err, setErr] = useState('');
 
   const num = (n: number | string) => (style === 'ARABIC_INDIC' ? toArabicDigits(n) : String(n));
+  /** dd/mm/yyyy and a 24-hour time, in the lab's numerals: a movement from last month must not
+      look like this morning's. */
+  const stamp = (iso: string | null | undefined) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${day(iso)} ${num(hh)}:${num(mm)}`;
+  };
   const day = (iso: string | null | undefined) => {
     const d = isoToDdMmYyyy(iso ?? null);
     return d === '—' ? d : style === 'ARABIC_INDIC' ? toArabicDigits(d) : d;
@@ -90,7 +99,7 @@ export default function SuppliesPage() {
         <div>
           <h1 className="text-lg font-extrabold text-ink">مخزون المعمل</h1>
           <div className="text-xs text-soft">
-            {data?.site?.name ?? ''} · {arabicCount(supplies.length, COUNTS.supply)} على الرف
+            {data?.site?.name ?? ''} · {arabicCount(supplies.length, COUNTS.supply)} مسجلة
           </div>
         </div>
         <div className="flex gap-2">
@@ -139,13 +148,19 @@ export default function SuppliesPage() {
               <span className="font-mono text-xs font-bold text-soft" dir="ltr">{s.code}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{s.nameAr}</span>
               <span className="rounded bg-canvas px-1.5 py-0.5 text-[11px] text-soft">{CATEGORY_AR[s.category] ?? s.category}</span>
-              <span className="font-mono text-sm font-extrabold text-ink">{num(s.onHand)} <span className="text-[11px] font-normal text-soft">{s.unit}</span></span>
+              <span className="font-mono text-sm font-extrabold text-ink">{num(s.usableOnHand)} <span className="text-[11px] font-normal text-soft">{s.unit}</span></span>
             </div>
             <div className="mt-1 flex flex-wrap gap-x-2 text-[11px] text-soft">
               <span>{arabicCount(s.lotCount, COUNTS.lot)}</span>
               {s.nextExpiry && <span>أقرب انتهاء {day(s.nextExpiry)}</span>}
               {s.reorderAt > 0 && <span>حد الطلب {num(s.reorderAt)}</span>}
               {s.belowReorder && <span className="font-bold text-amber-700">وصل حد الطلب</span>}
+              {!!s.expiredLots && (
+                <span className="font-bold text-red-700">
+                  {arabicCount(s.expiredLots, COUNTS.lot)} منتهي — {num(s.onHand - s.usableOnHand)} {s.unit} مش من المخزون
+                </span>
+              )}
+              {!!s.soonLots && <span className="font-bold text-amber-700">{arabicCount(s.soonLots, COUNTS.lot)} ينتهي قريب</span>}
             </div>
           </button>
         ))}
@@ -171,6 +186,8 @@ export default function SuppliesPage() {
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono font-bold text-ink" dir="ltr">{l.lotNo}</span>
                     <span className="text-soft">{l.expiresOn ? `ينتهي ${day(l.expiresOn)}` : 'من غير تاريخ انتهاء'}</span>
+                    {l.state === 'EXPIRED' && <span className="font-bold text-red-700">منتهي</span>}
+                    {l.state === 'SOON' && <span className="font-bold text-amber-700">ينتهي قريب</span>}
                     <span className="ms-auto font-mono font-extrabold text-ink">{num(l.onHand)} {detail.unit}</span>
                   </div>
                   <LotActions
@@ -183,7 +200,7 @@ export default function SuppliesPage() {
                     <div className="mt-1 space-y-0.5 text-[10px] text-soft">
                       {l.movements.slice(0, 4).map((m: any) => (
                         <div key={m.id}>
-                          {KIND_AR[m.kind] ?? m.kind} {num(Math.abs(m.quantity))} · باقي {num(m.onHandAfter)}
+                          {stamp(m.at)} · {KIND_AR[m.kind] ?? m.kind} {num(Math.abs(m.quantity))} · باقي {num(m.onHandAfter)}
                           {m.byName ? ` · ${m.byName}` : ''}{m.note ? ` · ${m.note}` : ''}
                         </div>
                       ))}
@@ -200,25 +217,59 @@ export default function SuppliesPage() {
   );
 }
 
+/**
+ * The expiry is typed, not picked from the browser's own date widget.
+ *
+ * A native date field renders in the browser's locale, so an Arabic-first screen showed
+ * «mm/dd/yyyy» and invited a month-first entry on a field whose whole job is to be right. The field
+ * here is dd/mm/yyyy, the one date format in this product, and it says so when the entry is wrong.
+ */
+function parseDay(input: string): string | null {
+  const t = input.trim();
+  if (!t) return null;
+  const iso = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const dmy = t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  const parts = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : null;
+  if (!parts) return 'bad';
+  const [y, m, d] = parts.map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return 'bad';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 function ReceiveForm({ onReceive, unit }: { onReceive: (body: any) => void; unit: string }) {
   const [lotNo, setLotNo] = useState('');
   const [quantity, setQuantity] = useState('');
   const [expiresOn, setExpiresOn] = useState('');
+  const parsed = parseDay(expiresOn);
+  const badDate = parsed === 'bad';
   return (
     <div className="rounded-xl border border-line p-2">
       <div className="mb-1 text-[11px] font-bold text-soft">استلام لوط</div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <input value={lotNo} onChange={e => setLotNo(e.target.value)} placeholder="رقم اللوط" className="rounded-lg border border-line px-2 py-1.5 text-xs text-ink" dir="ltr" />
         <input value={quantity} onChange={e => setQuantity(e.target.value)} placeholder={`الكمية (${unit})`} inputMode="numeric" className="rounded-lg border border-line px-2 py-1.5 text-xs text-ink" dir="ltr" />
-        <input value={expiresOn} onChange={e => setExpiresOn(e.target.value)} type="date" className="rounded-lg border border-line px-2 py-1.5 text-xs text-ink" dir="ltr" />
+        <input
+          value={expiresOn}
+          onChange={e => setExpiresOn(e.target.value)}
+          placeholder="تاريخ الانتهاء يوم/شهر/سنة"
+          inputMode="numeric"
+          aria-invalid={badDate || undefined}
+          className={`rounded-lg border px-2 py-1.5 text-xs text-ink ${badDate ? 'border-red-400' : 'border-line'}`}
+          dir="ltr"
+        />
         <button
-          onClick={() => { onReceive({ lotNo, quantity: Number(quantity) || 0, expiresOn: expiresOn || null }); setLotNo(''); setQuantity(''); setExpiresOn(''); }}
-          disabled={!lotNo.trim() || !Number(quantity)}
+          onClick={() => {
+            onReceive({ lotNo, quantity: Number(quantity) || 0, expiresOn: parsed && parsed !== 'bad' ? parsed : null });
+            setLotNo(''); setQuantity(''); setExpiresOn('');
+          }}
+          disabled={!lotNo.trim() || !Number(quantity) || badDate}
           className="rounded-lg bg-primary-600 px-2 py-1.5 text-xs font-extrabold text-primary-ink disabled:opacity-40"
         >
           سجّل الاستلام
         </button>
       </div>
+      {badDate && <div className="mt-1 text-[11px] font-bold text-red-700">التاريخ يوم/شهر/سنة — مثال 17/12/2027</div>}
     </div>
   );
 }

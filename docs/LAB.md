@@ -359,3 +359,18 @@ screen says where that line is, it does not forecast.
 The count sheet is the paper a person carries to the shelf: every active item and its lots, what the
 system thinks is there, and a blank for what is actually there. The difference is entered as a count
 correction with a reason, so both numbers stay in the ledger.
+
+## Expiry is the point
+
+A lot within two months of its expiry is named on the shelf and on the count sheet («ينتهي قريب»),
+because two months is the order lead time and that is the last moment the lab can act. Expired lots
+are named too («منتهي»), and they are kept out of the usable total: expired boxes sit on the shelf but
+they do not cover the next run, and the reorder line is measured against usable stock. The count sheet
+says which lots are expired so the person counting is not counting them as stock.
+
+A movement row carries the date and the time in the lab's numerals, not a bare clock: a movement from
+last month must not look like this morning's.
+
+The expiry on a receive form is typed dd/mm/yyyy and validated, not taken from the browser's date
+widget: that widget renders in the browser's locale, and a month-first entry on a reagent expiry is
+exactly the failure this module exists to prevent.
