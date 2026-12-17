@@ -22,7 +22,7 @@ export const CREDIT_NOTE_REASON_LABEL: Record<CreditNoteReasonValue, string> = {
   CANCELLED_VISIT: 'زيارة اتلغت',
   WRONG_AMOUNT: 'مبلغ غلط',
   DUPLICATE: 'فاتورة مكررة',
-  OTHER: 'سبب تاني',
+  OTHER: 'سبب آخر',
 };
 
 export class CreditNoteError extends Error {
@@ -56,7 +56,7 @@ export async function issueCreditNote(input: IssueCreditNoteInput) {
   if (!invoice) throw new CreditNoteError('الفاتورة غير موجودة', 404);
 
   if (!invoice.visitCancelledAt) {
-    throw new CreditNoteError('الفاتورة دي زيارة حصلت — الإشعار الدائن بيتعمل بس على زيارة اتلغت', 409);
+    throw new CreditNoteError('هذه الفاتورة لزيارة حصلت — لا يُصدر الإشعار الدائن إلا على زيارة أُلغيت', 409);
   }
   const received = coveredMinor(invoice);
   if (received <= 0) {

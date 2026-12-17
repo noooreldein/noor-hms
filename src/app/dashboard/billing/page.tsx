@@ -124,7 +124,7 @@ export default function BillingPage() {
           reasonNote: noteForm.reason === 'OTHER' ? noteForm.reasonNote : null,
         },
       });
-      toast('الإشعار اتسجل', 'ok');
+      toast('تم تسجيل الإشعار', 'ok');
       setNoteFor(null);
       load();
     } catch (e: any) {
@@ -139,7 +139,7 @@ export default function BillingPage() {
     setResolveBusy(true);
     try {
       await api(`/api/invoices/${resolveFor.id}/resolve`, { method: 'POST', body: { kind } });
-      toast(kind === 'VOID' ? 'الفاتورة اتلغت' : 'اتسجلت إنها محتاجة إشعار دائن', 'ok');
+      toast(kind === 'VOID' ? 'أُلغيت الفاتورة' : 'سُجّلت كمحتاجة إشعار دائن', 'ok');
       setResolveFor(null);
       load();
     } catch (e: any) {
@@ -379,7 +379,7 @@ export default function BillingPage() {
               <option value="CANCELLED_VISIT">زيارة اتلغت</option>
               <option value="WRONG_AMOUNT">مبلغ غلط</option>
               <option value="DUPLICATE">فاتورة مكررة</option>
-              <option value="OTHER">سبب تاني</option>
+              <option value="OTHER">سبب آخر</option>
             </select>
             {noteForm.reason === 'OTHER' && (
               <>

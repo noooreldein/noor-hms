@@ -76,7 +76,7 @@ export default function NoticesPage() {
     setNote('');
     try {
       const res = await api<any>('/api/lab/notices/approve-bulk', { method: 'POST', body: { ids: [...picked] } });
-      setNote(`اتعتمد ${res.approved}${res.refused ? ` — و${res.refused} مرفوض` : ''}`);
+      setNote(`اعتُمد ${res.approved}${res.refused ? ` — و${res.refused} مرفوض` : ''}`);
       load();
     } catch (e: any) {
       setNote(e?.message ?? 'تعذر الاعتماد');
@@ -105,7 +105,7 @@ export default function NoticesPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {([['DRAFT', 'مستنية اعتماد'], ['APPROVED', 'معتمدة'], ['SENT', 'اترسلت']] as const).map(([key, label]) => (
+        {([['DRAFT', 'مستنية اعتماد'], ['APPROVED', 'معتمدة'], ['SENT', 'أُرسلت']] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
             className={`rounded-full px-3 py-1.5 text-xs font-bold ${tab === key ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
             {label}

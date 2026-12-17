@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   if (!outcome.ok) {
     const message =
-      outcome.reason === 'SAME_PERSON' ? 'السياسة الحالية بتطلب شخص تاني يعتمد النتيجة'
+      outcome.reason === 'SAME_PERSON' ? 'تتطلب السياسة الحالية اعتماد شخص آخر للنتيجة'
         : outcome.reason === 'NOT_ALLOWED' ? 'لا يُسمح لك باعتماد نتيجة'
           : outcome.reason === 'NOT_ENTERED' ? 'لا تحمل النتيجة قيمة بعد'
             : outcome.reason === 'BAD_STATE' ? 'النتيجة معتمدة أو مُفرجة بالفعل'

@@ -17,8 +17,8 @@ import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 
 const CATEGORY_AR: Record<string, string> = {
   REAGENT: 'كاشف',
-  CONTROL: 'كنترول',
-  CALIBRATOR: 'كالوبريتور',
+  CONTROL: 'محلول ضبط',
+  CALIBRATOR: 'محلول معايرة',
   CONSUMABLE: 'مستهلكات',
 };
 
@@ -208,7 +208,7 @@ export default function SuppliesPage() {
                   )}
                 </div>
               ))}
-              {!detail.lots.length && <div className="py-4 text-center text-xs text-soft">لا توجد لوطات مسجلة للصنف ده</div>}
+              {!detail.lots.length && <div className="py-4 text-center text-xs text-soft">لا توجد لوطات مسجلة لهذا الصنف</div>}
             </div>
           </div>
         </div>

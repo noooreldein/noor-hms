@@ -45,7 +45,7 @@ beforeAll(async () => {
   }
   ready = true;
   clinicId = (await prisma.clinic.create({ data: { name: `معمل الملفات ${uniq}` } })).id;
-  otherClinicId = (await prisma.clinic.create({ data: { name: `معمل تاني ${uniq}` } })).id;
+  otherClinicId = (await prisma.clinic.create({ data: { name: `معمل آخر ${uniq}` } })).id;
 });
 
 afterAll(async () => {

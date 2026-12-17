@@ -38,7 +38,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     where: { clinicId: cid, appointmentId: appointment.id, ...NOT_DELETED },
     select: { number: true },
   });
-  if (existing) return bad(`الزيارة دي متنزلة عليها فاتورة ${existing.number} بالفعل`, 409);
+  if (existing) return bad(`صدرت لهذه الزيارة فاتورة ${existing.number} بالفعل`, 409);
 
   // the price comes from the price list, never from a number typed at the desk
   const unitMinor = appointment.service?.priceMinor ?? appointment.doctor.feeMinor ?? 0;
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return ok({ invoice });
   } catch (error: any) {
     // the unique column is the last word on billing a visit twice
-    if (error?.code === 'P2002') return bad('الزيارة دي متنزلة عليها فاتورة بالفعل', 409);
+    if (error?.code === 'P2002') return bad('صدرت لهذه الزيارة فاتورة بالفعل', 409);
     throw error;
   }
 }

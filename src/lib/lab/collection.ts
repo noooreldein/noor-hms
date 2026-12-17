@@ -20,7 +20,7 @@ export type VisitStatus = typeof VISIT_STATUSES[number];
 export const VISIT_LABEL: Record<VisitStatus, string> = {
   REQUESTED: 'مطلوبة',
   ASSIGNED: 'مع الفني',
-  COLLECTED: 'اتسحبت',
+  COLLECTED: 'تم السحب',
   RECEIVED: 'وصلت المعمل',
   MISSED: 'فاتت',
 };

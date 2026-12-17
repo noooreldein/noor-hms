@@ -31,7 +31,7 @@ export async function PATCH(req: NextRequest) {
       where: { waPhoneNumberId: phoneNumberId, NOT: { id: clinicId } },
       select: { id: true },
     });
-    if (taken) return bad('رقم Meta ده مسجل لعيادة تانية', 409);
+    if (taken) return bad('رقم Meta هذا مسجل لعيادة أخرى', 409);
     await prisma.clinic.update({
       where: { id: clinicId },
       data: { waProvider: 'META', waPhoneNumberId: phoneNumberId, waLastError: null },

@@ -73,7 +73,7 @@ export async function receiveLot(
   input: { lotNo: string; quantity: number; expiresOn?: string | Date | null; byName?: string | null; note?: string | null },
 ) {
   const lotNo = input.lotNo.trim();
-  if (!lotNo) throw new Error('اكتب رقم اللوط');
+  if (!lotNo) throw new Error('اكتب رقم الدفعة');
   const quantity = positiveInt(input.quantity, 'الكمية');
   const expiresOn = input.expiresOn ? new Date(input.expiresOn) : null;
   if (expiresOn && Number.isNaN(expiresOn.getTime())) throw new Error('تاريخ الانتهاء غير مفهوم');
@@ -82,7 +82,7 @@ export async function receiveLot(
     const supply = await tx.labSupply.findFirst({ where: { id: supplyId, clinicId }, select: { id: true } });
     if (!supply) throw new Error('الصنف غير موجود');
     const existing = await tx.labSupplyLot.findUnique({ where: { supplyId_lotNo: { supplyId, lotNo } } });
-    if (existing) throw new Error(`اللوط ${lotNo} مسجل بالفعل — سجّل الاستلام كحركة جديدة على اللوط نفسه`);
+    if (existing) throw new Error(`الدفعة ${lotNo} مسجلة بالفعل — سجّل الاستلام كحركة جديدة على الدفعة نفسها`);
 
     const lot = await tx.labSupplyLot.create({
       data: { clinicId, supplyId, lotNo, expiresOn, onHand: quantity },
@@ -120,15 +120,15 @@ export async function moveStock(
       where: { id: lotId, clinicId },
       include: { supply: { select: { nameAr: true, unit: true } } },
     });
-    if (!lot) throw new Error('اللوط غير موجود');
+    if (!lot) throw new Error('الدفعة غير موجودة');
 
     const at = input.on ?? new Date();
     if (input.kind === 'CONSUMED' && lot.expiresOn && lot.expiresOn.getTime() < at.getTime()) {
-      throw new Error(`اللوط ${lot.lotNo} منتهي — يُعدم ولا يُستهلك`);
+      throw new Error(`الدفعة ${lot.lotNo} منتهية — تُعدم ولا تُستهلك`);
     }
     const after = lot.onHand + quantity;
     if (after < 0) {
-      throw new Error(`اللوط فيه ${lot.onHand} ${lot.supply.unit} فقط — لا يمكن سحب ${quantity}`);
+      throw new Error(`الدفعة فيها ${lot.onHand} ${lot.supply.unit} فقط — لا يمكن سحب ${quantity}`);
     }
     const updated = await tx.labSupplyLot.update({ where: { id: lot.id }, data: { onHand: after } });
     await tx.labSupplyMovement.create({

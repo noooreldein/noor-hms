@@ -30,7 +30,7 @@ export default function OverviewPage() {
               className="flex items-center justify-between rounded-xl bg-bad-fill px-4 py-3 text-sm text-bad-ink">
               {/* every other figure on this screen is today's; this one is not, so it says so */}
               <span className="font-bold">
-                {k.unbilled} زيارة تمت ولسه بدون فاتورة — إجمالي كل المواعيد
+                {k.unbilled} زيارة تمت ولم تُفوتر بعد — إجمالي كل المواعيد
               </span>
               <span className="text-xs font-bold">اعمل الفواتير من صفحة المواعيد ←</span>
             </Link>

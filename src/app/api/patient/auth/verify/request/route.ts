@@ -40,12 +40,12 @@ export async function POST(req: NextRequest) {
       subject: 'رابط تأكيد البريد — مدار HMS',
       text:
         `أهلاً ${user.name}،\n\n` +
-        `ده رابط تأكيد بريدك (صالح 24 ساعة):\n${link}\n\n` +
+        `هذا رابط تأكيد بريدك (صالح 24 ساعة):\n${link}\n\n` +
         'إن لم تكن أنت من طلب الرابط، فتجاهل الرسالة.',
     });
   } catch (error) {
     console.error('[patient-verify] sending verification email failed', error);
-    return bad('تعذر إرسال رسالة التأكيد — حاول تاني', 502);
+    return bad('تعذر إرسال رسالة التأكيد — أعد المحاولة', 502);
   }
 
   return ok({ sent: true, alreadyVerified: false });

@@ -333,9 +333,9 @@ async function main() {
       lots: [{ lotNo: 'CB-2412', quantity: 1, expiresOn: '2027-02-28' }] },
     { code: 'C-NORM', nameAr: 'كنترول طبيعي', category: 'CONTROL', unit: 'قطعة', supplier: 'بيو-كنترول مصر', reorderAt: 5,
       lots: [{ lotNo: 'CN-2501', quantity: 8, expiresOn: '2027-01-31' }] },
-    { code: 'CAL-CHEM', nameAr: 'كالوبريتور كيمياء', category: 'CALIBRATOR', unit: 'علبة', supplier: 'بيو-كنترول مصر', reorderAt: 1,
+    { code: 'CAL-CHEM', nameAr: 'محلول معايرة كيمياء', category: 'CALIBRATOR', unit: 'علبة', supplier: 'بيو-كنترول مصر', reorderAt: 1,
       lots: [{ lotNo: 'CL-2410', quantity: 2, expiresOn: '2026-11-30' }] },
-    { code: 'K-TIPS', nameAr: 'تيبس 1000 ميكرولتر', category: 'CONSUMABLE', unit: 'علبة', supplier: 'المختبر العلمي', reorderAt: 4,
+    { code: 'K-TIPS', nameAr: 'أطراف ماصة 1000 ميكرولتر', category: 'CONSUMABLE', unit: 'علبة', supplier: 'المختبر العلمي', reorderAt: 4,
       lots: [{ lotNo: 'TP-2503', quantity: 12 }] },
   ];
   for (const item of shelf) {

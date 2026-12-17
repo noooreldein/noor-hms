@@ -49,6 +49,34 @@ const MARKERS: { word: string; instead: string }[] = [
   { word: 'التحاليل بتاعت', instead: 'تحاليل' },
 ];
 
+/**
+ * Constructions, not words. A word list catches the instances someone thought to list; the Egyptian
+ * passive is a shape, and every verb in it is the same mistake. The owner found «العينة اتسحبت» on a
+ * screen while this test was green, which is the failure a word list cannot see.
+ */
+const PATTERNS: { what: string; instead: string; re: RegExp }[] = [
+  // اتـ + verb: the Egyptian passive, where MSA uses تم / جرى / the passive form
+  { what: 'Egyptian passive (اتـ…)', instead: 'تم … / جرى … / فُعل', re: new RegExp(`(^|[^${'\\u0621-\\u064A\\u0660-\\u0669\\u0670-\\u06D3'}])ات[\\u0621-\\u064A]{3,}(?![^\\u0621-\\u064A])`) },
+  // the demonstratives
+  { what: 'Egyptian demonstrative', instead: 'هذا / هذه / هؤلاء', re: /(^|[^ء-ي])(دي|ده|دول|ديه)([^ء-ي]|$)/ },
+  // the Egyptian present and future, which MSA writes with its own prefixes
+  { what: 'Egyptian present/future prefix', instead: 'the MSA present or سـ', re: /(^|[^ء-ي])(هيفضل|هيفضلوا|هتظهر|هيتنقل|بياخد|بتتحفظ|بتعمل|بيتعمل|عنده|عندها|محتاجين|هيحصل|هيبقى)([^ء-ي]|$)/ },
+];
+
+/** Words that begin with «ات» and are MSA, so the passive rule leaves them alone. */
+const AT_ALLOW = ['اترك', 'اتركه', 'اتركها', 'اتركوا', 'اتصال', 'اتصالات', 'اتصل', 'اتصلت', 'اتخاذ', 'اتفاق', 'اتفاقية', 'اتحاد', 'اتجاه', 'اتساع'];
+
+function patternHit(line: string): { what: string; instead: string } | null {
+  for (const p of PATTERNS) {
+    const m = p.re.exec(line);
+    if (!m) continue;
+    const token = m[0].replace(/^[^\u0621-\u064A]+/, '').trim();
+    if (p.what.startsWith('Egyptian passive') && AT_ALLOW.includes(token)) continue;
+    return p;
+  }
+  return null;
+}
+
 // Arabic letters are joined inside a word, so a marker is matched only when it stands alone.
 const AR = '\\u0621-\\u064A\\u0660-\\u0669\\u0670-\\u06D3';
 const pattern = (w: string) => new RegExp(`(^|[^${AR}])${w.replace(/ /g, '\\s+')}([^${AR}]|$)`);
@@ -74,13 +102,14 @@ function offenders(): { where: string; line: string; word: string }[] {
     readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
       const trimmed = line.trim();
       if (trimmed.startsWith('*') || trimmed.startsWith('//')) return;
-      for (const { word } of MARKERS) {
-        if (pattern(word).test(line)) {
-          // one entry per line: a line with two markers is one place to fix
-          out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word });
-          break;
-        }
+      // one entry per line: a line with two markers is one place to fix
+      const word = MARKERS.find(m => pattern(m.word).test(line))?.word;
+      if (word) {
+        out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word });
+        return;
       }
+      const hit = patternHit(line);
+      if (hit) out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word: hit.what });
     });
   }
   return out;
@@ -92,7 +121,7 @@ describe('one register for every screen', () => {
     const baseline: string[] = JSON.parse(readFileSync(BASELINE, 'utf8')).sites;
     const added = found.filter(o => !baseline.includes(o.where));
     expect(
-      added.map(o => `${o.where}  «${o.word}»  → use ${MARKERS.find(m => m.word === o.word)?.instead}\n    ${o.line}`),
+      added.map(o => `${o.where}  «${o.word}»  → use ${MARKERS.find(m => m.word === o.word)?.instead ?? PATTERNS.find(p => p.what === o.word)?.instead}\n    ${o.line}`),
       'these strings are colloquial',
     ).toEqual([]);
     expect(found.length, `the baseline may only shrink: ${found.length} now, ${baseline.length} listed`)

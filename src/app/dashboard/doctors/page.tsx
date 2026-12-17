@@ -93,7 +93,7 @@ export default function DoctorsPage() {
       await api(`/api/doctors/${shareFor.id}/payouts`, {
         method: 'POST', body: { periodStart: from.toISOString(), periodEnd: to.toISOString() },
       });
-      toast('اتعمل المستخلص ✓');
+      toast('صدر المستخلص ✓');
       const res = await api<any>(`/api/doctors/${shareFor.id}/share`);
       setShareData(res);
     } catch (e: any) { toast(e.message, 'err'); }
@@ -322,7 +322,7 @@ export default function DoctorsPage() {
       {offConflict && (
         <Modal title="المواعيد المتعارضة مع الإجازة" onClose={() => setOffConflict(null)} width={520}>
           <p className="text-sm text-soft">
-            في {offConflict?.conflicts.length} موعد محجوز في الوقت ده. لو سجلت الإجازة هيفضلوا محجوزين
+            في {offConflict?.conflicts.length} موعد محجوز في هذا الوقت. إذا سُجلت الإجازة بقيت محجوزة
             وتحتاج إلى تأجيل أو إلغاء من صفحة المواعيد.
           </p>
           <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-line">
@@ -447,8 +447,8 @@ export default function DoctorsPage() {
                       has nothing to explain it */}
                   {shareData.summary.changedAfterPayout && (
                     <div className="mt-2 rounded-lg bg-warn-fill px-3 py-2 text-[11.5px] leading-6 text-warn-ink">
-                      الفترة دي اتعملها مستخلص قبل الإشعار{(shareData.summary.changedAfterPayout.noteNumbers ?? []).length > 1 ? 'ات' : ''}
-                      {' '}{(shareData.summary.changedAfterPayout.noteNumbers ?? []).join(' · ')}، والرقم فوق اتغير بعدها بمبلغ{' '}
+                      صدر لهذه الفترة مستخلص قبل الإشعار{(shareData.summary.changedAfterPayout.noteNumbers ?? []).length > 1 ? 'ات' : ''}
+                      {' '}{(shareData.summary.changedAfterPayout.noteNumbers ?? []).join(' · ')}، وتغيّر الرقم أعلاه بعدها بمبلغ{' '}
                       <b className="font-mono">{fmtEGP(shareData.summary.changedAfterPayout.shareMinor)}</b>.
                       المستخلص المصروف ثابت كما هو — هذا بيان الفترة الحالي، ويُسوَّى الفرق مع الطبيب.
                     </div>

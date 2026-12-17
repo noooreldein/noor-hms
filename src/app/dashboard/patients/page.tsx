@@ -155,7 +155,7 @@ export default function PatientsPage() {
       {delId && (
         <Modal title="حذف المريض" onClose={() => setDelId(null)} width={400}>
           <p className="text-sm text-soft">
-            هيتنقل المريض وكل مواعيده وروشتاته وفواتيره ومرفقاته لقائمة المحذوفة، ومش هتظهر في السجلات.
+            سيُنقل المريض وكل مواعيده وروشتاته وفواتيره ومرفقاته إلى قائمة المحذوفة، ولن تظهر في السجلات.
             تقدر ترجعه في أي وقت من زرار «المحذوفة».
           </p>
           <div className="mt-4 flex justify-end gap-2">

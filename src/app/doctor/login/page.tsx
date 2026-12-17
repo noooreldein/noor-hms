@@ -23,7 +23,7 @@ export default function DoctorLoginPage() {
     <div className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center gap-3 p-6">
       <div>
         <h1 className="text-lg font-extrabold text-ink">دخول الأطباء</h1>
-        <p className="text-xs text-soft">ترى الطلبات التي أرسلتها، والتقارير التي اتعتمدت وخرجت.</p>
+        <p className="text-xs text-soft">ترى الطلبات التي أرسلتها، والتقارير التي اعتُمدت وخرجت.</p>
       </div>
       <form onSubmit={submit} className="space-y-2">
         <input value={email} onChange={e => setEmail(e.target.value)} placeholder="البريد" dir="ltr" className="w-full rounded-xl border border-line px-3 py-2 text-sm text-ink" />

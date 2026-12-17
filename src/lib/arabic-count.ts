@@ -30,7 +30,7 @@ export const COUNTS = {
   payment: { one: 'دفعة واحدة', two: 'دفعتين', few: 'دفعات', many: 'دفعة' },
   appointment: { one: 'موعد واحد', two: 'موعدين', few: 'مواعيد', many: 'موعد' },
   supply: { one: 'صنف واحد', two: 'صنفين', few: 'أصناف', many: 'صنف' },
-  lot: { one: 'لوط واحد', two: 'لوطين', few: 'لوطات', many: 'لوط' },
+  lot: { one: 'دفعة واحدة', two: 'دفعتين', few: 'دفعات', many: 'دفعة' },
   order: { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' },
 } satisfies Record<string, CountForms>;
 

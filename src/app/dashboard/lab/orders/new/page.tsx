@@ -127,7 +127,7 @@ export default function NewOrderPage() {
     return (
       <div className="mx-auto max-w-xl">
         <div className="rounded-2xl border border-line bg-surface p-5">
-          <div className="text-sm font-extrabold text-ok-ink">الطلب اتسجل</div>
+          <div className="text-sm font-extrabold text-ok-ink">تم تسجيل الطلب</div>
           <div className="mt-2 text-xs text-soft">
             رقم التقرير: <span className="font-mono font-bold text-ink">{placed.reportNo}</span>
             {' · '}الإجمالي: <span className="font-mono font-bold text-ink">{egp(placed.totalMinor)}</span>
@@ -138,7 +138,7 @@ export default function NewOrderPage() {
             </Link>
             <button onClick={() => { setPlaced(null); setPicked(new Set()); setPkgId(''); setPatient(null); setQ(''); }}
               className="rounded-xl border border-line px-4 py-2 text-xs font-bold text-ink">
-              طلب تاني
+              طلب آخر
             </button>
           </div>
         </div>

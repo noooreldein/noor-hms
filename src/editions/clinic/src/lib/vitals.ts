@@ -87,7 +87,7 @@ export function validateVital(input: VitalInput): VitalValidation {
     if (second < snMin) flags.push(`${def.second.label} أقل من الطبيعي (${snMin}–${snMax} ${def.second.unit})`);
     if (second > snMax) flags.push(`${def.second.label} أعلى من الطبيعي (${snMin}–${snMax} ${def.second.unit})`);
   } else if (input.value2 != null && Number(input.value2) !== 0) {
-    return { ok: false, error: 'القياس ده بياخد قيمة واحدة' };
+    return { ok: false, error: 'هذا القياس يأخذ قيمة واحدة' };
   }
 
   return { ok: true, flags };

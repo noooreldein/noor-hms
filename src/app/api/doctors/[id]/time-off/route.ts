@@ -84,7 +84,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   if (conflicts.length && body?.force !== true) {
     return Response.json({
-      error: `الطبيب عنده ${conflicts.length} موعد محجوز في الوقت ده — لو سجلت الإجازة هيفضلوا محجوزين ومحتاجين تأجيل أو إلغاء.`,
+      error: `لدى الطبيب ${conflicts.length} موعد محجوز في هذا الوقت — إذا سُجلت الإجازة بقيت محجوزة وتحتاج تأجيلاً أو إلغاءً.`,
       conflicts,
     }, { status: 409 });
   }

@@ -296,7 +296,7 @@ export default function PharmacyPage() {
                   body: { reason: receive.reason, qty: receive.qty, note: receive.note, expiryDate: receive.expiryDate || undefined },
                 });
                 toast(res.writtenOff
-                  ? `اتسجل الاستلام، واتشطب ${fmtInt(res.writtenOff)} منتهية قبل كده ✓`
+                  ? `تم تسجيل الاستلام، وشُطب ${fmtInt(res.writtenOff)} منتهية قبل كده ✓`
                   : 'تم تسجيل الحركة ✓');
                 setReceive(null); load();
               } catch (e: any) { toast(e.message, 'err'); }
@@ -496,7 +496,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
         )}
         {dispensable.length < medicines.length && (
           <div className="mt-2 text-xs text-warn-ink">
-            {fmtInt(medicines.length - dispensable.length)} دواء منتهي الصلاحية مش ظاهر هنا — لازم يتشطب من المخزون.
+            {fmtInt(medicines.length - dispensable.length)} دواء منتهي الصلاحية غير ظاهر هنا — يجب شطبه من المخزون.
           </div>
         )}
         {draft.lines.some((l: any) => {

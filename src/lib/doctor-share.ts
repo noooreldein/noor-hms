@@ -305,7 +305,7 @@ export async function createPayout(params: {
     where: { doctorId, periodStart, periodEnd },
     select: { id: true },
   });
-  if (existing) throw new ShareError('ALREADY_EXISTS', 'فيه مستخلص للطبيب عن الفترة دي بالفعل');
+  if (existing) throw new ShareError('ALREADY_EXISTS', 'يوجد مستخلص للطبيب عن هذه الفترة بالفعل');
 
   // A period that overlaps one already raised pays the same days twice: the same visits,
   // the same collections, a second time. Refusing only an identical period was the

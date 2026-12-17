@@ -27,7 +27,7 @@ export default function RegisterPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600 text-xl font-extrabold text-primary-ink">M</div>
           <div>
             <div className="text-base font-bold">أنشئ حساب عيادتك</div>
-            <div className="text-[11px] text-soft">نسخة كاملة لعيادتك — بياناتك على السيرفر بتاعك</div>
+            <div className="text-[11px] text-soft">نسخة كاملة لعيادتك — بياناتك على خادمك الخاص</div>
           </div>
         </div>
         <form onSubmit={submit} className="mt-4 grid grid-cols-2 gap-3">

@@ -7,7 +7,7 @@
  */
 
 /** Received at the central lab. */
-export const RECEIVED_AR = 'اتسلمت';
+export const RECEIVED_AR = 'تم الاستلام';
 /** Still in the box: nobody has answered for this barcode yet. */
 export const PACKED_AR = 'في الصندوق';
 /** Not in the box when it arrived. */

@@ -99,7 +99,7 @@ export function ClinicalVisitsPanel({
           );
         })}
         {!rows.length && (
-          <div className="py-6 text-center text-sm text-soft">لا زيارات تمت لهذا المريض بعد — الزيارة تظهر هنا بعد ما تتم</div>
+          <div className="py-6 text-center text-sm text-soft">لا زيارات تمت لهذا المريض بعد — الزيارة تظهر هنا بعد اكتمالها</div>
         )}
       </div>
     </div>

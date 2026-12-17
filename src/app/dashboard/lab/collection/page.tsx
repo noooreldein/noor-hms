@@ -91,7 +91,7 @@ export default function CollectionPage() {
     return [
       ['مطلوبة', of('REQUESTED')],
       ['مع الفني', of('ASSIGNED')],
-      ['اتسحبت', of('COLLECTED')],
+      ['تم السحب', of('COLLECTED')],
       ['وصلت المعمل', of('RECEIVED')],
       ['فاتت', of('MISSED')],
     ] as [string, number][];

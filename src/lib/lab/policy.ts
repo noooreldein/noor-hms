@@ -54,5 +54,5 @@ export function canAuthorise(
 
 export const POLICY_LABEL: Record<AuthorisationPolicy, string> = {
   SELF: 'نفس الشخص يقدر يعتمد نتيجته',
-  SECOND_PERSON: 'شخص تاني لازم يعتمد النتيجة',
+  SECOND_PERSON: 'يلزم اعتماد شخص آخر للنتيجة',
 };

@@ -360,7 +360,7 @@ export class WhatsAppManager {
       if (code === CONNECTION_REPLACED) {
         // another copy of this session took over; fighting it would flap
         conn.status = 'FAILED';
-        conn.error = 'اتصال تاني فتح بنفس الجلسة — اتأكد إن نسخة واحدة بس شغالة';
+        conn.error = 'فُتح اتصال ثانٍ بالجلسة نفسها — تأكد من تشغيل نسخة واحدة فقط';
         await this.persist(conn, { status: 'FAILED', error: conn.error });
         this.wake(conn);
         return;

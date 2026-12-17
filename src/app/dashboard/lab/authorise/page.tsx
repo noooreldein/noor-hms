@@ -31,7 +31,7 @@ interface Row {
 
 const POLICY_TEXT: Record<string, string> = {
   SELF: 'السياسة الحالية: من ينفّذ التحليل يعتمده بنفسه',
-  SECOND_PERSON: 'السياسة الحالية: لازم شخص تاني يعتمد النتيجة',
+  SECOND_PERSON: 'السياسة الحالية: يلزم اعتماد شخص آخر للنتيجة',
 };
 
 export default function AuthorisePage() {

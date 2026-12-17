@@ -140,7 +140,7 @@ export default function EntryPage() {
                     ? <>المدى {line.result.rangeLow} – {line.result.rangeHigh} {line.result.unit ?? ''}</>
                     : <>لا يوجد مدى مسجل {line.result?.unit ?? ''}</>}
                   {st?.status === 'AUTHORISED' && ' · معتمدة'}
-                  {st?.status === 'RELEASED' && ' · اترفعت للمريض'}
+                  {st?.status === 'RELEASED' && ' · رُفعت للمريض'}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ export default function EntryPage() {
       </div>
 
       <div className="mt-3 text-xs text-soft">
-        Enter أو السهم لتحت يحفظ السطر وينزل للي بعده · السهم لفوق يرجع · القيمة بتتحفظ لوحدها لما تسيب الخانة
+        Enter أو السهم لتحت يحفظ السطر وينزل للي بعده · السهم لفوق يرجع · تُحفظ القيمة تلقائياً عند مغادرة الخانة
       </div>
       {note && <div className="mt-2 text-xs font-bold text-bad-ink">{note}</div>}
     </div>

@@ -4,7 +4,7 @@
  * This module turns that database error into a clean 409 for the caller.
  */
 
-export const SLOT_TAKEN_MESSAGE = 'الميعاد ده اتحجز في نفس اللحظة — اختار ميعاد تاني';
+export const SLOT_TAKEN_MESSAGE = 'حُجز هذا الموعد في اللحظة نفسها — اختر موعداً آخر';
 
 export const SLOT_UNAVAILABLE_MESSAGE = 'هذا الميعاد غير متاح — اختر ميعاداً من المتاح';
 

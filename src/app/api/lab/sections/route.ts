@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     where: { clinicId_code: { clinicId: session.clinicId!, code } },
     select: { id: true },
   });
-  if (exists) return bad('فيه قسم بالكود ده بالفعل', 409);
+  if (exists) return bad('يوجد قسم بهذا الكود بالفعل', 409);
 
   const last = await prisma.labSection.findFirst({
     where: { clinicId: session.clinicId! },

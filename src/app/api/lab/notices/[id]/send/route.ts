@@ -21,9 +21,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!outcome.ok) {
     const message =
       outcome.reason === 'NOT_FOUND' ? 'الرسالة غير موجودة'
-        : outcome.reason === 'BODY_CHANGED' ? 'نص الرسالة اتغير بعد الاعتماد — لازم اعتماد تاني'
+        : outcome.reason === 'BODY_CHANGED' ? 'تغيّر نص الرسالة بعد الاعتماد — يلزم اعتماد جديد'
           : outcome.reason === 'FILE_CHANGED' ? 'تغيّر ملف التقرير بعد الاعتماد — يلزم اعتماد جديد للملف الذي سيُرسل'
-            : outcome.reason === 'RECIPIENT_CHANGED' ? 'المرسل إليه أو رقمه اتغير بعد الاعتماد — لازم اعتماد تاني'
+            : outcome.reason === 'RECIPIENT_CHANGED' ? 'تغيّر المرسل إليه أو رقمه بعد الاعتماد — يلزم اعتماد جديد'
             : 'الرسالة غير معتمدة';
     return bad(message, outcome.reason === 'NOT_FOUND' ? 404 : 400);
   }

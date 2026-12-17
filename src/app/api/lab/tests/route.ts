@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     where: { clinicId: session.clinicId!, code, deletedAt: null },
     select: { id: true },
   });
-  if (exists) return bad('فيه تحليل بالكود ده بالفعل', 409);
+  if (exists) return bad('يوجد تحليل بهذا الكود بالفعل', 409);
 
   const test = await prisma.labTest.create({
     data: {

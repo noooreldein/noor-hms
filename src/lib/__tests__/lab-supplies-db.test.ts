@@ -125,7 +125,7 @@ describe('the shelf', () => {
   });
 
   itDb('a count correction keeps both numbers: the delta and who entered it', async () => {
-    const supply = await createSupply(clinicId, { code: `R${uniq}5`, nameAr: 'مستهلكات تيبس', unit: 'علبة' });
+    const supply = await createSupply(clinicId, { code: `R${uniq}5`, nameAr: 'مستهلكات أطراف ماصة', unit: 'علبة' });
     const lot = await receiveLot(clinicId, supply.id, { lotNo: 'T-1', quantity: 10 });
     const corrected = await moveStock(clinicId, lot.id, { kind: 'ADJUSTED', quantity: -2, note: 'الجرد لقى 8', byName: 'سلمى' });
     expect(corrected.onHand).toBe(8);

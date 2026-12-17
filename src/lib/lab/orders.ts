@@ -345,7 +345,7 @@ export async function enterResult(clinicId: string, input: EntryInput) {
     select: { id: true, status: true, rejectionReason: true },
   });
   if (specimen?.status === 'REJECTED') {
-    throw new Error(`العينة مرفوضة${specimen.rejectionReason ? ` (${specimen.rejectionReason})` : ''} — لازم سحب تاني قبل إدخال نتيجة`);
+    throw new Error(`العينة مرفوضة${specimen.rejectionReason ? ` (${specimen.rejectionReason})` : ''} — يلزم سحب جديد قبل إدخال نتيجة`);
   }
 
   const saved = await prisma.$transaction(async tx => {

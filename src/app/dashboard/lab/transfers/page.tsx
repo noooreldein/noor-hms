@@ -162,7 +162,7 @@ export default function TransfersPage() {
               {!!t.counts.packed && <span className="font-bold text-amber-700">بلا رد بعد {num(t.counts.packed)}</span>}
               {!!t.counts.missing && <span className="font-bold text-red-700">مفقودة {num(t.counts.missing)}</span>}
               {!!t.counts.rejected && <span className="font-bold text-red-700">مرفوضة {num(t.counts.rejected)}</span>}
-              {!!t.counts.other && <span>{num(t.counts.other)} حالة تانية</span>}
+              {!!t.counts.other && <span>{num(t.counts.other)} حالة أخرى</span>}
               {t.courier && <span>مع {t.courier}</span>}
               {t.packedByName && <span>جهّزه {t.packedByName}</span>}
             </div>

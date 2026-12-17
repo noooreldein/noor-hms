@@ -57,13 +57,13 @@ beforeAll(async () => {
 
   const clinic = await prisma.clinic.create({ data: { name: 'عيادة الصيدلية', specialty: 'باطنة' } });
   clinicId = clinic.id;
-  otherClinicId = (await prisma.clinic.create({ data: { name: 'عيادة تانية' } })).id;
+  otherClinicId = (await prisma.clinic.create({ data: { name: 'عيادة أخرى' } })).id;
 
   patientId = (await prisma.patient.create({
     data: { clinicId, name: 'مريض الصيدلية', phone: '01000000001' },
   })).id;
   otherPatientId = (await prisma.patient.create({
-    data: { clinicId: otherClinicId, name: 'مريض عيادة تانية', phone: '01000000002' },
+    data: { clinicId: otherClinicId, name: 'مريض عيادة أخرى', phone: '01000000002' },
   })).id;
   doctorId = (await prisma.doctor.create({
     data: { clinicId, name: 'د. صيدلي', specialty: 'باطنة', feeMinor: 20000 },

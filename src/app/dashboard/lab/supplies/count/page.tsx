@@ -54,7 +54,7 @@ export default function CountSheetPage() {
           <tr className="border-y border-line text-soft">
             <th className="w-6 py-1 text-right font-bold">#</th>
             <th className="py-1 text-right font-bold">الصنف</th>
-            <th className="py-1 text-right font-bold">اللوط</th>
+            <th className="py-1 text-right font-bold">الدفعة</th>
             <th className="py-1 text-right font-bold">ينتهي</th>
             <th className="py-1 text-right font-bold">في النظام</th>
             <th className="py-1 text-right font-bold">المتوفر على الرف</th>

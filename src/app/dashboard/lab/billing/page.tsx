@@ -251,7 +251,7 @@ export default function LabBillingPage() {
       {justPaid && (
         <div className="fixed bottom-4 start-4 z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-float">
           <div className="text-xs">
-            <div className="font-bold text-ink">اتقبض {money(justPaid.amountMinor)}</div>
+            <div className="font-bold text-ink">تم التحصيل {money(justPaid.amountMinor)}</div>
             <div className="text-soft"><Ref value={justPaid.receiptNo} /></div>
           </div>
           <a href={`/dashboard/lab/receipt/${justPaid.paymentId}`} target="_blank" rel="noreferrer"

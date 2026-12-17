@@ -36,11 +36,11 @@ const PRIORITY: Record<string, { tone: 'red' | 'amber' | 'gray'; label: string }
 
 const STATUS_LABEL: Record<string, string> = {
   ORDERED: 'بانتظار العينة',
-  COLLECTED: 'العينة اتسحبت',
+  COLLECTED: 'تم سحب العينة',
   IN_PROGRESS: 'شغال عليه',
-  RESULTED: 'النتيجة اتكتبت',
+  RESULTED: 'كُتبت النتيجة',
   AUTHORISED: 'معتمدة',
-  RELEASED: 'اترفعت للمريض',
+  RELEASED: 'رُفعت للمريض',
 };
 
 /** How long it has been waiting, in the words someone says out loud. */

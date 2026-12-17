@@ -104,7 +104,7 @@ export default function AppointmentsPage() {
     setInvBusy(id);
     try {
       const res = await api<any>(`/api/appointments/${id}/invoice`, { method: 'POST', body: {} });
-      toast(`اتعملت فاتورة ${res.invoice.number} بمبلغ ${fmtEGP(res.invoice.totalMinor)} ✓`);
+      toast(`صدرت فاتورة ${res.invoice.number} بمبلغ ${fmtEGP(res.invoice.totalMinor)} ✓`);
       load();
     } catch (e: any) { toast(e.message, 'err'); }
     finally { setInvBusy(null); }
@@ -372,7 +372,7 @@ export default function AppointmentsPage() {
                   متأخر عن ميعاده — {queue.waitingToArrive.length} (ما زال في الطابور ومكانه محفوظ)
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setCloseDay(true)}>
-                  {queue.dayClosedAt ? 'قفل تاني' : 'اقفل يوم الطبيب'}
+                  {queue.dayClosedAt ? 'إغلاق ثانٍ' : 'أغلق يوم الطبيب'}
                 </Button>
               </div>
               {queue.waitingToArrive.map((w: any) => (
@@ -458,7 +458,7 @@ export default function AppointmentsPage() {
       )}
 
       {closeDay && (
-        <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
+        <Modal title="أغلق يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
           {passedLate.length === 0 && (
             <div className="mb-2 rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
               لا مواعيد فاتت منذ الإغلاق السابق — لا شيء سيتغير.
@@ -470,7 +470,7 @@ export default function AppointmentsPage() {
                 <div key={i}>قفل {i + 1}: {c.at} — {c.by} — {c.noShowCount} موعد</div>
               ))}
               <div className="mt-1 font-bold text-ink">
-                قفل تاني — {passedLate.length} مواعيد فاتت بعد القفل الأول.
+                إغلاق ثانٍ — {passedLate.length} مواعيد فاتت بعد القفل الأول.
               </div>
             </div>
           )}
@@ -526,7 +526,7 @@ export default function AppointmentsPage() {
             <div className="col-span-2">
               {!!ctx?.sameDay?.length && (
                 <div className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">
-                  عنده موعد نفس اليوم: {ctx.sameDay.map((a: any) => `${a.time} (${a.doctor})`).join(' · ')} — عادي، بس اعرف.
+                  لديه موعد في اليوم نفسه: {ctx.sameDay.map((a: any) => `${a.time} (${a.doctor})`).join(' · ')} — لا مشكلة، لكن اعلم بذلك.
                 </div>
               )}
               {!!ctx?.noShows?.length && (

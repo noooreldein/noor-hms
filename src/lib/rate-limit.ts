@@ -196,7 +196,7 @@ export function clientIpFromHeaders(headers: Headers): string {
   return headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
-export function rateLimitResponse(retryAfterSec: number, message = 'محاولات كثيرة — حاول تاني بعد شوية'): Response {
+export function rateLimitResponse(retryAfterSec: number, message = 'محاولات كثيرة — أعد المحاولة بعد قليل'): Response {
   return Response.json({ error: message }, {
     status: 429,
     headers: { 'Retry-After': String(Math.max(1, retryAfterSec)) },

@@ -14,10 +14,10 @@ import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 
 const STATUS_AR: Record<string, string> = {
   ORDERED: 'بانتظار العينة',
-  COLLECTED: 'العينة اتسحبت',
+  COLLECTED: 'تم سحب العينة',
   IN_LAB: 'في المعمل',
   IN_PROGRESS: 'شغال عليه',
-  RESULTED: 'النتيجة اتكتبت',
+  RESULTED: 'كُتبت النتيجة',
   AUTHORISED: 'معتمدة',
   RELEASED: 'خرج التقرير',
   CANCELLED: 'ملغي',
