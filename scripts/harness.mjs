@@ -127,6 +127,15 @@ async function main() {
   check('an amount typed in Arabic-Indic digits is read as pounds', arabicInvoice.totalMinor === 120050,
     `${arabicInvoice.totalMinor}`);
 
+  // ---- 5. cash needs an open drawer, so open one ----
+  // The rule is the product's: cash is taken against a shift, not out of the air. The harness has to
+  // behave like the desk and open the drawer before it takes money.
+  const drawer = (await call('/api/cash/open', {
+    method: 'POST',
+    body: { openingFloatMinor: 0 },
+  })).json;
+  check('the drawer opens for the shift', Boolean(drawer?.shift?.id ?? drawer?.id), JSON.stringify(drawer).slice(0, 80));
+
   // ---- 5. partial payment, then the rest ----
   const part = (await call(`/api/invoices/${invoice.id}/payments`, {
     method: 'POST',
