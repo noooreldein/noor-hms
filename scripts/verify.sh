@@ -30,16 +30,19 @@ export CRON_SECRET="${CRON_SECRET:-cron-$(date +%s)-$RANDOM}"
 echo "== 1/5  migrate deploy (the migrations, from zero)"
 npx prisma migrate deploy
 
-echo "== 2/5  typecheck"
+echo "== 2/6  edition copies leave the tree clean"
+bash scripts/check-edition-clean.sh
+
+echo "== 3/6  typecheck"
 npx tsc --noEmit
 
-echo "== 3/5  unit + database tests"
+echo "== 4/6  unit + database tests"
 npx vitest run
 
-echo "== 4/5  production build"
+echo "== 5/6  production build"
 npm run build
 
-echo "== 5/5  HTTP harness"
+echo "== 6/6  HTTP harness"
 npm run start -- -p "$PORT" > /tmp/noor-verify-server.log 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
