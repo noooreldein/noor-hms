@@ -98,17 +98,31 @@ writeFileSync(htmlPath, html, 'utf8');
 
 // the page's stylesheet is a link to the running app, so the renderer needs the base URL to fetch it;
 // without it the page comes out unstyled and the layout is not the one anybody approved
-// the running header and the release marker are paper furniture: they belong on every page, so they go
-// in the page's own margin boxes rather than in the flow, where they would print once
-const running = `<style>@page{
-  margin: 20mm 12mm 14mm;
-  @top-center{
-    content: ${JSON.stringify(headerLine + (markerLine ? '\A' : ''))}${markerLine ? ' ' + JSON.stringify(markerLine) : ''};
-    white-space: pre;
-    font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;
-    font-size:8.5px; color:#6b7280; text-align:center;
-  }
-}</style>`;
+// The running header and the release marker are paper furniture, and they belong on the pages that do
+// not already say these things. Page one carries the identity block, so repeating the same three values
+// eight millimetres above them is the duplicate-name fault in a new place; the header and the marker
+// start on page two. The marker gets its own margin box in warn ink rather than a second line under the
+// header, because two statements in one box share one colour and the warning has to be read at a glance.
+const headerCss = headerLine
+  ? `content: ${JSON.stringify(headerLine)};font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;`
+    + 'font-size:8.5px;color:#6b7280;text-align:center;'
+  : 'content: none;';
+const markerCss = markerLine
+  ? `content: ${JSON.stringify(markerLine)};font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;`
+    + 'font-size:8.5px;font-weight:700;color:#b45309;text-align:center;'
+  : 'content: none;';
+const running = `<style>
+@page{
+  margin: 18mm 12mm 14mm;
+  ${markerLine ? `@top-center{${markerCss}}` : `@top-center{${headerCss}}`}
+  ${markerLine ? `@top-left{${headerCss}}` : ''}
+}
+@page :first{
+  margin-top: 12mm;
+  @top-center{content: none;}
+  @top-left{content: none;}
+}
+</style>`;
 const withRunning = html.replace('</head>', `${running}</head>`);
 writeFileSync(htmlPath, withRunning, 'utf8');
 
