@@ -25,6 +25,7 @@ async function main() {
     // the counters carry a clinicId but no foreign key, so deleting the clinic leaves them behind
     prisma.invoiceCounter.deleteMany(),
     prisma.receiptCounter.deleteMany(),
+    prisma.labCollectionVisit.deleteMany(),
     prisma.labPayment.deleteMany(),
     prisma.labInvoice.deleteMany(),
     prisma.labResult.deleteMany(),
@@ -205,6 +206,19 @@ async function main() {
         issuedAt: orderedAt,
       },
     });
+    // a home visit is opened with the order, exactly as createOrder does it
+    if (o.homeCollection && o.homeSlotAt) {
+      await prisma.labCollectionVisit.create({
+        data: {
+          clinicId: clinic.id, orderId: o.id, patientId: patient.id,
+          status: 'REQUESTED',
+          windowStart: o.homeSlotAt,
+          windowEnd: new Date(o.homeSlotAt.getTime() + 2 * 3600 * 1000),
+          address: o.homeAddress ?? '—',
+          phone: patient.phone,
+        },
+      });
+    }
     return { ...o, invoice };
   };
 

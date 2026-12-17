@@ -271,3 +271,25 @@ in one place, on both the report and the receipt.
 `LabInvoice.taxMinor` exists and the receipt prints a tax line when it is not zero. Nothing charges
 tax today; the column is there so the document does not have to be reshaped when the ETA e-invoice
 work reaches the lab.
+
+## Home collection
+
+A home visit is its own object, not an order with a flag on it: it has a collector, a stop number,
+and a life of its own — it happens, it is missed, it is rebooked. The visit is opened in the order's
+own transaction, for the window the desk sold, because the window is what the patient was told and
+what a route is built from.
+
+The moves are fixed and enforced in one place: REQUESTED → ASSIGNED → COLLECTED → RECEIVED, with
+MISSED reachable from requested or assigned (and a reason required, because the reason is what the
+desk rings the patient about), and a missed visit reopenable. A visit cannot be collected before
+someone is assigned to it, and a received visit is a dead end — there is nothing left to record on
+the road.
+
+The order follows to COLLECTED when it was still waiting for a sample. What happens after the box is
+back at the lab is accessioning, which is the lab's act and not the road's, so the visit does not
+move the order past that.
+
+The route sheet is what the collector carries: the day's stops in order, the window, the address,
+the phone, and the tubes to take. It names no test and shows no value — it is printed, it leaves the
+lab, and at the time it is printed the results do not exist yet. `scripts/route-pdf.mjs` prints it
+through the same browser pipeline as the report and the receipt.

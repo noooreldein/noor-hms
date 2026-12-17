@@ -49,8 +49,24 @@ interface Shift {
   openInvoices: number;
 }
 
-const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
-const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/** The lab's numeral setting decides every digit on this screen, money and time alike. */
+function digits(text: string, style: string): string {
+  if (style !== 'ARABIC_INDIC') return text;
+  return text.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]);
+}
+
+/**
+ * Whole pounds on screen, two decimals on paper.
+ *
+ * A desk reads «250 ج.م»; a receipt a patient keeps prints «250.00 ج.م», because a money document
+ * with an implied decimal point invites an argument at the counter. One rule, written down, rather
+ * than whichever format a screen happened to use.
+ */
+const egp = (minor: number, style = 'LATIN') => digits(`${(minor / 100).toFixed(0)} ج.م`, style);
+const time = (iso: string, style = 'LATIN') =>
+  digits(new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), style);
 
 export default function LabBillingPage() {
   const [rows, setRows] = useState<Invoice[] | null>(null);
@@ -61,6 +77,7 @@ export default function LabBillingPage() {
   const [note, setNote] = useState('');
   const [shift, setShift] = useState<Shift | null>(null);
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [numeralStyle, setNumeralStyle] = useState('LATIN');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   // what was just collected, so the receipt can be printed before the patient walks away
@@ -71,7 +88,10 @@ export default function LabBillingPage() {
 
   const load = useCallback(() => {
     api(`/api/lab/invoices${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
-      .then((res: any) => setRows(res?.invoices ?? []))
+      .then((res: any) => {
+        setRows(res?.invoices ?? []);
+        setNumeralStyle(res?.numeralStyle ?? 'LATIN');
+      })
       .catch(() => setRows([]));
   }, [q]);
 
@@ -145,6 +165,8 @@ export default function LabBillingPage() {
   }
 
   const totals = useMemo(() => (rows ?? []).reduce((sum, r) => sum + r.balanceMinor, 0), [rows]);
+  const money = (minor: number) => egp(minor, numeralStyle);
+  const at = (iso: string) => time(iso, numeralStyle);
 
   return (
     <div>
@@ -162,7 +184,7 @@ export default function LabBillingPage() {
         <div className="rounded-2xl border border-line bg-surface">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <div className="text-sm font-extrabold">مستحق على المرضى</div>
-            <div className="font-mono text-sm font-extrabold text-ink">{egp(totals)}</div>
+            <div className="font-mono text-sm font-extrabold text-ink">{money(totals)}</div>
           </div>
           {rows === null && <div className="px-3 py-6 text-center text-xs text-soft">بيحمّل…</div>}
           {rows && !rows.length && <div className="px-3 py-10 text-center text-sm text-soft">مفيش فواتير مفتوحة</div>}
@@ -177,7 +199,7 @@ export default function LabBillingPage() {
                       <span className="font-mono" dir="ltr">{r.number}</span>
                       {' · '}تقرير <span className="font-mono">{r.order.reportNo}</span>
                       {' · '}{arabicCount(r.order.tests, COUNTS.test)}
-                      {' · '}{time(r.issuedAt)}
+                      {' · '}{at(r.issuedAt)}
                       {r.payerName ? ` · على ${r.payerName}` : ''}
                     </div>
                   </div>
@@ -185,8 +207,8 @@ export default function LabBillingPage() {
                     {/* the figure at the edge of an RTL row has no label of its own: it says
                         «الباقي 55 من 95» so nobody has to guess which number it is */}
                     <div className="text-[10px] text-soft">الباقي</div>
-                    <div className="font-mono text-sm font-extrabold text-ink">{egp(r.balanceMinor)}</div>
-                    <div className="font-mono text-[10px] text-soft">من {egp(r.patientShareMinor)}</div>
+                    <div className="font-mono text-sm font-extrabold text-ink">{money(r.balanceMinor)}</div>
+                    <div className="font-mono text-[10px] text-soft">من {money(r.patientShareMinor)}</div>
                   </div>
                 </button>
               ))}
@@ -205,20 +227,20 @@ export default function LabBillingPage() {
             <>
               <div className="mb-2 rounded-xl bg-primary-50 px-3 py-2">
                 <div className="text-[11px] text-soft">المحصّل</div>
-                <div className="font-mono text-lg font-extrabold text-ink">{egp(shift.totalMinor)}</div>
+                <div className="font-mono text-lg font-extrabold text-ink">{money(shift.totalMinor)}</div>
                 <div className="text-[11px] text-soft">{arabicCount(shift.receipts, COUNTS.receipt)}</div>
               </div>
               <div className="divide-y divide-line">
                 {shift.byMethod.map(m => (
                   <div key={m.method} className="flex items-center justify-between py-1.5 text-xs">
-                    <span className="text-soft">{m.label} <span className="text-[10px]">({m.count})</span></span>
-                    <span className="font-mono font-bold text-ink">{egp(m.totalMinor)}</span>
+                    <span className="text-soft">{m.label} <span className="text-[10px]">· {arabicCount(m.count, COUNTS.receipt)}</span></span>
+                    <span className="font-mono font-bold text-ink">{money(m.totalMinor)}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-xs">
                 <span className="text-soft">لسه مستحق على {arabicCount(shift.openInvoices, COUNTS.invoice)}</span>
-                <span className="font-mono font-bold text-ink">{egp(shift.outstandingMinor)}</span>
+                <span className="font-mono font-bold text-ink">{money(shift.outstandingMinor)}</span>
               </div>
             </>
           )}
@@ -228,7 +250,7 @@ export default function LabBillingPage() {
       {justPaid && (
         <div className="fixed bottom-4 start-4 z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-float">
           <div className="text-xs">
-            <div className="font-bold text-ink">اتقبض {egp(justPaid.amountMinor)}</div>
+            <div className="font-bold text-ink">اتقبض {money(justPaid.amountMinor)}</div>
             <div className="text-soft" dir="ltr">{justPaid.receiptNo}</div>
           </div>
           <a href={`/dashboard/lab/receipt/${justPaid.paymentId}`} target="_blank" rel="noreferrer"
@@ -252,36 +274,36 @@ export default function LabBillingPage() {
               {open.order.lines.map(l => (
                 <div key={l.id} className="flex items-center justify-between px-3 py-1.5 text-xs">
                   <span className="text-ink">{l.nameArSnapshot ?? '—'}</span>
-                  <span className="font-mono text-soft">{egp(l.priceMinor)}</span>
+                  <span className="font-mono text-soft">{money(l.priceMinor)}</span>
                 </div>
               ))}
               {open.order.homeFeeMinor > 0 && (
                 <div className="flex items-center justify-between px-3 py-1.5 text-xs">
                   <span className="text-ink">زيارة منزل</span>
-                  <span className="font-mono text-soft">{egp(open.order.homeFeeMinor)}</span>
+                  <span className="font-mono text-soft">{money(open.order.homeFeeMinor)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between px-3 py-1.5 text-sm">
                 <span className="font-bold text-ink">الإجمالي</span>
-                <span className="font-mono font-extrabold text-ink">{egp(open.totalMinor)}</span>
+                <span className="font-mono font-extrabold text-ink">{money(open.totalMinor)}</span>
               </div>
             </div>
 
             {open.discountMinor > 0 && (
               <div className="mb-2 flex items-center justify-between rounded-xl border border-line px-3 py-2 text-xs">
                 <span className="text-soft">خصم{open.discountReason ? ` — ${open.discountReason}` : ''}{open.discountByName ? ` (${open.discountByName})` : ''}</span>
-                <span className="font-mono font-bold text-ink">− {egp(open.discountMinor)}</span>
+                <span className="font-mono font-bold text-ink">{money(open.discountMinor)}</span>
               </div>
             )}
 
             <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl border border-line px-3 py-2">
                 <div className="text-[10px] text-soft">على المريض</div>
-                <div className="font-mono font-bold text-ink">{egp(open.patientShareMinor)}</div>
+                <div className="font-mono font-bold text-ink">{money(open.patientShareMinor)}</div>
               </div>
               <div className="rounded-xl border border-line px-3 py-2">
                 <div className="text-[10px] text-soft">{open.payerName ? `على ${open.payerName}` : 'جهة دافعة'}</div>
-                <div className="font-mono font-bold text-ink">{egp(open.payerShareMinor)}</div>
+                <div className="font-mono font-bold text-ink">{money(open.payerShareMinor)}</div>
               </div>
             </div>
 
@@ -290,9 +312,9 @@ export default function LabBillingPage() {
                 {open.payments.map(p => (
                   <div key={p.id} className="flex items-center justify-between px-3 py-1.5 text-[11px]">
                     <span className="text-soft">
-                      <a href={`/dashboard/lab/receipt/${p.id}`} target="_blank" rel="noreferrer" className="font-mono underline" dir="ltr">{p.receiptNo}</a> · {p.methodLabel} · {time(p.receivedAt)}
+                      <a href={`/dashboard/lab/receipt/${p.id}`} target="_blank" rel="noreferrer" className="font-mono underline" dir="ltr">{p.receiptNo}</a> · {p.methodLabel} · {at(p.receivedAt)}
                     </span>
-                    <span className="font-mono font-bold text-ink">{egp(p.amountMinor)}</span>
+                    <span className="font-mono font-bold text-ink">{money(p.amountMinor)}</span>
                   </div>
                 ))}
               </div>
@@ -300,7 +322,7 @@ export default function LabBillingPage() {
 
             <div className="mb-2 flex items-center justify-between text-sm">
               <span className="text-soft">الباقي</span>
-              <span className="font-mono text-base font-extrabold text-ink">{egp(open.balanceMinor)}</span>
+              <span className="font-mono text-base font-extrabold text-ink">{money(open.balanceMinor)}</span>
             </div>
 
             {open.status === 'OPEN' && open.payments.length === 0 && (
@@ -337,7 +359,7 @@ export default function LabBillingPage() {
                   className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
                 <button onClick={pay} disabled={busy}
                   className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-extrabold text-primary-ink disabled:opacity-50">
-                  {busy ? 'بيتسجل…' : `اقبض ${egp(Math.round(Number(amount) * 100) || 0)}`}
+                  {busy ? 'بيتسجل…' : `اقبض ${money(Math.round(Number(amount) * 100) || 0)}`}
                 </button>
               </div>
             )}

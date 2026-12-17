@@ -12,6 +12,7 @@ import { prisma } from '../db';
 import { pickRange, ageInDays, type Range } from './results';
 import { canAuthorise, type AuthorisationPolicy } from './policy';
 import { invoiceForOrder } from './billing';
+import { visitForOrder } from './collection';
 
 
 /** Delta threshold used when a test does not carry its own. */
@@ -127,6 +128,21 @@ export async function createOrder(clinicId: string, input: OrderInput) {
     await invoiceForOrder(tx, {
       clinicId, orderId: created.id, patientId: input.patientId, totalMinor: created.totalMinor,
     });
+
+    // a home visit is opened with the order, for the window the desk sold: the visit is what a
+    // collector's day is built from, and it cannot be reconstructed from an address later
+    if (created.homeCollection && created.homeAddress && created.homeSlotAt) {
+      const patient = await tx.patient.findUnique({ where: { id: input.patientId }, select: { phone: true } });
+      await visitForOrder(tx, {
+        clinicId,
+        orderId: created.id,
+        patientId: input.patientId,
+        windowStart: created.homeSlotAt,
+        windowEnd: created.homeSlotEndAt ?? new Date(created.homeSlotAt.getTime() + 2 * 3600 * 1000),
+        address: created.homeAddress,
+        phone: patient?.phone ?? null,
+      });
+    }
     return created;
   });
   return order;

@@ -140,6 +140,7 @@ model Patient {
   labResults    LabResult[]
   labInvoices   LabInvoice[]
   labPayments   LabPayment[]
+  collectionVisits LabCollectionVisit[]
 
   @@index([clinicId, name])
   @@index([clinicId, deletedAt])
@@ -1329,6 +1330,7 @@ model LabOrder {
   lines     LabOrderLine[]
   specimens Specimen[]
   invoice   LabInvoice?
+  collection LabCollectionVisit?
 
   @@unique([clinicId, reportNo])
   @@index([clinicId, status, orderedAt])
@@ -1355,6 +1357,43 @@ model LabOrderLine {
   result LabResult?
 
   @@index([orderId])
+}
+
+/// A home visit: the sample comes to the patient instead of the patient coming in.
+///
+/// It is its own object because a visit has a life the order does not have — a collector is
+/// assigned to it, it is missed and rebooked, and it is what a route is built from. The order
+/// carries what was ordered; the visit carries who goes, when, and where.
+model LabCollectionVisit {
+  id        String   @id @default(cuid())
+  clinicId  String
+  /// One visit per order: a second visit for the same order is a second trip to the same door.
+  orderId   String   @unique
+  order     LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  /// REQUESTED | ASSIGNED | COLLECTED | RECEIVED | MISSED
+  status    String   @default("REQUESTED")
+  /// The window the desk sold, copied from the order: a visit is a window, not a minute.
+  windowStart DateTime
+  windowEnd   DateTime
+  address   String
+  phone     String?
+  /// Who is going, by name as well as by id: the route sheet is printed and carried.
+  collectorId   String?
+  collectorName String?
+  /// The stop number on that collector's route for that day.
+  routeOrder    Int?
+  assignedAt    DateTime?
+  collectedAt   DateTime?
+  receivedAt    DateTime?
+  missedAt      DateTime?
+  missedReason  String?
+  createdAt     DateTime @default(now())
+
+  @@index([clinicId, status, windowStart])
+  @@index([clinicId, collectorName, windowStart])
+  @@index([clinicId, patientId])
 }
 
 /// What the patient owes for one order.

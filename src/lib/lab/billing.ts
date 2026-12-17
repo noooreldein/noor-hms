@@ -260,7 +260,9 @@ export async function openInvoices(clinicId: string, options: { q?: string; take
           }
         : {}),
     },
-    orderBy: { issuedAt: 'desc' },
+    // newest first, and by number when two were issued in the same minute: a receptionist
+    // looking for the bill she just made needs it at the top, every time
+    orderBy: [{ issuedAt: 'desc' }, { number: 'desc' }],
     take,
     include: {
       patient: { select: { id: true, name: true, phone: true } },

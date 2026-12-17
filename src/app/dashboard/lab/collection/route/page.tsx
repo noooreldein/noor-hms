@@ -1,0 +1,101 @@
+'use client';
+/**
+ * The route sheet a collector carries.
+ *
+ * One collector's day, in the order they will drive it: stop number, window, address, phone, and
+ * the tubes to take. It names no test and shows no value — the sheet is printed and it leaves the
+ * lab, and at the time it is printed there is nothing to say yet.
+ */
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { api } from '@/lib/client';
+
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+export default function RouteSheetPage() {
+  const params = useSearchParams();
+  const day = params.get('day') ?? new Date().toISOString().slice(0, 10);
+  const collector = params.get('collector') ?? '';
+  const [data, setData] = useState<any>(null);
+
+  useEffect(() => {
+    api(`/api/lab/collection?day=${day}`)
+      .then((res: any) => setData(res))
+      .catch(() => setData({ visits: [] }));
+  }, [day]);
+
+  const visits = (data?.visits ?? []).filter((v: any) =>
+    v.status !== 'RECEIVED' && (!collector || v.collectorName === collector),
+  );
+
+  return (
+    <div className="mx-auto max-w-[820px]">
+      <style jsx global>{`
+        @media print {
+          aside, nav, header, .no-print { display: none !important; }
+          body { background: #fff !important; }
+          .sheet { box-shadow: none !important; border: 0 !important; margin: 0 !important; max-width: none !important; }
+        }
+        @page { size: A4; margin: 12mm; }
+      `}</style>
+
+      <div className="no-print mb-3 flex items-center justify-between">
+        <a href="/dashboard/lab/collection" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">رجوع</a>
+        <button onClick={() => window.print()} className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-extrabold text-primary-ink">طباعة / PDF</button>
+      </div>
+
+      <div className="sheet rounded-2xl border border-line bg-white p-6">
+        <div className="mb-4 flex items-start justify-between border-b border-line pb-3">
+          <div>
+            <div className="text-lg font-extrabold">ورقة توزيع زيارات المنزل</div>
+            <div className="text-xs text-soft">اليوم: <span className="font-mono" dir="ltr">{day}</span></div>
+          </div>
+          <div className="text-left text-xs text-soft">
+            {collector ? <>الفني: <span className="font-bold text-ink">{collector}</span></> : 'كل الفنيين'}
+            <div>{visits.length} زيارة</div>
+          </div>
+        </div>
+
+        {!visits.length && <div className="py-10 text-center text-sm text-soft">مفيش زيارات في اليوم ده</div>}
+
+        <div className="divide-y divide-line">
+          {visits.map((v: any, i: number) => (
+            <div key={v.id} className="flex gap-3 py-3">
+              <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-extrabold text-white">
+                {v.routeOrder ?? i + 1}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-bold text-ink">{v.patient.name}</div>
+                <div className="text-xs text-soft">
+                  {/* words, not a dash: a dash between two times in an RTL line is reordered, and «من … إلى …»
+       is how a window is said out loud anyway */}
+                  من <span className="font-mono" dir="ltr">{hhmm(v.windowStart)}</span> إلى <span className="font-mono" dir="ltr">{hhmm(v.windowEnd)}</span>
+                  {' · '}{v.address}
+                </div>
+                <div className="text-xs text-soft">
+                  تليفون: <span className="font-mono" dir="ltr">{v.phone ?? '—'}</span>
+                  {' · '}تقرير <span className="font-mono">{v.order.reportNo ?? '—'}</span>
+                  {' · '}أنابيب: {v.order.tubes.join(' / ') || '—'}
+                </div>
+                {!!v.order.barcodes.length && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {v.order.barcodes.map((b: any) => (
+                      <span key={b.barcode} className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px]" dir="ltr">
+                        {b.barcode}{b.container ? ` · ${b.container}` : ''}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="shrink-0 text-[10px] text-soft">{v.statusLabel}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 border-t border-line pt-2 text-[10px] text-soft">
+          الورقة دي للتوزيع فقط — مفيش فيها أي نتيجة أو قيمة. الأنابيب المطلوبة مكتوبة، والنتائج بتطلع من المعمل بعد السحب والاعتماد.
+        </div>
+      </div>
+    </div>
+  );
+}
