@@ -184,9 +184,16 @@ export default function ReportPage() {
 
         {/* The paper a patient carries is Arabic. The machine keeps its own name in Latin because
             «Cobas c311» is a proper name; everything around it is Arabic, in the product's register. */}
+        {/* Only the lines that carry an approver. A report with nothing approved used to print a row per
+            test saying «أُدخلت بواسطة — · اعتمدها —», which says nothing fourteen times and is what makes a
+            long report long; which named person approved which test stays per test, because that is what
+            protects the lab. */}
         <div className="mt-4 space-y-1 border-t border-line pt-3 text-[10px] text-soft">
           <div className="text-[10px] font-extrabold text-ink">الاعتماد</div>
-          {data.lines.map((l: any, i: number) => (
+          {!data.lines.some((l: any) => l.authorisedByName) && (
+            <div className="font-bold text-ink">لم يُعتمد أي تحليل في هذا التقرير بعد.</div>
+          )}
+          {data.lines.filter((l: any) => l.authorisedByName).map((l: any, i: number) => (
             <div key={i} className="flex gap-2">
               <span className="w-40 shrink-0 font-bold text-ink">{l.testName}</span>
               <span>
@@ -195,7 +202,7 @@ export default function ReportPage() {
               ) : (
                 <> أُدخلت بواسطة {l.enteredByName || '—'}</>
               )}
-              {' · '}اعتمدها {l.authorisedByName || '—'}
+              {' · '}اعتمدها {l.authorisedByName}
               {l.authorisationPolicy ? ` (${l.authorisationPolicy === 'SELF' ? 'اعتماد شخص واحد' : 'اعتماد شخص ثانٍ'})` : ''}
               {l.authorisedAt ? <> في {fmt(l.authorisedAt)}</> : null}
               </span>

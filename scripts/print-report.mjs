@@ -73,12 +73,45 @@ const html = await page.evaluate(() => {
 const text = await page.evaluate(() => document.body.innerText);
 await browser.close();
 
+/** The facts a running header repeats on every page, read from the document itself. */
+function runningFacts(text) {
+  const grab = (re) => (text.match(re) ?? [])[1]?.trim() ?? '';
+  return {
+    patient: grab(/المريض:\s*([^\n·]+)/),
+    file: grab(/رقم الملف:\s*([^\n·]+)/),
+    report: grab(/رقم التقرير:\s*([^\n]+)/),
+    unreleased: /لم تُفرج بعد/.test(text),
+  };
+}
+
+const facts = runningFacts(text);
+const headerLine = [
+  facts.patient ? `المريض: ${facts.patient}` : '',
+  facts.file ? `الملف: ${facts.file}` : '',
+  facts.report ? `التقرير: ${facts.report}` : '',
+].filter(Boolean).join(' · ');
+const markerLine = facts.unreleased ? 'النتائج غير مُفرجة — لا تُسلَّم للمريض قبل الإفراج' : '';
+
 const htmlPath = join(dir, 'page.html');
 const rawPdf = join(dir, 'raw.pdf');
 writeFileSync(htmlPath, html, 'utf8');
 
 // the page's stylesheet is a link to the running app, so the renderer needs the base URL to fetch it;
 // without it the page comes out unstyled and the layout is not the one anybody approved
+// the running header and the release marker are paper furniture: they belong on every page, so they go
+// in the page's own margin boxes rather than in the flow, where they would print once
+const running = `<style>@page{
+  margin: 20mm 12mm 14mm;
+  @top-center{
+    content: ${JSON.stringify(headerLine + (markerLine ? '\A' : ''))}${markerLine ? ' ' + JSON.stringify(markerLine) : ''};
+    white-space: pre;
+    font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;
+    font-size:8.5px; color:#6b7280; text-align:center;
+  }
+}</style>`;
+const withRunning = html.replace('</head>', `${running}</head>`);
+writeFileSync(htmlPath, withRunning, 'utf8');
+
 execFileSync('python3', ['-c', `
 import weasyprint, sys
 weasyprint.HTML(filename=sys.argv[1], base_url=sys.argv[3]).write_pdf(sys.argv[2])
