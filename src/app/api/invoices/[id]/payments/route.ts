@@ -54,6 +54,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const method = body.method ?? 'CASH';
   if (!isMethod(method)) return bad('طريقة دفع غير صالحة');
 
+  // whose invoice this is comes first: another clinic asking about an invoice that is not theirs must
+  // learn nothing from the answer, and «the drawer is closed» is an answer about this clinic's desk
+  const owned = await prisma.invoice.findFirst({
+    where: { id: params.id, clinicId: cid, ...NOT_DELETED },
+    select: { id: true },
+  });
+  if (!owned) return bad('الفاتورة غير موجودة', 404);
+
   // money cannot be taken at a drawer that is not open: counting a drawer at the
   // end of the night means nothing if there was never a moment it started
   if (method === 'CASH') {
