@@ -305,7 +305,7 @@ export default function DoctorsPage() {
                 {!!t.stranded?.length && (
                   <div className="mt-1 rounded-lg bg-bad-fill px-2 py-1.5">
                     <div className="font-bold text-bad-ink">
-                      {t.stranded.length} موعد محتاج تأجيل في اليوم ده
+                      {t.stranded.length} موعد يحتاج تأجيلاً في هذا اليوم
                     </div>
                     <div className="mt-0.5 text-bad-ink/80">
                       {t.stranded.map((a: any) => `${a.patient}${a.online ? ' (أونلاين)' : ''} ${a.time}`).join(' · ')}
@@ -323,7 +323,7 @@ export default function DoctorsPage() {
         <Modal title="المواعيد المتعارضة مع الإجازة" onClose={() => setOffConflict(null)} width={520}>
           <p className="text-sm text-soft">
             في {offConflict?.conflicts.length} موعد محجوز في الوقت ده. لو سجلت الإجازة هيفضلوا محجوزين
-            ومحتاجين تأجيل أو إلغاء من صفحة المواعيد.
+            وتحتاج إلى تأجيل أو إلغاء من صفحة المواعيد.
           </p>
           <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-line">
             {offConflict?.conflicts.map(c => (
@@ -339,7 +339,7 @@ export default function DoctorsPage() {
           <div className="mt-4 flex justify-end gap-2">
             {/* the safe way out is the default: stranding seven patients has to
                 be the deliberate click, not the one an enter key lands on */}
-            <Button variant="danger" onClick={() => addTimeOff(true)}>سجّل الإجازة برضه</Button>
+            <Button variant="danger" onClick={() => addTimeOff(true)}>سجّل الإجازة أيضاً</Button>
             <Button onClick={() => setOffConflict(null)} autoFocus>رجوع</Button>
           </div>
         </Modal>
@@ -359,11 +359,11 @@ export default function DoctorsPage() {
                     category rows reads as a broken calculation. */}
                 <div>
                   <div className="text-xs text-soft">النسبة الافتراضية</div>
-                  <div className="text-[10px] text-soft">للفئات اللي مالهاش نسبة مسجّلة</div>
+                  <div className="text-[10px] text-soft">للفئات التي لا نسبة مسجلة لها</div>
                   <div className="font-mono font-bold">{(shareData.summary.shareBp / 100).toFixed(2)}%</div>
                 </div>
                 <div>
-                  <div className="text-xs text-soft">رسم افتراضي لكل زيارة (لو مفيش رسم للفئة)</div>
+                  <div className="text-xs text-soft">رسم افتراضي لكل زيارة (إن لم يكن للفئة رسم)</div>
                   <div className="font-mono font-bold">{fmtEGP(shareData.summary.visitFeeMinor)}</div>
                 </div>
               </div>
@@ -372,8 +372,8 @@ export default function DoctorsPage() {
                   one it is, and point at the month that has figures. */}
               {shareData.summary.visits === 0 && shareData.summary.baseMinor === 0 && !(shareData.summary.breakdown ?? []).length && (
                 <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-xs text-soft">
-                  مفيش زيارات مكتملة ولا تحصيل للطبيب في الفترة دي، فالأرقام فوق كلها صفر — الحساب سليم والفترة هي الفاضية.
-                  جرّب «الشهر اللي فات»، أو افتح مستخلص طبيب تاني من القايمة — الزيارات مكتوبة جنب كل طبيب.
+                  لا زيارات مكتملة ولا تحصيل للطبيب في هذه الفترة، فالأرقام أعلاه كلها صفر — الحساب سليم والفترة هي الفاضية.
+                  اختر «الشهر الماضي»، أو افتح مستخلص طبيب آخر من القائمة — الزيارات مكتوبة جنب كل طبيب.
                 </div>
               )}
               <div className="mt-3 rounded-xl bg-canvas px-3 py-2 text-sm">
@@ -389,13 +389,13 @@ export default function DoctorsPage() {
                 </span>
                 {!!shareData.summary.breakdown?.some((r: any) => !r.shareBp && !r.visitFeeMinor) && (
                   <div className="mt-1 rounded-lg bg-warn-fill px-2 py-1 text-[11px] text-warn-ink">
-                    فيه فئة لسه مالهاش نسبة ولا رسم — مش هتتحسب في المستخلص لحد ما تتسجل.
+                    توجد فئة بلا نسبة ولا رسم بعد — لا تُحتسب في المستخلص حتى تتسجل.
                   </div>
                 )}
                 {/* an owner who assumed «invoiced» would read the figure as wrong
                     rather than as a different definition, so the definition is here */}
                 <div className="mt-1 text-[11px] text-soft">
-                  الأساس هو الكاش المتحصل فعلاً على زيارات الطبيب، مش إجمالي الفواتير.
+                  الأساس هو النقد المحصَّل فعلاً على زيارات الطبيب، لا إجمالي الفواتير.
                 </div>
               </div>
               {!!shareData.summary.breakdown?.length && (
@@ -439,7 +439,7 @@ export default function DoctorsPage() {
                   ))}
                   {(shareData.summary.creditLines ?? []).length > 0 && (
                     <div className="mt-1 text-[11px] text-soft">
-                      الإشعارات دي بترد مبلغ اتحصل على زيارة اتلغت، فالمستحق بيقل بنسبتها — مش النسبة اللي اتغيرت.
+                      هذه الإشعارات ترد مبلغاً حُصِّل على زيارة أُلغيت، فيقل المستحق بنسبتها — لا النسبة التي تغيرت.
                     </div>
                   )}
                   {/* the period moved after its statement was raised: say so, and say that the
@@ -450,14 +450,14 @@ export default function DoctorsPage() {
                       الفترة دي اتعملها مستخلص قبل الإشعار{(shareData.summary.changedAfterPayout.noteNumbers ?? []).length > 1 ? 'ات' : ''}
                       {' '}{(shareData.summary.changedAfterPayout.noteNumbers ?? []).join(' · ')}، والرقم فوق اتغير بعدها بمبلغ{' '}
                       <b className="font-mono">{fmtEGP(shareData.summary.changedAfterPayout.shareMinor)}</b>.
-                      المستخلص اللي اتصرف ثابت زي ما هو — ده بيان الفترة الحالي، والفرق محتاج يتسوى مع الطبيب.
+                      المستخلص المصروف ثابت كما هو — هذا بيان الفترة الحالي، ويُسوَّى الفرق مع الطبيب.
                     </div>
                   )}
 
                   {/* pharmacy is out of the base by design, and the screen says so
                       rather than leaving it to be discovered from a missing row */}
                   <div className="mt-1 text-[11px] text-soft">
-                    الصيدلية مش جزء من أساس الطبيب — الدواء مش إيراد الطبيب، ولو التعاقد بيقول غير كده لازم يتسجل كنسبة على فئة مستقلة.
+                    الصيدلية ليست جزءاً من أساس الطبيب — الدواء ليس إيراد الطبيب، وإن نص التعاقد على غير ذلك، وجب تسجيلها كنسبة على فئة مستقلة.
                   </div>
                 </div>
               )}
@@ -468,14 +468,14 @@ export default function DoctorsPage() {
                     checking a payout should not have to work out which end is which */}
                 <span className="font-mono">من <DateText value={shareData.summary.from} /> إلى <DateText value={lastIncluded(shareData.summary.to)} /></span>
                 <Button size="sm" variant="outline" onClick={() => loadShareMonth(0)}>الشهر الحالي</Button>
-                <Button size="sm" variant="outline" onClick={() => loadShareMonth(-1)}>الشهر اللي فات</Button>
+                <Button size="sm" variant="outline" onClick={() => loadShareMonth(-1)}>الشهر الماضي</Button>
               </div>
               <div className="mt-3 flex justify-end">
                 <Button size="sm" onClick={raisePayout}>اعمل مستخلص الشهر</Button>
               </div>
               <div className="mt-4">
                 <div className="mb-1 text-xs font-bold text-soft">المستخلصات</div>
-                {!(shareData.payouts ?? []).length && <div className="text-xs text-soft">مفيش مستخلصات لسه</div>}
+                {!(shareData.payouts ?? []).length && <div className="text-xs text-soft">لا توجد مستخلصات بعد</div>}
                 {(shareData.payouts ?? []).map((p: any) => (
                   <div key={p.id} className="flex items-center justify-between border-b border-line py-1.5 text-xs last:border-0">
                     <span className="font-mono">من <DateText value={p.periodStart} /> إلى <DateText value={lastIncluded(p.periodEnd)} /></span>
@@ -496,7 +496,7 @@ export default function DoctorsPage() {
             هتحذف <b>{delId?.name}</b> — {delId?.specialty ? `${delId.specialty}، ` : ''}مواعيده هتتشال معاه.
           </p>
           <p className="mt-2 text-sm leading-6 text-soft">
-            المواعيد المحجوزة عنده مش هتتمسح، بس مش هتظهر في جدول اليوم. لو عايز توقفه فترة، «إجازة» أنسب من الحذف.
+            لا تُحذف مواعيده المحجوزة، لكنها لا تظهر في جدول اليوم. وإن أردت توقفه فترة، «إجازة» أنسب من الحذف.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
             <Button onClick={() => setDelId(null)}>سيب الطبيب زي ما هو</Button>

@@ -148,8 +148,8 @@ export default function AppointmentsPage() {
     try {
       const res = await api<any>('/api/queue/close', { method: 'POST', body: { doctorId: queueDoctor } });
       toast(res.noShowCount
-        ? `قفل رقم ${res.closes} — ${res.noShowCount} موعد اتحول لـ «مش جاي»، و${res.stillLate} لسه متأخر`
-        : `قفل رقم ${res.closes} — مفيش مواعيد فاتت من غير حضور`);
+        ? `قفل رقم ${res.closes} — ${res.noShowCount} موعد تحول إلى «لم يحضر»، و${res.stillLate} ما زال متأخراً`
+        : `إغلاق رقم ${res.closes} — لا توجد مواعيد فاتت دون حضور`);
       setCloseDay(false); loadQueue(queueDoctor);
     } catch (e: any) { toast(e.message, 'err'); }
   };
@@ -360,7 +360,7 @@ export default function AppointmentsPage() {
                 ))}
               </div>
               <div className="mt-1 text-[10px] text-soft">
-                كل تحريك سطر لوحده — لو اترجع، هيبقى تحريك تاني بنفس الطريقة، مش تعديل بيمسح الأول.
+                كل تحريك سطر لوحده — إن أُعيد، يكون تحريكاً آخر بالطريقة نفسها، لا تعديلاً بيمسح الأول.
               </div>
             </div>
           )}
@@ -369,7 +369,7 @@ export default function AppointmentsPage() {
             <div className="border-t border-line px-5 py-3">
               <div className="mb-1 flex items-center justify-between">
                 <div className="text-[11px] font-bold text-warn-ink">
-                  متأخر عن ميعاده — {queue.waitingToArrive.length} (لسه في الطابور ومكانه محفوظ)
+                  متأخر عن ميعاده — {queue.waitingToArrive.length} (ما زال في الطابور ومكانه محفوظ)
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setCloseDay(true)}>
                   {queue.dayClosedAt ? 'قفل تاني' : 'اقفل يوم الطبيب'}
@@ -385,7 +385,7 @@ export default function AppointmentsPage() {
                 </div>
               ))}
               <div className="mt-1 text-[10px] text-soft">
-                المتأخر بيفضل في الطابور ومكانه محفوظ. مفيش حد بيتحول لـ «مش جاي» غير لما الاستقبال يقفل يوم الطبيب.
+                يبقى المتأخر في الطابور ومكانه محفوظ. ولا يتحول أحد إلى «لم يحضر» إلا إذاا الاستقبال يقفل يوم الطبيب.
               </div>
             </div>
           )}
@@ -403,7 +403,7 @@ export default function AppointmentsPage() {
                 </div>
               ))}
               <div className="mt-1 text-[10px] text-soft">
-                لو حد جه بعد ما اتقفل، «جه متأخر» بيرجّعه للطابور في الآخر ويسجل إن الغياب اترجع — مفيش حاجة بتتمسح.
+                إن جاء أحد بعد الإغلاق، أعاده «حضر متأخراً» إلى آخر الطابور وسجل أن الغياب قد رُفع — لا شيء يُمحى.
               </div>
             </div>
           )}
@@ -425,7 +425,7 @@ export default function AppointmentsPage() {
                 ))}
               </div>
               <div className="mt-1 text-[10px] text-soft">
-                كل تحريك سطر لوحده — لو اترجع، هيبقى تحريك تاني بنفس الطريقة، مش تعديل بيمسح الأول.
+                كل تحريك سطر لوحده — إن أُعيد، يكون تحريكاً آخر بالطريقة نفسها، لا تعديلاً بيمسح الأول.
               </div>
             </div>
           )}
@@ -439,7 +439,7 @@ export default function AppointmentsPage() {
             هتلغي موعد <b>{cancelFor?.patient}</b> — {cancelFor?.dateLabel ?? (cancelFor ? fmtDateTime(cancelFor.date) : '')} مع {cancelFor?.doctor}.
           </p>
           <p className="mt-2 text-sm leading-6 text-soft">
-            الموعد هيفضل في السجل كـ«ملغي» ومش هيرجع تاني. لو المريض عايز وقت تاني، ده حجز جديد.
+            يبقى الموعد في السجل «ملغياً» ولا يعود. وإن أراد المريض وقتاً آخر، فذلك حجز جديد.
           </p>
           {/* cancelling a visit that was already billed does not remove the bill: say so
               here, with the number and the amount, before the person presses the button */}
@@ -447,11 +447,11 @@ export default function AppointmentsPage() {
             <div className="mt-2 rounded-lg bg-warn-fill px-3 py-2 text-[11.5px] leading-6 text-warn-ink">
               الزيارة عليها فاتورة <b className="font-mono">{cancelFor.invoiceNumber}</b>
               {cancelFor.invoiceTotalMinor ? <> بمبلغ <b className="font-mono">{fmtEGP(cancelFor.invoiceTotalMinor)}</b></> : null}
-              . الفاتورة مش هتتشال — هتتحول لقرار لازم تحسمه من شاشة الفواتير.
+              . لا تُخفى الفاتورة — تتحول إلى قرار يجب حسمه من شاشة الفواتير.
             </div>
           )}
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <Button onClick={() => setCancelFor(null)}>سيب الموعد زي ما هو</Button>
+            <Button onClick={() => setCancelFor(null)}>اترك الموعد كما هو</Button>
             <Button variant="outline" onClick={async () => { const id = cancelFor?.id; setCancelFor(null); if (id) await setSt(id, 'CANCELLED'); }}>أيوه، الغي الموعد</Button>
           </div>
         </Modal>
@@ -461,7 +461,7 @@ export default function AppointmentsPage() {
         <Modal title="اقفل يوم الطبيب" onClose={() => setCloseDay(false)} width={440}>
           {passedLate.length === 0 && (
             <div className="mb-2 rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
-              مفيش مواعيد فاتت من القفل اللي قبله — مفيش حاجة هتتغير.
+              لا مواعيد فاتت منذ الإغلاق السابق — لا شيء سيتغير.
             </div>
           )}
           {!!queue?.dayCloses?.length && (
@@ -475,10 +475,10 @@ export default function AppointmentsPage() {
             </div>
           )}
           <div className="text-sm text-soft">
-            هيتحول <b>{passedLate.length}</b> موعد لـ «مواعيد لم تحضر» — اللي فات ميعادهم ومحضروش.
-            {stillLate.length > 0 && <> و<b>{stillLate.length}</b> موعد لسه جاي النهاردة هيفضل «متأخر».</>}
-            {' '}ولو حد جه بعد كده، «جه متأخر» بيرجّعه للطابور ويسجل إن الغياب اترجع.
-            <div className="mt-2 font-bold text-ink">القفل مش بيتفتح تاني — الغياب بيتسجل النهاردة.</div>
+            هيتحول <b>{passedLate.length}</b> موعد إلى «مواعيد لم يحضر أصحابها» — من فات ميعادهم ولم يحضروا.
+            {stillLate.length > 0 && <> و<b>{stillLate.length}</b> موعد ما زال قادماً اليوم يبقى «متأخراً».</>}
+            {' '}وإن جاء أحد بعد ذلك، أعاده «حضر متأخراً» إلى الطابور وسجل أن الغياب قد رُفع.
+            <div className="mt-2 font-bold text-ink">لا يُفتح الإغلاق مرة أخرى — يُسجَّل الغياب اليوم.</div>
           </div>
           {passedLate.length > 0 && (
             <div className="mt-2 max-h-40 overflow-auto rounded-lg bg-canvas px-3 py-2 text-[11px] text-soft">
@@ -499,7 +499,7 @@ export default function AppointmentsPage() {
           <div className="grid gap-3">
             <div className="text-sm text-soft">
               {move.direction === 'up' ? 'هيتقدم مكان واحد' : 'هيتأخر مكان واحد'} في الطابور، والسبب هيتكتب على اسمه
-              عشان اللي يسأل يلاقي إجابة.
+              ليجد السائل إجابة.
             </div>
             <div><label className="field-label">السبب</label>
               <input className="inp" value={moveReason} onChange={e => setMoveReason(e.target.value)}
