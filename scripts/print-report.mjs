@@ -51,7 +51,11 @@ const html = await page.evaluate(() => {
     .map(el => el.outerHTML).join('\n');
   // the shaping features that keep lam-alef in the text layer: with them on, «الإفراج» extracts as
   // «اإلفراج» because the ligature glyph carries no alef of its own
-  const shaping = '<style>body, body *{font-feature-settings:"rlig" 0, "liga" 0, "calt" 0;}</style>';
+  // the app's web fonts are not installed for a renderer outside the browser, so the stack names the
+  // fonts that are: an Arabic face for the words, DejaVu for digits and Latin, and no lam-alef ligature
+  // glyphs, because that glyph carries no alef of its own in the text layer
+  const shaping = '<style>body, body *{font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;'
+    + 'font-feature-settings:"rlig" 0, "liga" 0, "calt" 0;}</style>';
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">${head}${shaping}</head><body>${document.body.innerHTML}</body></html>`;
 });
 const text = await page.evaluate(() => document.body.innerText);
@@ -61,10 +65,12 @@ const htmlPath = join(dir, 'page.html');
 const rawPdf = join(dir, 'raw.pdf');
 writeFileSync(htmlPath, html, 'utf8');
 
+// the page's stylesheet is a link to the running app, so the renderer needs the base URL to fetch it;
+// without it the page comes out unstyled and the layout is not the one anybody approved
 execFileSync('python3', ['-c', `
 import weasyprint, sys
-weasyprint.HTML(filename=sys.argv[1]).write_pdf(sys.argv[2])
-`, htmlPath, rawPdf], { stdio: 'inherit' });
+weasyprint.HTML(filename=sys.argv[1], base_url=sys.argv[3]).write_pdf(sys.argv[2])
+`, htmlPath, rawPdf, `${BASE}/`], { stdio: 'inherit' });
 execFileSync('python3', ['scripts/pdf/text-layer.py', rawPdf, OUT], { stdio: 'inherit' });
 
 writeFileSync(`${OUT}.txt`, text, 'utf8');
