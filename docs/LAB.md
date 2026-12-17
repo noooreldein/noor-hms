@@ -331,3 +331,15 @@ the labels cannot label a tube at the door, and an unlabelled tube is a specimen
 Patient, accession symbol and text, tube type, and the date the sample was taken. Not the visit
 window: once the tube is drawn the window is spent space, and the sticker has to survive the trip to
 the lab. The label sheet's date is dd/mm/yyyy like every other printed page.
+
+## The manifest, and why a box will not close
+
+A branch draws blood it cannot run, so the specimen travels, and the manifest is the paper that says
+what left, with whom, and what arrived. Its one job is that no sample goes unaccounted for: every
+barcode in the box ends as received, missing or rejected, and a missing or rejected sample says why.
+The box refuses to close while any barcode is still unanswered — a closed box with an unanswered
+barcode is a sample nobody can find later.
+
+The manifest prints the accession as a scannable symbol with the patient and the tube beside it, and
+the label on the tube carries the same site name, so the sticker and the manifest agree about where a
+sample came from. Neither carries a value.

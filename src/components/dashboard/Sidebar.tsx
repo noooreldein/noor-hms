@@ -45,6 +45,7 @@ const NAV = [
   ...(IS_LAB ? [{ href: '/dashboard/lab/notices', label: 'إشعارات المرضى', icon: 'chat' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/orders/new', label: 'طلب تحاليل', icon: 'invoice' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/collection', label: 'السحب من المنزل', icon: 'calendar' }] : []),
+  ...(IS_LAB ? [{ href: '/dashboard/lab/transfers', label: 'التحويل للمعمل المركزي', icon: 'lab' }] : []),
   ...(IS_LAB ? [{ href: '/dashboard/lab/catalogue', label: 'كتالوج التحاليل', icon: 'reports' }] : []),
   // the lab bills its own orders: a lab invoice is not a clinic invoice with a different word on it
   ...(IS_LAB
