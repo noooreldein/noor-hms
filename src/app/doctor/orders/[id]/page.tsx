@@ -60,18 +60,20 @@ export default function DoctorOrderPage() {
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
             {/* the clock travels with the date on the screen too: the draw time is what makes a fasting
                 result usable, and a doctor should not have to print the paper to see it */}
-            <span>تاريخ الطلب {dayOf(order.orderedAt)} · {clock(order.orderedAt)}</span>
-            {order.collectedAt && <span>سحب العينة {dayOf(order.collectedAt)} · {clock(order.collectedAt)}</span>}
-            {order.receivedAt && <span>استلام المعمل {dayOf(order.receivedAt)} · {clock(order.receivedAt)}</span>}
-            {order.releasedAt && <span>تاريخ الإفراج {dayOf(order.releasedAt)} · {clock(order.releasedAt)}</span>}
+            {/* each date keeps its clock on one line: a time orphaned under its date reads as a stray
+                number, and the pair is the fact */}
+            <span className="whitespace-nowrap">تاريخ الطلب {dayOf(order.orderedAt)} · {clock(order.orderedAt)}</span>
+            {order.collectedAt && <span className="whitespace-nowrap">سحب العينة {dayOf(order.collectedAt)} · {clock(order.collectedAt)}</span>}
+            {order.receivedAt && <span className="whitespace-nowrap">استلام المعمل {dayOf(order.receivedAt)} · {clock(order.receivedAt)}</span>}
+            {order.releasedAt && <span className="whitespace-nowrap">تاريخ الإفراج {dayOf(order.releasedAt)} · {clock(order.releasedAt)}</span>}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex max-w-[55%] flex-col items-end gap-1">
           <Badge tone={order.released ? 'green' : 'amber'} shape={order.released ? 'pill' : 'outline'}>
             {order.released ? 'التقرير خرج' : 'لم يُعتمد بعد'}
           </Badge>
           {order.released && (
-            <div className="whitespace-nowrap text-[10px] text-soft">
+            <div className="text-[10px] leading-tight text-soft">
               اعتمده {order.approvedBy ?? '—'}
               {order.approvedAt ? ` · ${dayOf(order.approvedAt)} الساعة ${clock(order.approvedAt)}` : ''}
             </div>
