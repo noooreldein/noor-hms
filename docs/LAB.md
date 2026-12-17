@@ -374,3 +374,17 @@ last month must not look like this morning's.
 The expiry on a receive form is typed dd/mm/yyyy and validated, not taken from the browser's date
 widget: that widget renders in the browser's locale, and a month-first entry on a reagent expiry is
 exactly the failure this module exists to prevent.
+
+## The referring doctor's door
+
+A doctor outside the lab gets a login of their own (DoctorUser), not a staff account: their session
+reaches the orders they sent and their own patients, and nothing else in the clinic. The scope is in
+the query — an order that is not theirs is not "forbidden", it does not exist for them (404).
+
+A report is visible only when the lab has released it. A result that is entered but not signed out
+shows as «لسه» with no value and no range: a draft in front of a referring doctor is a number the lab
+has not signed, and the signature is the whole point. The screen says so in words rather than leaving
+a blank column to be interpreted.
+
+A doctor orders only for a patient who is already theirs (someone they have sent before), and the new
+order carries their name as the ordering doctor.

@@ -44,6 +44,7 @@ async function main() {
     prisma.labSection.deleteMany(),
     prisma.patient.deleteMany(),
     prisma.doctor.deleteMany(),
+    prisma.doctorUser.deleteMany(),
     prisma.user.deleteMany(),
     prisma.clinic.deleteMany(),
   ]);
@@ -80,6 +81,10 @@ async function main() {
 
   const referrer = await prisma.doctor.create({
     data: { clinicId: clinic.id, name: DOCTORS[1], specialty: 'باطنة', phone: '01001234567', feeMinor: 0, slotMinutes: 20 },
+  });
+  // the referring doctor's own door into the lab: their orders and their patients' released reports
+  await prisma.doctorUser.create({
+    data: { email: 'doctor@nilelab.eg', passwordHash, doctorId: referrer.id },
   });
 
   // ── the lab's own sections, in its own words ──────────────────────────────

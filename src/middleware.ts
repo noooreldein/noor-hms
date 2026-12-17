@@ -38,6 +38,9 @@ export async function middleware(req: NextRequest) {
   const clinicToken = req.cookies.get('noor_session')?.value;
   const clinicSession = clinicToken ? await verifySessionToken(clinicToken) : null;
 
+  const doctorToken = req.cookies.get('noor_doctor_session')?.value;
+  const doctorSession = doctorToken ? await verifySessionToken(doctorToken) : null;
+
   const patientToken = req.cookies.get('noor_patient_session')?.value;
   const patientSession = patientToken ? await verifySessionToken(patientToken) : null;
 
@@ -47,6 +50,15 @@ export async function middleware(req: NextRequest) {
   }
   if (clinicSession && (pathname === '/login' || pathname === '/register')) {
     return NextResponse.redirect(new URL('/dashboard', req.url));
+  }
+
+  // ---- referring doctor side ----
+  const isDoctorAuthPage = pathname === '/doctor/login';
+  if (!doctorSession && pathname.startsWith('/doctor') && !isDoctorAuthPage) {
+    return NextResponse.redirect(new URL('/doctor/login', req.url));
+  }
+  if (doctorSession && isDoctorAuthPage) {
+    return NextResponse.redirect(new URL('/doctor', req.url));
   }
 
   // ---- patient side ----

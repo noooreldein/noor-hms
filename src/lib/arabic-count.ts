@@ -31,6 +31,7 @@ export const COUNTS = {
   appointment: { one: 'موعد واحد', two: 'موعدين', few: 'مواعيد', many: 'موعد' },
   supply: { one: 'صنف واحد', two: 'صنفين', few: 'أصناف', many: 'صنف' },
   lot: { one: 'لوط واحد', two: 'لوطين', few: 'لوطات', many: 'لوط' },
+  order: { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلب' },
 } satisfies Record<string, CountForms>;
 
 /** «تحليلين» · «6 تحاليل» · «11 تحليل» · «100 تحليل». */

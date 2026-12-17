@@ -1,0 +1,77 @@
+'use client';
+/**
+ * One order, as the referring doctor sees it.
+ *
+ * A report that has not been released says so and shows nothing: a draft number in front of a
+ * referring doctor is a result the lab has not signed, and the lab's signature is the whole point.
+ */
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { Badge } from '@/components/ui/Badge';
+import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+
+export default function DoctorOrderPage() {
+  const params = useParams<{ id: string }>();
+  const [order, setOrder] = useState<any>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    fetch(`/api/doctor/orders/${params.id}`)
+      .then(async r => { if (!r.ok) throw new Error((await r.json()).error ?? 'مش موجود'); return r.json(); })
+      .then(setOrder).catch(e => setErr(e.message));
+  }, [params.id]);
+
+  if (err) return <div className="p-6 text-sm font-bold text-red-700">{err}</div>;
+  if (!order) return <div className="p-6 text-sm text-soft">جاري التحميل…</div>;
+  const style: string = order?.numeralStyle ?? 'LATIN';
+  const num = (n: number | string) => (style === 'ARABIC_INDIC' ? toArabicDigits(n) : String(n));
+
+  return (
+    <div className="mx-auto max-w-[820px] space-y-3 p-4">
+      <div className="flex items-start justify-between gap-3 border-b border-line pb-2">
+        <div>
+          <h1 className="text-base font-extrabold text-ink">{order.patient?.name}</h1>
+          <div className="text-xs text-soft">
+            {order.reportNo ? `تقرير #${num(order.reportNo)} · ` : ''}
+            {isoToDdMmYyyy(order.orderedAt)} · {order.doctor?.name}
+          </div>
+        </div>
+        <Badge tone={order.released ? 'green' : 'gray'}>{order.released ? 'التقرير خرج' : 'لسه متعتمدش'}</Badge>
+      </div>
+
+      {!order.released && (
+        <div className="rounded-xl border border-dashed border-line bg-canvas px-3 py-2 text-xs text-soft">
+          التقرير لسه ما خرجش من المعمل. القيم بتظهر هنا أول ما يتعتمد ويتخرج — مش قبل كده.
+        </div>
+      )}
+
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="border-y border-line text-xs text-soft">
+            <th className="py-1 text-right font-bold">التحليل</th>
+            <th className="py-1 text-right font-bold">النتيجة</th>
+            <th className="py-1 text-right font-bold">الوحدة</th>
+            <th className="py-1 text-right font-bold">المدى</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.tests.map((t: any) => (
+            <tr key={t.id} className="border-b border-line">
+              <td className="py-1.5 text-ink">{t.name}</td>
+              <td className="py-1.5 font-mono text-ink">
+                {t.result?.pending ? <span className="text-soft">لسه</span> : t.result ? num(t.result.value ?? '—') : <span className="text-soft">—</span>}
+              </td>
+              <td className="py-1.5 font-mono text-ink" dir="ltr">{t.result?.unit ?? t.unit ?? '—'}</td>
+              <td className="py-1.5 font-mono text-soft" dir="ltr">
+                {t.result && !t.result.pending && (t.result.rangeLow != null || t.result.rangeHigh != null)
+                  ? `${num(t.result.rangeLow ?? '')}–${num(t.result.rangeHigh ?? '')}`
+                  : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="text-[11px] text-soft">المعمل هو اللي بيعتمد التقرير ويخرجه. الطبيب بيقرا اللي خرج بس.</div>
+    </div>
+  );
+}

@@ -177,6 +177,8 @@ model Doctor {
   invoices      Invoice[]
   payments      Payment[]
   dispenses     Dispense[]
+  /// The referring doctor's own way in: a login that shows only what this doctor sent.
+  login         DoctorUser?
 
   @@index([clinicId])
   /// The doctor's share of what was collected for his visits, in basis points
@@ -701,6 +703,21 @@ model PatientUser {
   reviews         Review[]
 
   @@index([verifyTokenHash])
+}
+
+/// A referring doctor's login.
+///
+/// Separate from the clinic's staff accounts on purpose: a doctor outside the lab gets a session that
+/// reaches their own orders and their own patients' released reports, and nothing else in the clinic.
+model DoctorUser {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  doctorId       String   @unique
+  doctor         Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  /// Bumped to revoke every outstanding token for this login.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
 }
 
 model ChatThread {
