@@ -43,6 +43,10 @@ echo "== 5/6  production build"
 npm run build
 
 echo "== 6/6  HTTP harness"
+# The tests in step 4 create clinics in this database, and the harness registers the first clinic — so
+# on a database the tests have touched it is told «النظام مفعل بالفعل» and fails for the wrong reason.
+# Reset first: the harness gets the empty install it is written against.
+npx prisma migrate reset --force --skip-seed --skip-generate > /dev/null
 npm run start -- -p "$PORT" > /tmp/noor-verify-server.log 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
