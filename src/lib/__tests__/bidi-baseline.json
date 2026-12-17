@@ -19,7 +19,6 @@
   "src/app/dashboard/lab/transfers/page.tsx::<span className=\"font-mono text-xs font-bold text-ink\" dir=\"ltr\">{it.barcode}</span>",
   "src/app/dashboard/lab/transfers/page.tsx::<span className=\"font-mono text-xs text-ink\" dir=\"ltr\">{w.barcode}</span>",
   "src/app/dashboard/lab/transfers/page.tsx::<span className=\"rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink\" dir=\"ltr\">{it.specimen?.container ?? '—'}</span>",
-  "src/app/dashboard/lab/transfers/page.tsx::<span className=\"rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink\" dir=\"ltr\">{w.container ?? '—'}</span>",
   "src/app/dashboard/lab/worklist/page.tsx::className=\"select-all font-mono text-xs text-primary-text underline\" dir=\"ltr\">",
   "src/app/dashboard/lab/worklist/page.tsx::dir=\"ltr\"",
   "src/app/dashboard/lab/worklist/page.tsx::{r.barcode && <> · <span dir=\"ltr\" className=\"select-all whitespace-nowrap font-mono\">{r.barcode}</span></>}",

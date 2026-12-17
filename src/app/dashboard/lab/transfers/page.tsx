@@ -90,7 +90,7 @@ export default function TransfersPage() {
         <div>
           <h1 className="text-lg font-extrabold text-ink">التحويل للمعمل المركزي</h1>
           <div className="text-xs text-soft">
-            {data?.site?.name ?? ''} · {arabicCount(worklist.length, COUNTS.sample)} مستنية صندوق
+            {data?.site?.name ?? ''} · {arabicCount(worklist.length, COUNTS.sample)} في انتظار صندوق
           </div>
         </div>
         <button
@@ -137,7 +137,7 @@ export default function TransfersPage() {
                 />
                 <span className="font-mono text-xs text-ink" dir="ltr">{w.barcode}</span>
                 <PersonName name={w.order.patient.name} className="min-w-0 flex-1 text-ink" />
-                <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink" dir="ltr">{w.container ?? '—'}</span>
+                <Ref value={w.container} className="w-[4.5rem] rounded bg-canvas px-1.5 py-0.5 text-center font-mono text-[11px] text-ink" />
                 <span className="text-xs text-soft">{day(w.collectedAt)}</span>
               </label>
             ))}

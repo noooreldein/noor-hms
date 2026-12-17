@@ -64,7 +64,7 @@ export default function AuthorisePage() {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold">نتايج مستنية اعتماد</h1>
+        <h1 className="text-xl font-extrabold">نتائج بانتظار الاعتماد</h1>
         <Link href="/dashboard/lab/worklist" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">رجوع</Link>
       </div>
 
@@ -102,7 +102,7 @@ export default function AuthorisePage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {r.waitingMinutes != null && <Badge tone="gray" shape="text">مستنية {r.waitingMinutes} د</Badge>}
+                  {r.waitingMinutes != null && <Badge tone="gray" shape="text">بانتظار {r.waitingMinutes} د</Badge>}
                   <button onClick={() => authorise(r)} disabled={busy === r.id}
                     className="rounded-xl bg-primary-600 px-3 py-2 text-xs font-extrabold text-primary-ink disabled:opacity-50">
                     {busy === r.id ? '...' : 'اعتمد'}

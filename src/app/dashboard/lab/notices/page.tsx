@@ -106,7 +106,7 @@ export default function NoticesPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {([['DRAFT', 'مستنية اعتماد'], ['APPROVED', 'معتمدة'], ['SENT', 'أُرسلت']] as const).map(([key, label]) => (
+        {([['DRAFT', 'بانتظار الاعتماد'], ['APPROVED', 'معتمدة'], ['SENT', 'أُرسلت']] as const).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
             className={`rounded-full px-3 py-1.5 text-xs font-bold ${tab === key ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
             {label}

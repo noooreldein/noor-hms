@@ -63,6 +63,27 @@ const PATTERNS: { what: string; instead: string; re: RegExp }[] = [
   { what: 'Egyptian present/future prefix', instead: 'the MSA present or سـ', re: /(^|[^ء-ي])(هيفضل|هيفضلوا|هتظهر|هيتنقل|بياخد|بتتحفظ|بتعمل|بيتعمل|عنده|عندها|محتاجين|هيحصل|هيبقى)([^ء-ي]|$)/ },
 ];
 
+/**
+ * Stems, not forms. «مستني» was on the list and «مستنية» was on a screen: an Egyptian marker inflects,
+ * and a list of exact forms catches the one somebody happened to write. A stem matches the token it
+ * begins, so مستني، مستنية، مستنيين and مش مستنية are one entry.
+ */
+const STEMS: { stem: string; instead: string }[] = [
+  { stem: 'مستني', instead: 'بانتظار / في انتظار' },
+  { stem: 'بتاع', instead: 'الخاص بـ' },
+  { stem: 'نتايج', instead: 'نتائج' },
+  { stem: 'عشان', instead: 'لأجل / حتى' },
+  { stem: 'مالهاش', instead: 'ليس لها' },
+  { stem: 'هياخد', instead: 'سيأخذ' },
+];
+
+function stemHit(line: string): { stem: string; instead: string } | null {
+  for (const s of STEMS) {
+    if (new RegExp(`(^|[^${AR}])${s.stem}[${AR}]*(?![^${AR}])`).test(line)) return s;
+  }
+  return null;
+}
+
 /** Words that begin with «ات» and are MSA, so the passive rule leaves them alone. */
 const AT_ALLOW = ['اترك', 'اتركه', 'اتركها', 'اتركوا', 'اتصال', 'اتصالات', 'اتصل', 'اتصلت', 'اتخاذ', 'اتفاق', 'اتفاقية', 'اتحاد', 'اتجاه', 'اتساع'];
 
@@ -128,6 +149,11 @@ function offenders(): { where: string; line: string; word: string }[] {
         out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word });
         return;
       }
+      const stem = stemHit(line);
+      if (stem) {
+        out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word: stem.stem });
+        return;
+      }
       const hit = patternHit(line);
       if (hit) out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word: hit.what });
     });
@@ -141,7 +167,7 @@ describe('one register for every screen', () => {
     const baseline: string[] = JSON.parse(readFileSync(BASELINE, 'utf8')).sites;
     const added = found.filter(o => !baseline.includes(o.where));
     expect(
-      added.map(o => `${o.where}  «${o.word}»  → use ${MARKERS.find(m => m.word === o.word)?.instead ?? PATTERNS.find(p => p.what === o.word)?.instead}\n    ${o.line}`),
+      added.map(o => `${o.where}  «${o.word}»  → use ${MARKERS.find(m => m.word === o.word)?.instead ?? STEMS.find(s => s.stem === o.word)?.instead ?? PATTERNS.find(p => p.what === o.word)?.instead}\n    ${o.line}`),
       'these strings are colloquial',
     ).toEqual([]);
     expect(found.length, `the baseline may only shrink: ${found.length} now, ${baseline.length} listed`)
