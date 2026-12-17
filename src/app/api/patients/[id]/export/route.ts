@@ -26,14 +26,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       clinic: { select: { name: true, phone: true, address: true } },
       appointments: {
         where: { deletedAt: null },
-        orderBy: { date: 'desc' },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
         include: { doctor: { select: { name: true, specialty: true } } },
       },
       ...(CLINICAL_RELATIONS as any),
-      invoices: { where: { deletedAt: null }, orderBy: { issuedAt: 'desc' } },
+      invoices: { where: { deletedAt: null }, orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }] },
       attachments: {
         where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: {
           id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true,
           ...(includeFiles ? { data: true } : {}),

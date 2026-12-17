@@ -37,7 +37,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const [noShowRows, attendedRows] = await Promise.all([
     prisma.appointment.findMany({
       where: { clinicId: cid, patientId: params.id, status: 'NO_SHOW', ...NOT_DELETED },
-      orderBy: { date: 'desc' },
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
       take: 5,
       select: { date: true },
     }),
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
             lt: new Date(zonedWallClockToUtc(dateKey, 0, timeZone).getTime() + 24 * 3600 * 1000),
           },
         },
-        orderBy: { date: 'asc' },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
         select: { id: true, date: true, status: true, doctor: { select: { name: true } } },
       })
     : [];

@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     include: {
       doctor: { select: { name: true, specialty: true, clinic: { select: { name: true } } } },
       patientUser: { select: { name: true } },
-      messages: { orderBy: { createdAt: 'desc' }, take: 1 },
+      messages: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 },
     },
     orderBy: { lastMessageAt: 'desc' },
     skip: page.skip, take: page.take,

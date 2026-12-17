@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
         invoice: { select: { number: true } },
         doctor: { select: { name: true } },
       },
-      orderBy: { receivedAt: 'desc' },
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
     }),
     prisma.invoice.findMany({
       where: { clinicId: cid, deletedAt: null, issuedAt: { gte: start, lt: end } },
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     prisma.cashHandover.findMany({
       where: { clinicId: cid, createdAt: { gte: start, lt: end } },
       include: { day: { include: { point: { select: { name: true } } } } },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     }),
   ]);
 

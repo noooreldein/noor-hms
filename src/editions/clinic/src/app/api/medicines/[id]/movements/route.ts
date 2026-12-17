@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const [total, rows] = await Promise.all([
     prisma.stockMovement.count({ where }),
     prisma.stockMovement.findMany({
-      where, orderBy: { createdAt: 'desc' }, skip: p.skip, take: p.take,
+      where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: p.skip, take: p.take,
     }),
   ]);
 

@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       doctor: { select: { id: true, name: true } },
       prescription: { select: { id: true, diagnosis: true, medications: true } },
       lines: true,
-      movements: { orderBy: { createdAt: 'asc' } },
+      movements: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
     },
   });
   if (!d) return bad('الصرف غير موجود', 404);

@@ -41,7 +41,7 @@ async function resultsFor(orderLineIds: string[]): Promise<Map<string, ResultRow
 export async function patientOrders(patientUserId: string) {
   const orders = await prisma.labOrder.findMany({
     where: { patient: { patientUserId, deletedAt: null }, deletedAt: null },
-    orderBy: { orderedAt: 'desc' },
+    orderBy: [{ orderedAt: 'desc' }, { id: 'desc' }],
     take: 100,
     include: {
       patient: { select: { name: true, fileNo: true } },
@@ -75,7 +75,7 @@ export async function patientOrder(patientUserId: string, orderId: string) {
     include: {
       patient: { select: { name: true, gender: true, birthDate: true, fileNo: true } },
       lines: { orderBy: { id: 'asc' } },
-      specimens: { select: { collectedAt: true, receivedAt: true }, orderBy: { collectedAt: 'asc' } },
+      specimens: { select: { collectedAt: true, receivedAt: true }, orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }] },
     },
   });
   if (!order) return null;
@@ -132,7 +132,7 @@ export async function patientLabInvoices(patientUserId: string) {
   const invoices = await prisma.labInvoice.findMany({
     // a voided invoice is not a bill: it is not owed, and it is not listed
     where: { patient: { patientUserId, deletedAt: null }, status: { not: 'VOID' } },
-    orderBy: { issuedAt: 'desc' },
+    orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
     take: 100,
     include: {
       order: { select: { id: true, reportNo: true, orderedAt: true, lines: { select: { nameArSnapshot: true } } } },
@@ -170,7 +170,7 @@ export async function patientLabInvoice(patientUserId: string, invoiceId: string
           lines: { select: { id: true, priceMinor: true, nameArSnapshot: true, unitSnapshot: true } },
         },
       },
-      payments: { orderBy: { receivedAt: 'asc' } },
+      payments: { orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }] },
     },
   });
   if (!inv) return null;

@@ -18,10 +18,10 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     include: {
       appointments: {
         where: { deletedAt: null },
-        orderBy: { date: 'desc' },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
         include: { doctor: { select: { name: true, specialty: true } } },
       },
-      invoices: { where: { deletedAt: null }, orderBy: { issuedAt: 'desc' } },
+      invoices: { where: { deletedAt: null }, orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }] },
       // the clinical file is the clinic edition's; the lab's record has none
       ...(CLINICAL_RELATIONS as any),
     } as any,
@@ -31,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const attachments = await prisma.medicalAttachment.findMany({
     where: { patientId: params.id, ...NOT_DELETED },
     select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 
   return ok({

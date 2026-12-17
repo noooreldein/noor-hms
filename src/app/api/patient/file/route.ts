@@ -15,7 +15,7 @@ export async function GET() {
     include: {
       appointments: {
         where: { deletedAt: null },
-        orderBy: { date: 'desc' },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
         include: { doctor: { select: { name: true } }, clinic: { select: { name: true } } },
       },
       ...(CLINICAL_RELATIONS as any),
@@ -40,7 +40,7 @@ export async function GET() {
   const attachments = await prisma.medicalAttachment.findMany({
     where: { patient: { patientUserId: session.userId }, deletedAt: null },
     select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
 
   return ok({ visits, prescriptions, attachments });

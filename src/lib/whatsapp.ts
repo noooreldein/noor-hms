@@ -115,7 +115,7 @@ export async function queueAhead(appointment: { doctorId: string; date: Date; id
       },
     },
     include: { patient: { select: { id: true, name: true } } },
-    orderBy: { date: 'asc' },
+    orderBy: [{ date: 'asc' }, { id: 'asc' }],
   });
   const queue = buildQueue(day.map(a => ({
     id: a.id, patientId: a.patientId, patientName: a.patient.name, doctorId: a.doctorId,

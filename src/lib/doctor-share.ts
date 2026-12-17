@@ -157,7 +157,7 @@ export async function doctorShareSummary(params: {
           number: true, amountMinor: true, issuedAt: true, invoiceId: true,
           invoice: { select: { number: true } },
         },
-        orderBy: { issuedAt: 'asc' },
+        orderBy: [{ issuedAt: 'asc' }, { id: 'asc' }],
       })
     : [];
 
@@ -250,7 +250,7 @@ export async function doctorShareSummary(params: {
   // this flag is what stops a reader seeing a number they remember with no explanation.
   const payoutsInPeriod = await prisma.doctorPayout.findMany({
     where: { clinicId, doctorId, periodStart: { lt: to }, periodEnd: { gt: from } },
-    orderBy: { periodStart: 'desc' },
+    orderBy: [{ periodStart: 'desc' }, { id: 'desc' }],
     select: { id: true, createdAt: true, periodStart: true, periodEnd: true, status: true },
   });
   let changedAfterPayout: ShareChangedAfterPayout | null = null;
@@ -318,7 +318,7 @@ export async function createPayout(params: {
   // because createPayout refuses it above and the route refuses it before that.
   const overlapping = await prisma.doctorPayout.findFirst({
     where: { doctorId, periodStart: { lt: periodEnd }, periodEnd: { gt: periodStart } },
-    orderBy: { periodStart: 'asc' },
+    orderBy: [{ periodStart: 'asc' }, { id: 'asc' }],
     select: { id: true, periodStart: true, periodEnd: true },
   });
   if (overlapping) {

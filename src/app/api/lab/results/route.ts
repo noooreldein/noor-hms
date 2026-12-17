@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const [rows, policy] = await Promise.all([
     prisma.labResult.findMany({
       where: { clinicId: session.clinicId!, status },
-      orderBy: { enteredAt: 'asc' },
+      orderBy: [{ enteredAt: 'asc' }, { id: 'asc' }],
       take: 200,
       include: {
         patient: { select: { id: true, name: true } },

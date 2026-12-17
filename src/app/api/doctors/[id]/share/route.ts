@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const summary = await doctorShareSummary({ clinicId: cid, doctorId: params.id, from, to });
     const payouts = await prisma.doctorPayout.findMany({
       where: { clinicId: cid, doctorId: params.id },
-      orderBy: { periodStart: 'desc' },
+      orderBy: [{ periodStart: 'desc' }, { id: 'desc' }],
       take: 12,
     });
     return ok({ summary, payouts });

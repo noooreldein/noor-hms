@@ -27,7 +27,7 @@ export async function GET() {
       deletedAt: null,
       patient: { patientUserId: session.userId, deletedAt: null },
     },
-    orderBy: { date: 'asc' },
+    orderBy: [{ date: 'asc' }, { id: 'asc' }],
     include: {
       doctor: { select: { name: true, specialty: true } },
       clinic: { select: { name: true, id: true } },
@@ -44,7 +44,7 @@ export async function GET() {
       date: { gte: new Date(dayStart.getTime() - 12 * 3600 * 1000), lt: new Date(dayStart.getTime() + 36 * 3600 * 1000) },
     },
     include: { patient: { select: { id: true, name: true } } },
-    orderBy: { date: 'asc' },
+    orderBy: [{ date: 'asc' }, { id: 'asc' }],
   });
 
   const queue = buildQueue(sameDay.map(a => ({

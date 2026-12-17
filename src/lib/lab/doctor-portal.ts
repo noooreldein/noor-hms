@@ -32,7 +32,7 @@ async function resultsFor(orderLineIds: string[]) {
 export async function doctorOrders(clinicId: string, doctorId: string) {
   const orders = await prisma.labOrder.findMany({
     where: { clinicId, orderingDoctorId: doctorId, deletedAt: null },
-    orderBy: { orderedAt: 'desc' },
+    orderBy: [{ orderedAt: 'desc' }, { id: 'desc' }],
     take: 100,
     include: {
       patient: { select: { id: true, name: true, gender: true, birthDate: true } },
@@ -74,7 +74,7 @@ export async function doctorOrder(clinicId: string, doctorId: string, orderId: s
       lines: { orderBy: { id: 'asc' } },
       // the paper carries order, collection, lab receipt and release as four separate facts, and
       // the screen must not be shorter than the paper
-      specimens: { select: { collectedAt: true, receivedAt: true }, orderBy: { collectedAt: 'asc' } },
+      specimens: { select: { collectedAt: true, receivedAt: true }, orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }] },
     },
   });
   if (!order) return null;
@@ -127,7 +127,7 @@ export async function doctorPatients(clinicId: string, doctorId: string) {
     where: { clinicId, orderingDoctorId: doctorId, deletedAt: null },
     select: { patientId: true, patient: { select: { id: true, name: true, phone: true } } },
     distinct: ['patientId'],
-    orderBy: { orderedAt: 'desc' },
+    orderBy: [{ orderedAt: 'desc' }, { id: 'desc' }],
   });
   return orders.map(o => o.patient);
 }

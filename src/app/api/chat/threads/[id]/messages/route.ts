@@ -33,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const where = { threadId: thread.id, ...(after ? { createdAt: { gt: new Date(after) } } : {}) };
   const [messages, total] = await Promise.all([
     prisma.chatMessage.findMany({
-      where, orderBy: { createdAt: 'asc' }, skip: page.skip, take: page.take,
+      where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: page.skip, take: page.take,
     }),
     prisma.chatMessage.count({ where }),
   ]);

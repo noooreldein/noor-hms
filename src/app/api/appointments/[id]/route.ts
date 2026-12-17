@@ -135,7 +135,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           },
         },
         include: { patient: true },
-        orderBy: { date: 'asc' },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
       });
 
       // notify patients with exactly 2 ahead ("متبقي 2") and the next one up ("دورك الآن")

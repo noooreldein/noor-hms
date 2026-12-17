@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   if (error) return error;
   const notes = await prisma.creditNote.findMany({
     where: { clinicId: session.clinicId!, invoiceId: params.id, deletedAt: null },
-    orderBy: { issuedAt: 'desc' },
+    orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
   });
   return ok({ items: notes });
 }

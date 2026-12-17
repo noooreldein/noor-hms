@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   const page = readPage(req);
   const where = { clinicId: session.clinicId! };
   const [rows, total] = await Promise.all([
-    prisma.doctor.findMany({ where, orderBy: { createdAt: 'desc' }, skip: page.skip, take: page.take }),
+    prisma.doctor.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: page.skip, take: page.take }),
     prisma.doctor.count({ where }),
   ]);
   // What each doctor actually did this month, because the statement opens on this month.

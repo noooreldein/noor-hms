@@ -53,14 +53,14 @@ export async function shelfItems(clinicId: string): Promise<ShelfItemLine[]> {
 export const CLINICAL_RELATIONS = {
   prescriptions: {
     where: { deletedAt: null },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     include: { doctor: { select: { name: true } } },
   },
   visitNotes: {
     where: { deletedAt: null },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     include: { doctor: { select: { name: true, specialty: true } } },
     take: 100,
   },
-  vitals: { where: { deletedAt: null }, orderBy: { measuredAt: 'desc' }, take: 200 },
+  vitals: { where: { deletedAt: null }, orderBy: [{ measuredAt: 'desc' }, { id: 'desc' }], take: 200 },
 };

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const [items, total] = await Promise.all([
     prisma.medicalAttachment.findMany({
       where, select: { id: true, kind: true, name: true, mimeType: true, notes: true, createdAt: true },
-      orderBy: { createdAt: 'desc' }, skip: page.skip, take: page.take,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: page.skip, take: page.take,
     }),
     prisma.medicalAttachment.count({ where }),
   ]);

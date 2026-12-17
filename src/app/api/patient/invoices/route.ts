@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const where = { patient: { patientUserId: session.userId }, deletedAt: null };
   const [invoices, total] = await Promise.all([
     prisma.invoice.findMany({
-      where, include: { clinic: { select: { name: true } } }, orderBy: { issuedAt: 'desc' },
+      where, include: { clinic: { select: { name: true } } }, orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
       skip: page.skip, take: page.take,
     }),
     prisma.invoice.count({ where }),

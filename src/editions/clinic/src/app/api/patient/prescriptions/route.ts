@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
         doctor: { select: { name: true, specialty: true } },
         clinic: { select: { name: true } },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: page.skip, take: page.take,
     }),
     prisma.prescription.count({ where }),

@@ -28,7 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const where = { clinicId: cid, invoiceId: invoice.id };
   const [rows, total] = await Promise.all([
     prisma.payment.findMany({
-      where, orderBy: { receivedAt: 'desc' }, skip: page.skip, take: page.take,
+      where, orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], skip: page.skip, take: page.take,
     }),
     prisma.payment.count({ where }),
   ]);

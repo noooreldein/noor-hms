@@ -178,7 +178,7 @@ describe('dispensing', () => {
   itDb('keeps the movement history equal to the count on the shelf', async () => {
     for (const id of [paracetamolId, syrupId]) {
       const movements = await prisma!.stockMovement.findMany({
-        where: { medicineId: id }, orderBy: { createdAt: 'asc' },
+        where: { medicineId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
       let running = 0;
       for (const m of movements) {

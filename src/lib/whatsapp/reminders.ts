@@ -74,7 +74,7 @@ export async function dueReminders(now: Date = new Date(), clinicId?: string): P
       doctor: { select: { name: true } },
       clinic: { select: { name: true, timezone: true } },
     },
-    orderBy: { date: 'asc' },
+    orderBy: [{ date: 'asc' }, { id: 'asc' }],
   });
 
   return rows.map(a => ({

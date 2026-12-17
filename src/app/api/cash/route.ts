@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
       OR: [{ giverId: session.userId }, { receiverId: session.userId }],
       day: { clinicId: session.clinicId!, businessDay: dayRow(board.day) },
     },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
   const myHandover = hand ? {
     amGiver: hand.giverId === session.userId,

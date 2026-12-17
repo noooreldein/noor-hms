@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
         prescription: { select: { id: true, diagnosis: true } },
         lines: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: p.skip,
       take: p.take,
     }),

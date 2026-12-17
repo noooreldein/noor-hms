@@ -284,7 +284,7 @@ export async function receiveHandover(params: {
 export async function lastReceivedMinor(clinicId: string, userId: string): Promise<number | null> {
   const last = await prisma.cashHandover.findFirst({
     where: { clinicId, receiverId: userId },
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     select: { receivedMinor: true },
   });
   return last?.receivedMinor ?? null;

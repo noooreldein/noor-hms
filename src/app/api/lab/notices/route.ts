@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     ? await pendingNotices(session.clinicId!)
     : await prisma.labNotice.findMany({
         where: { clinicId: session.clinicId!, status },
-        orderBy: { preparedAt: 'desc' },
+        orderBy: [{ preparedAt: 'desc' }, { id: 'desc' }],
         take: 100,
       });
 

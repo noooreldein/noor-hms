@@ -21,13 +21,13 @@ export async function GET() {
     prisma.patient.count({ where: { clinicId: cid, deletedAt: null } }),
     prisma.appointment.findMany({
       where: { clinicId: cid, deletedAt: null, date: { gte: startOfDay(), lte: endOfDay() } },
-      include: { patient: true, doctor: true }, orderBy: { date: 'asc' },
+      include: { patient: true, doctor: true }, orderBy: [{ date: 'asc' }, { id: 'asc' }],
     }),
     prisma.invoice.findMany({ where: { clinicId: cid, deletedAt: null } }),
     shelfSnapshot(cid),
     prisma.appointment.findMany({
       where: { clinicId: cid, status: 'SCHEDULED', deletedAt: null, date: { gte: new Date() } },
-      include: { patient: true, doctor: true }, orderBy: { date: 'asc' }, take: 5,
+      include: { patient: true, doctor: true }, orderBy: [{ date: 'asc' }, { id: 'asc' }], take: 5,
     }),
     // revenue is what was collected, not what was invoiced
     prisma.payment.findMany({

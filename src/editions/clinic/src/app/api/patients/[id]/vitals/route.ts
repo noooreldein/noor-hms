@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const where = { patientId: params.id, clinicId, deletedAt: null };
   const [readings, total] = await Promise.all([
     prisma.vital.findMany({
-      where, orderBy: { measuredAt: 'desc' }, skip: page.skip, take: page.take,
+      where, orderBy: [{ measuredAt: 'desc' }, { id: 'desc' }], skip: page.skip, take: page.take,
     }),
     prisma.vital.count({ where }),
   ]);

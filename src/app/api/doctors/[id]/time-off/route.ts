@@ -19,7 +19,7 @@ async function strandedBy(
   const booked = await prisma.appointment.findMany({
     where: { clinicId, doctorId, deletedAt: null, status: 'SCHEDULED', date: { gte: dayStart, lt: dayEnd } },
     include: { patient: { select: { name: true } } },
-    orderBy: { date: 'asc' },
+    orderBy: [{ date: 'asc' }, { id: 'asc' }],
   });
   const from = startMinute ?? 0;
   const to = endMinute ?? 24 * 60;

@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const page = readPage(req);
   const [prescriptions, total] = await Promise.all([
     prisma.prescription.findMany({
-      where, include: { patient: true, doctor: true }, orderBy: { createdAt: 'desc' },
+      where, include: { patient: true, doctor: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: page.skip, take: page.take,
     }),
     prisma.prescription.count({ where }),

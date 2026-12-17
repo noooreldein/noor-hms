@@ -298,7 +298,7 @@ export async function invoiceDetail(clinicId: string, invoiceId: string) {
           lines: { select: { id: true, priceMinor: true, nameArSnapshot: true, nameEnSnapshot: true, unitSnapshot: true } },
         },
       },
-      payments: { orderBy: { receivedAt: 'asc' } },
+      payments: { orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }] },
     },
   });
   if (!inv) return null;

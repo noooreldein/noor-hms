@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
         date: { gte: new Date(dayStart.getTime() - 12 * 3600 * 1000), lt: new Date(dayStart.getTime() + 36 * 3600 * 1000) },
       },
       include: { patient: { select: { id: true, name: true } } },
-      orderBy: { date: 'asc' },
+      orderBy: [{ date: 'asc' }, { id: 'asc' }],
     }),
   ]);
   if (!doctor) return bad('الطبيب غير موجود', 404);
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
   // and a ten o'clock change read as two moves, not as the last state
   const moves = await prisma.queueMove.findMany({
     where: { clinicId: cid, doctorId, dayKey: dateKeyInZone(new Date(), timeZone) },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
       id: true, patientName: true, movedByName: true, reason: true,
       fromPosition: true, toPosition: true, createdAt: true, beforeOrder: true, afterOrder: true,
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
 
   const dayCloses = await prisma.queueDayClose.findMany({
     where: { clinicId: cid, doctorId, dayKey: dateKeyInZone(new Date(), timeZone) },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
   const dayClose = dayCloses[dayCloses.length - 1] ?? null;
 

@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
           entityId: { in: appointments.map(a => a.id) },
         },
         select: { entityId: true, before: true, after: true, createdAt: true },
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       })
     : [];
   const seenAt = new Map<string, Date>();

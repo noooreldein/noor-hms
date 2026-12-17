@@ -221,7 +221,7 @@ export async function attachReport(clinicId: string, noticeId: string, filePath:
 export async function pendingNotices(clinicId: string) {
   return prisma.labNotice.findMany({
     where: { clinicId, status: 'DRAFT' },
-    orderBy: { preparedAt: 'asc' },
+    orderBy: [{ preparedAt: 'asc' }, { id: 'asc' }],
     take: 200,
   });
 }

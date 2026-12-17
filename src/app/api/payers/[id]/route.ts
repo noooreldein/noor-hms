@@ -21,7 +21,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const [invoices, payments, totals, creditNotes, pendingResolution] = await Promise.all([
     prisma.invoice.findMany({
       where: { clinicId, payerId: payer.id, ...NOT_DELETED },
-      orderBy: { issuedAt: 'desc' },
+      orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
       take: 50,
       select: {
         id: true, number: true, issuedAt: true, totalMinor: true,
@@ -30,7 +30,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         patient: { select: { name: true } },
       },
     }),
-    prisma.payerPayment.findMany({ where: { clinicId, payerId: payer.id }, orderBy: { receivedAt: 'desc' }, take: 50 }),
+    prisma.payerPayment.findMany({ where: { clinicId, payerId: payer.id }, orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], take: 50 }),
     // the totals cover every invoice this payer covers, not the fifty rows on the page:
     // a statement whose total stops at the page length understates what is owed
     prisma.invoice.aggregate({
@@ -42,7 +42,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     prisma.creditNote.findMany({
       where: { clinicId, payerId: payer.id, deletedAt: null },
       select: { id: true, number: true, amountMinor: true, reason: true, issuedAt: true, invoice: { select: { number: true } } },
-      orderBy: { issuedAt: 'desc' },
+      orderBy: [{ issuedAt: 'desc' }, { id: 'desc' }],
       take: 50,
     }),
     prisma.invoice.findMany({

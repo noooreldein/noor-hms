@@ -137,7 +137,7 @@ export async function closeTransfer(clinicId: string, transferId: string) {
 export async function transferWorklist(clinicId: string) {
   const specimens = await prisma.specimen.findMany({
     where: { clinicId, status: 'COLLECTED', transferItem: null },
-    orderBy: { collectedAt: 'asc' },
+    orderBy: [{ collectedAt: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
       barcode: true,

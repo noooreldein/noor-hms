@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     prisma.appointment.findMany({
       where,
       include: { doctor: { select: { name: true, specialty: true } }, clinic: { select: { name: true } } },
-      orderBy: { date: 'desc' },
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
       skip: page.skip, take: page.take,
     }),
     // a patient can hold records at more than one clinic; the list is rendered
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
           clinicId: doctor.clinicId, ...NOT_DELETED,
           email: { equals: me.email, mode: 'insensitive' },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
       const decision = decidePatientLink(
         { id: me.id, email: me.email, emailVerifiedAt: me.emailVerifiedAt },

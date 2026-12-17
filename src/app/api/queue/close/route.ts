@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   // instead of being stranded as «متأخر» forever.
   const previous = await prisma.queueDayClose.findMany({
     where: { clinicId: cid, doctorId, dayKey },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { createdAt: true, noShowCount: true },
   });
 

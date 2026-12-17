@@ -34,12 +34,12 @@ export async function GET() {
   const [outbox, inbound] = await Promise.all([
     prisma.whatsAppLog.findMany({
       where: { clinicId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 20,
     }),
     prisma.whatsAppInbound.findMany({
       where: { clinicId },
-      orderBy: { receivedAt: 'desc' },
+      orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
       take: 20,
     }),
   ]);

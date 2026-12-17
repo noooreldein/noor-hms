@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
   const [items, total] = await Promise.all([
     prisma.labOrder.findMany({
       where,
-      orderBy: { orderedAt: 'desc' },
+      orderBy: [{ orderedAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
