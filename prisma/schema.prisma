@@ -1396,6 +1396,70 @@ model LabCollectionVisit {
   @@index([clinicId, patientId])
 }
 
+/// What the bench consumes: reagent, control, calibrator, consumable.
+///
+/// Stock is not a clinical fact. The system records what came in, what was used and what is left;
+/// it does not decide whether a result is valid because of a lot, and it does not compute a test.
+model LabSupply {
+  id         String   @id @default(cuid())
+  clinicId   String
+  /// The lab's own code for the item, what the storeroom writes on the shelf.
+  code       String
+  nameAr     String
+  nameEn     String?
+  /// REAGENT | CONTROL | CALIBRATOR | CONSUMABLE
+  category   String   @default("REAGENT")
+  /// What one unit is: علبة، مل، قطعة
+  unit       String   @default("علبة")
+  supplier   String?
+  /// The lab's own reorder line, in the supply's unit. A shelf that reaches it is one to order.
+  reorderAt  Int      @default(0)
+  notes      String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  lots       LabSupplyLot[]
+
+  @@unique([clinicId, code])
+  @@index([clinicId, active, nameAr])
+}
+
+/// One lot on the shelf: a lot number, an expiry and what is left in it.
+model LabSupplyLot {
+  id          String   @id @default(cuid())
+  clinicId    String
+  supplyId    String
+  supply      LabSupply @relation(fields: [supplyId], references: [id], onDelete: Cascade)
+  lotNo       String
+  /// Printed on the box; null when the supplier did not give one.
+  expiresOn   DateTime?
+  receivedOn  DateTime @default(now())
+  /// Units left in this lot. Every change goes through a movement row.
+  onHand      Int      @default(0)
+  movements   LabSupplyMovement[]
+
+  @@unique([supplyId, lotNo])
+  @@index([clinicId, expiresOn])
+}
+
+/// The ledger: nothing changes a lot's on-hand without a row here.
+model LabSupplyMovement {
+  id         String   @id @default(cuid())
+  clinicId   String
+  lotId      String
+  lot        LabSupplyLot @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  /// RECEIVED | CONSUMED | DISPOSED | ADJUSTED
+  kind       String
+  /// Always positive: the direction is the kind.
+  quantity   Int
+  onHandAfter Int
+  byName     String?
+  at         DateTime @default(now())
+  note       String?
+
+  @@index([clinicId, at])
+  @@index([lotId, at])
+}
+
 /// A box of samples moving from a branch lab to the central lab.
 ///
 /// The branch can draw blood and cannot run the test, so the specimen travels. The manifest is the

@@ -343,3 +343,19 @@ barcode is a sample nobody can find later.
 The manifest prints the accession as a scannable symbol with the patient and the tube beside it, and
 the label on the tube carries the same site name, so the sticker and the manifest agree about where a
 sample came from. Neither carries a value.
+
+## The shelf
+
+Reagents, controls, calibrators and consumables are stock, not clinical facts. The system records
+what arrived (lot number, expiry, quantity), what was taken (consumption, disposal, count correction)
+and what is left; it does not decide whether a result is valid because of a lot, and it never
+computes a test.
+
+Every change to a lot's balance is a movement row: who, when, how many and why. A lot is never taken
+below zero, and an expired lot is disposed with a reason rather than consumed — a test run on an
+expired reagent is a result nobody can defend. The reorder line is the lab's own number per item; the
+screen says where that line is, it does not forecast.
+
+The count sheet is the paper a person carries to the shelf: every active item and its lots, what the
+system thinks is there, and a blank for what is actually there. The difference is entered as a count
+correction with a reason, so both numbers stay in the ledger.

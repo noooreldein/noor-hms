@@ -25,6 +25,8 @@ async function main() {
     // the counters carry a clinicId but no foreign key, so deleting the clinic leaves them behind
     prisma.invoiceCounter.deleteMany(),
     prisma.receiptCounter.deleteMany(),
+    // the shelf: movements cascade from lots, lots from the item
+    prisma.labSupply.deleteMany(),
     prisma.labCollectionVisit.deleteMany(),
     prisma.labPayment.deleteMany(),
     prisma.labInvoice.deleteMany(),
@@ -299,11 +301,48 @@ async function main() {
   // 6. home collection, sample not taken yet, ordered as a package
   await order({ patient: people[5], tests: [cbc, hba1c, creatinine, tsh], status: 'ORDERED', orderedAt: minsAgo(20), home: true, packageId: pkg.id });
 
+  // 7. the shelf: reagents, a control, a calibrator and a consumable, one of them at its reorder
+  // line and one with a lot that expires first — the two states the screen exists to show
+  const shelf = [
+    { code: 'R-GLU', nameAr: 'ريأجنت الجلوكوز', category: 'REAGENT', unit: 'علبة', supplier: 'شركة النيل للمستلزمات', reorderAt: 3,
+      lots: [{ lotNo: 'GL-2411', quantity: 4, expiresOn: '2027-04-30' }, { lotNo: 'GL-2502', quantity: 2, expiresOn: '2027-09-30' }] },
+    { code: 'R-CBC', nameAr: 'ريأجنت صورة الدم', category: 'REAGENT', unit: 'علبة', supplier: 'شركة النيل للمستلزمات', reorderAt: 2,
+      lots: [{ lotNo: 'CB-2412', quantity: 1, expiresOn: '2027-02-28' }] },
+    { code: 'C-NORM', nameAr: 'كنترول طبيعي', category: 'CONTROL', unit: 'قطعة', supplier: 'بيو-كنترول مصر', reorderAt: 5,
+      lots: [{ lotNo: 'CN-2501', quantity: 8, expiresOn: '2027-01-31' }] },
+    { code: 'CAL-CHEM', nameAr: 'كالوبريتور كيمياء', category: 'CALIBRATOR', unit: 'علبة', supplier: 'بيو-كنترول مصر', reorderAt: 1,
+      lots: [{ lotNo: 'CL-2410', quantity: 2, expiresOn: '2026-11-30' }] },
+    { code: 'K-TIPS', nameAr: 'تيبس 1000 ميكرولتر', category: 'CONSUMABLE', unit: 'علبة', supplier: 'المختبر العلمي', reorderAt: 4,
+      lots: [{ lotNo: 'TP-2503', quantity: 12 }] },
+  ];
+  for (const item of shelf) {
+    const supply = await prisma.labSupply.create({
+      data: {
+        clinicId: clinic.id, code: item.code, nameAr: item.nameAr, category: item.category,
+        unit: item.unit, supplier: item.supplier, reorderAt: item.reorderAt,
+      },
+    });
+    for (const lot of item.lots) {
+      const created = await prisma.labSupplyLot.create({
+        data: { clinicId: clinic.id, supplyId: supply.id, lotNo: lot.lotNo, expiresOn: lot.expiresOn ? new Date(lot.expiresOn) : null, onHand: lot.quantity, receivedOn: minsAgo(60 * 24 * 9) },
+      });
+      await prisma.labSupplyMovement.create({
+        data: { clinicId: clinic.id, lotId: created.id, kind: 'RECEIVED', quantity: lot.quantity, onHandAfter: lot.quantity, byName: tech.name, at: minsAgo(60 * 24 * 9) },
+      });
+    }
+  }
+  // the glucose lot that came in first has had a day's work taken off it, and the control was counted
+  const glu = await prisma.labSupplyLot.findFirst({ where: { clinicId: clinic.id, lotNo: 'GL-2411' } });
+  await prisma.labSupplyLot.update({ where: { id: glu.id }, data: { onHand: glu.onHand - 1 } });
+  await prisma.labSupplyMovement.create({
+    data: { clinicId: clinic.id, lotId: glu.id, kind: 'CONSUMED', quantity: -1, onHandAfter: glu.onHand - 1, byName: tech.name, note: 'شغل الصبح', at: minsAgo(90) },
+  });
+
   console.log(JSON.stringify({
     clinic: clinic.name,
     users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, password: 'lab-demo-2026' },
     tests: 6, packages: 1, patients: people.length,
-    orders: 6,
+    orders: 6, supplies: shelf.length,
   }, null, 2));
 
   // The counters are what the app draws its next number from, and the seed has written its
