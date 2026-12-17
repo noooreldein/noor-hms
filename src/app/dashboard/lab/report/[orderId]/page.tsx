@@ -112,9 +112,10 @@ export default function ReportPage() {
             <div className="text-xs text-soft">{data.lab.address}</div>
             <div className="text-xs text-soft"><Phone value={data.lab.phone} /></div>
           </div>
+          {/* the letterhead carries the lab's name once, with its address and phone; this block is the
+              document's identity only, because a name on both sides reads as a template duplicated */}
           <div className="text-left">
-            <div className="text-base font-extrabold text-ink">{data.lab.name}</div>
-            <div className="text-[11px] tracking-wide text-soft">تقرير تحاليل طبية</div>
+            <div className="text-base font-extrabold text-ink">تقرير تحاليل طبية</div>
             <div className="mt-1 text-[11px] text-soft">
               رقم التقرير: <Ref className="font-mono font-bold" value={digits(String(data.order.reportNo ?? '—'), style)} />
             </div>
@@ -183,10 +184,12 @@ export default function ReportPage() {
 
         {/* The paper a patient carries is Arabic. The machine keeps its own name in Latin because
             «Cobas c311» is a proper name; everything around it is Arabic, in the product's register. */}
-        <div className="mt-2 space-y-0.5 text-[10px] text-soft">
+        <div className="mt-4 space-y-1 border-t border-line pt-3 text-[10px] text-soft">
+          <div className="text-[10px] font-extrabold text-ink">الاعتماد</div>
           {data.lines.map((l: any, i: number) => (
-            <div key={i}>
-              {l.testName}:
+            <div key={i} className="flex gap-2">
+              <span className="w-40 shrink-0 font-bold text-ink">{l.testName}</span>
+              <span>
               {l.source === 'INSTRUMENT' ? (
                 <> أُدخلت من الجهاز{l.instrumentName ? <> <Ref className="font-mono" value={l.instrumentName} /></> : null}</>
               ) : (
@@ -195,27 +198,28 @@ export default function ReportPage() {
               {' · '}اعتمدها {l.authorisedByName || '—'}
               {l.authorisationPolicy ? ` (${l.authorisationPolicy === 'SELF' ? 'اعتماد شخص واحد' : 'اعتماد شخص ثانٍ'})` : ''}
               {l.authorisedAt ? <> في {fmt(l.authorisedAt)}</> : null}
+              </span>
             </div>
           ))}
         </div>
 
         {data.specimens?.length > 0 && (
-          <div className="mt-3 text-[11px] text-soft">
-            العينات:{' '}
+          <div className="mt-3 space-y-1 text-[10px] text-soft">
+            <div className="text-[10px] font-extrabold text-ink">العينات</div>
             {data.specimens.map((sp: any, i: number) => (
-              <span key={i} className="ms-2">
-                <Ref value={sp.barcode} className="font-mono font-bold text-ink" />
-                <span className="ms-1">({sp.type}{sp.container ? ` · ${sp.container}` : ''})</span>
-              </span>
+              <div key={i} className="flex gap-2">
+                <Ref value={sp.barcode} className="w-40 shrink-0 font-mono font-bold text-ink" />
+                <span>{sp.type}{sp.container ? ` · ${sp.container}` : ''}{sp.collectedAt ? ` · سُحبت ${fmt(sp.collectedAt)}` : ''}</span>
+              </div>
             ))}
           </div>
         )}
 
-        <div className="mt-3 text-[10px] text-soft">
-          صادر من: {data.lab.name} — {data.lab.address}
-        </div>
+        {/* the closing block: who issued the paper, and what releasing it means. A rule separates the
+            record from the statement, because this is the part read when something is disputed. */}
+        <div className="mt-4 border-t border-ink/30 pt-3 text-[10px] leading-relaxed text-soft">
+          <div className="font-bold text-ink">صادر عن {data.lab.name} — {data.lab.address}</div>
 
-        <div className="mt-2 border-t border-line pt-2 text-[10px] text-soft">
           {data.order.releasedAt ? (
             <div>
               هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونيًا في {fmt(data.order.releasedAt)}. وأي تعديل بعد الإفراج يُثبت على أنه تعديل ويحمل سببه.
