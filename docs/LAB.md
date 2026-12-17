@@ -653,8 +653,12 @@ the currency — same formatter, different order, and only one place that knows 
 `.vitest-report.json` (مستبعد من git)، و`node scripts/last-test-failure.mjs` يطبع اسم الاختبار
 وملفه ونصّ الفشل. جُرّب بزرع اختبار فاشل عمداً: طبع الاسم والملف و«expected 2 to be 3» وخرج بـ 1.
 
-**يبقى مفتوحاً** حتى يتكرر ويُشخَّص أو يُفسَّر. التاريخ: 17/12/2026، تشغيل `npx vitest run` على
-lab_demo بعد 1754034.
+**يبقى مفتوحاً** حتى يتكرر ويُشخَّص أو يُفسَّر.
+
+- التكرار الأول: 17/12/2026، `npx vitest run` على lab_demo بعد 1754034 — 1 فشل من 465، والاسم ضاع.
+- التكرار الثاني: 17/12/2026 09:58، نفس القاعدة — 1 فشل من 465، والاسم ضاع مرة أخرى لأن التشغيل كان
+  `npx vitest run` مباشرة، وهو لا يكتب التقرير. من الآن كل تشغيل يمر بـ`npm test` أو `verify.sh`،
+  وكلاهما يكتب `.vitest-report.json`، فالتكرار الثالث سيكون له اسم.
 
 ## One command per edition, and the checks that belong to it
 
