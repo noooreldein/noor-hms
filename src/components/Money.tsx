@@ -1,6 +1,5 @@
 import React from 'react';
-import { fmtEGP } from '@/lib/money';
-import { toArabicDigits } from '@/lib/format';
+import { amountRun } from '@/lib/money';
 
 /**
  * An amount of money, formatted in one place and laid out so it cannot be misread.
@@ -19,14 +18,14 @@ export function Money({ minor, style = 'LATIN', className = '' }: {
   style?: string;
   className?: string;
 }) {
-  const text = fmtEGP(minor);
+  const text = amountRun(minor, style);
   return (
     <span
       dir="ltr"
       style={{ unicodeBidi: 'isolate', fontVariantNumeric: 'tabular-nums' }}
       className={`whitespace-nowrap ${className}`.trim()}
     >
-      {style === 'ARABIC_INDIC' ? toArabicDigits(text) : text}
+      {text}
     </span>
   );
 }

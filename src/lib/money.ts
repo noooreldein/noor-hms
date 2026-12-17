@@ -36,6 +36,29 @@ export function fmtEGP(minor: number | null | undefined): string {
 }
 
 /**
+ * The canonical amount as it appears inside an isolated left-to-right run.
+ *
+ * Decided once, here, because the currency and the digits kept swapping sides. The string is
+ * «ج.م 120.00»: currency first, then the digits, with a no-break space between them. Inside a
+ * left-to-right run that places the currency on the left and the digits on the right, so a reader
+ * going right to left meets the number first and the currency after it — «120.00 ج.م», which is how
+ * an amount is read in Arabic — and a column of amounts lines up on the right edge of its digits.
+ *
+ * The currency sits inside the same run as the digits, so no isolation boundary can ever fall
+ * between a figure and its unit. Every amount on a screen or on paper is produced by this function
+ * or by <Money>, which calls it; a second implementation is how the receipt came to print
+ * "1234.00 ج.م" while the screen showed "1,234.00 ج.م".
+ */
+export function amountRun(minor: number | null | undefined, style = 'LATIN'): string {
+  const text = fmtEGP(minor);                       // "1,234.00 ج.م"
+  const [digits, currency] = text.split(' ');
+  const shown = style === 'ARABIC_INDIC'
+    ? digits.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
+    : digits;
+  return `${currency ?? 'ج.م'} ${shown}`;
+}
+
+/**
  * A cash difference as the word for its direction plus the amount: a drawer
  * that came up short says عجز, one that came up over says زيادة, and a drawer
  * that matched says مطابق. A bare number would leave the reader to guess which

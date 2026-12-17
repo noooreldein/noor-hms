@@ -7,6 +7,8 @@
  * business of whoever finds it on the pavement.
  */
 import { useEffect, useState } from 'react';
+import { Money } from '@/components/Money';
+import { amountRun } from '@/lib/money';
 import { Ref } from '@/components/Ref';
 import { Phone } from '@/components/Phone';
 import { useParams } from 'next/navigation';
@@ -27,8 +29,10 @@ function digits(text: string, style: string): string {
   return text.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]);
 }
 
+// the amount's string comes from money.ts, the same one the screens use: the receipt used to build
+// its own ("1234.00 ج.م") and so disagreed with the screen ("1,234.00 ج.م") on every amount over 999
 function money(minor: number, style: string): string {
-  return digits(`${(minor / 100).toFixed(2)} ج.م`, style);
+  return amountRun(minor, style);
 }
 
 function stamp(iso: string | null, style: string, timeZone = 'Africa/Cairo'): string {
@@ -60,7 +64,6 @@ export default function ReceiptPage() {
   const { receipt: r, lab } = data;
   const tz = lab?.timezone ?? 'Africa/Cairo';
   const style: string = lab?.numeralStyle ?? 'LATIN';
-  const money$ = (minor: number) => money(minor, style);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -86,20 +89,20 @@ export default function ReceiptPage() {
           <div className="text-xs text-soft">{lab?.address ?? ''}</div>
           {lab?.phone && <div className="text-xs text-soft"><Phone value={lab.phone} /></div>}
           {lab?.taxRegistrationNumber && (
-            <div className="text-[11px] text-soft">رقم التسجيل الضريبي: <span dir="ltr">{lab.taxRegistrationNumber}</span></div>
+            <div className="text-[11px] text-soft">رقم التسجيل الضريبي: <Ref className="" value={lab.taxRegistrationNumber} /></div>
           )}
         </div>
         <div className="text-left">
           <div className="text-base font-extrabold">إيصال سداد</div>
-          <div className="text-[11px] text-soft" dir="ltr">PAYMENT RECEIPT</div>
+          <div className="text-[11px] text-soft"><Ref value="PAYMENT RECEIPT" /></div>
           <div className="mt-1 font-mono text-xs"><Ref value={digits(r.receiptNo, style)} /></div>
         </div>
       </div>
 
       <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
         <div><span className="text-soft">المريض: </span><span className="font-bold text-ink">{r.patient.name}</span></div>
-        <div><span className="text-soft">التاريخ: </span><span className="font-mono" dir="ltr">{stamp(r.receivedAt, style, tz)}</span></div>
-        <div><span className="text-soft">الفاتورة: </span><span className="font-mono" dir="ltr">{digits(r.invoice.number, style)}</span></div>
+        <div><span className="text-soft">التاريخ: </span><Ref className="font-mono" value={stamp(r.receivedAt, style, tz)} /></div>
+        <div><span className="text-soft">الفاتورة: </span><Ref className="font-mono" value={digits(r.invoice.number, style)} /></div>
         <div><span className="text-soft">رقم التقرير: </span><span className="font-mono">{digits(String(r.invoice.reportNo ?? '—'), style)}</span></div>
       </div>
 
@@ -107,33 +110,33 @@ export default function ReceiptPage() {
         <tbody>
           <tr className="border-t border-line">
             <td className="py-1.5 text-soft">إجمالي الطلب</td>
-            <td className="py-1.5 text-left font-mono">{money$(r.invoice.subtotalMinor)}</td>
+            <td className="py-1.5 text-left font-mono"><Money minor={r.invoice.subtotalMinor} style={style} /></td>
           </tr>
           {r.invoice.discountMinor > 0 && (
             <tr className="border-t border-line">
               {/* the label carries the meaning; a minus sign on the far edge of an RTL row
                   reads as a dash, so the amount is printed plain */}
               <td className="py-1.5 text-soft">خصم{r.invoice.discountReason ? ` — ${r.invoice.discountReason}` : ''}</td>
-              <td className="py-1.5 text-left font-mono">{money$(r.invoice.discountMinor)}</td>
+              <td className="py-1.5 text-left font-mono"><Money minor={r.invoice.discountMinor} style={style} /></td>
             </tr>
           )}
           {r.invoice.taxMinor > 0 && (
             <tr className="border-t border-line">
               <td className="py-1.5 text-soft">ضريبة</td>
-              <td className="py-1.5 text-left font-mono">{money$(r.invoice.taxMinor)}</td>
+              <td className="py-1.5 text-left font-mono"><Money minor={r.invoice.taxMinor} style={style} /></td>
             </tr>
           )}
           <tr className="border-t border-line">
             <td className="py-1.5 font-bold text-ink">المطلوب</td>
-            <td className="py-1.5 text-left font-mono font-bold text-ink">{money$(r.invoice.totalMinor)}</td>
+            <td className="py-1.5 text-left font-mono font-bold text-ink"><Money minor={r.invoice.totalMinor} style={style} /></td>
           </tr>
           <tr className="border-t border-line">
             <td className="py-1.5 font-bold text-ink">المدفوع الآن ({r.methodLabel})</td>
-            <td className="py-1.5 text-left font-mono font-extrabold text-ink">{money$(r.amountMinor)}</td>
+            <td className="py-1.5 text-left font-mono font-extrabold text-ink"><Money minor={r.amountMinor} style={style} /></td>
           </tr>
           <tr className="border-t border-line">
             <td className="py-1.5 text-soft">الباقي على الفاتورة</td>
-            <td className="py-1.5 text-left font-mono">{money$(r.balanceMinor)}</td>
+            <td className="py-1.5 text-left font-mono"><Money minor={r.balanceMinor} style={style} /></td>
           </tr>
         </tbody>
       </table>

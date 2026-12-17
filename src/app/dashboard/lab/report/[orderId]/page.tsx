@@ -128,7 +128,7 @@ export default function ReportPage() {
             <span className="text-soft"> · {data.patient.gender} · {age(data.patient.birthDate)}</span>
             <div className="mt-0.5 text-[11px] text-soft">
               رقم الملف: <Ref className="font-mono" value={digits(String(data.patientFileNo ?? '—'), style)} />
-              {data.patient.nationalId && <> · قومي: <span dir="ltr" className="font-mono">{digits(data.patient.nationalId, style)}</span></>}
+              {data.patient.nationalId && <> · قومي: <Ref className="font-mono" value={digits(data.patient.nationalId, style)} /></>}
             </div>
           </div>
           <div>
@@ -137,25 +137,19 @@ export default function ReportPage() {
           </div>
           <div>
             <span className="text-soft">تاريخ الطلب: </span>
-            <span dir="ltr" className="font-mono text-ink">{fmt(data.order.orderedAt)}</span>
+            <Ref className="font-mono text-ink" value={fmt(data.order.orderedAt)} />
           </div>
           <div>
             <span className="text-soft">سحب العينة: </span>
-            <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
-              {data.specimens?.[0]?.collectedAt ? fmt(data.specimens[0].collectedAt) : '—'}
-            </span>
+            <Ref className="whitespace-nowrap font-mono text-ink" value={data.specimens?.[0]?.collectedAt ? fmt(data.specimens[0].collectedAt) : '—'} />
           </div>
           <div>
             <span className="text-soft">استلام المعمل: </span>
-            <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
-              {data.specimens?.[0]?.receivedAt ? fmt(data.specimens[0].receivedAt) : '—'}
-            </span>
+            <Ref className="whitespace-nowrap font-mono text-ink" value={data.specimens?.[0]?.receivedAt ? fmt(data.specimens[0].receivedAt) : '—'} />
           </div>
           <div>
             <span className="text-soft">تاريخ الإفراج: </span>
-            <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
-              {data.order.releasedAt ? fmt(data.order.releasedAt) : 'لم يُفرج بعد'}
-            </span>
+            <Ref className="whitespace-nowrap font-mono text-ink" value={data.order.releasedAt ? fmt(data.order.releasedAt) : 'لم يُفرج بعد'} />
           </div>
         </div>
 
@@ -173,14 +167,14 @@ export default function ReportPage() {
               <tr key={i} className="border-b border-line/60">
                 <td className="py-2 pe-2">
                   <div className="font-bold text-ink">{l.testName}</div>
-                  {l.testNameEn && <div className="text-[11px] text-soft" dir="ltr">{l.testNameEn}</div>}
+                  {l.testNameEn && <div className="text-[11px] text-soft"><Ref value={l.testNameEn} /></div>}
                 </td>
                 <td className="py-2 pe-2">
-                  <span dir="ltr" className="font-mono text-base text-ink">{l.value ?? '—'}</span>
+                  <Ref className="font-mono text-base text-ink" value={l.value ?? '—'} />
                 </td>
-                <td className="py-2 pe-2 text-xs text-soft" dir="ltr">{l.unit ?? '—'}</td>
-                <td className="py-2 text-xs text-soft" dir="ltr">
-                  {l.rangeLow != null && l.rangeHigh != null ? `${l.rangeLow} – ${l.rangeHigh}` : '—'}
+                <td className="py-2 pe-2 text-xs text-soft"><Ref value={l.unit ?? '—'} /></td>
+                <td className="py-2 text-xs text-soft">
+                  <Ref value={l.rangeLow != null && l.rangeHigh != null ? `${l.rangeLow} – ${l.rangeHigh}` : '—'} />
                 </td>
               </tr>
             ))}
@@ -194,7 +188,7 @@ export default function ReportPage() {
             <div key={i}>
               {l.testName}:
               {l.source === 'INSTRUMENT' ? (
-                <> أُدخلت من الجهاز{l.instrumentName ? <> <span dir="ltr" className="font-mono">{l.instrumentName}</span></> : null}</>
+                <> أُدخلت من الجهاز{l.instrumentName ? <> <Ref className="font-mono" value={l.instrumentName} /></> : null}</>
               ) : (
                 <> أُدخلت بواسطة {l.enteredByName || '—'}</>
               )}

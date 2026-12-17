@@ -8,6 +8,7 @@
  * door — and an unlabelled tube is a specimen nobody can trace.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { Barcode } from '@/components/ui/Barcode';
@@ -81,12 +82,10 @@ export default function LabelsPage() {
             </div>
             <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
               <span className="min-w-0 truncate font-bold text-ink">{l.visit.patient.name}</span>
-              <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink" dir="ltr">
-                {l.container ?? '—'}
-              </span>
+              <Ref className="shrink-0 rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink" value={l.container ?? '—'} />
             </div>
             <Barcode value={l.barcode} height={38} width={1.5} />
-            <div className="mt-1 text-center font-mono text-[10px] font-bold text-ink" dir="ltr">{l.barcode}</div>
+            <div className="mt-1 text-center font-mono text-[10px] font-bold text-ink"><Ref value={l.barcode} /></div>
           </div>
         ))}
       </div>

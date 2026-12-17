@@ -492,3 +492,35 @@ exists.
 composer writes into a doctor's thread, and the empty state asks the patient to book a doctor. A
 laboratory has no doctors. A lab patient currently has no way to write to the lab at all; that is the
 gap, and the screen is not pretending otherwise.
+
+## One form for an amount, decided once
+
+An amount is rendered as a single isolated left-to-right run whose text is «ج.م 120.00» — currency
+first, then the digits, with a no-break space between them. Inside the run that places the currency on
+the left and the digits on the right, so a reader going right to left meets the number and then its
+currency: «120.00 ج.م», the way an amount is read in Arabic, and a column of amounts lines up on the
+right edge of its digits.
+
+Measured at 390 on the patient's invoice list, in pixels: «مطلوب» occupies 193–225, and the amount run
+occupies 133–189 with «ج.م» at 133–169 and «120.00» at 169–189. Read left to right the currency comes
+first; read right to left — the direction the sentence is in — the word comes first, then the figure,
+then its currency. The string in the DOM is «ج.م 120.00» and that is not the reading order.
+
+The currency sits inside the same isolated run as the digits, so no isolation boundary can ever fall
+between a figure and its unit. A number separated from its currency is the same defect as a reference
+split across two lines, and worse on money, because the reader still thinks they know the figure.
+
+One function produces the string — `amountRun` in `src/lib/money.ts` — and one component renders it,
+`<Money>`. The receipt used to build its own (`(minor / 100).toFixed(2)` plus the currency), which is
+how it came to print «1234.00 ج.م» while the screen showed «1,234.00 ج.م»; it calls the same function
+now. The four places that must agree — the list's pill, the invoice detail's table row, the detail's
+totals box, and the printed receipt — produce the identical string.
+
+## References, numbers and amounts each have one component
+
+`<Phone>` for a number a person dials, `<Ref>` for a reference someone reads out or types (invoice,
+file, report, order, barcode, accession), `<Money>` for an amount. Each isolates the value as one LTR
+run, never wraps it, and uses tabular figures. `phone-bidi.test.ts` counts every hand-written
+`dir="ltr"` against a baseline that may only shrink; a new raw value fails the build with its file and
+line. No patient-facing screen and no printed page is in that baseline — the 40 remaining sites are
+the desk's own screens, and each conversion shortens the list.

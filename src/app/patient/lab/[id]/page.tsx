@@ -7,6 +7,7 @@
  * a draft would be reading a number the lab has not signed.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
@@ -100,11 +101,11 @@ export default function PatientLabReportPage() {
               <td className="py-1.5 font-mono text-ink">
                 {t.result?.pending ? <span className="whitespace-nowrap text-soft">قيد الاعتماد</span> : t.result ? num(t.result.value ?? '—') : <span className="text-soft">—</span>}
               </td>
-              <td className="py-1.5 font-mono text-ink" dir="ltr">{t.result?.unit ?? t.unit ?? '—'}</td>
-              <td className="py-1.5 font-mono text-soft" dir="ltr">
-                {t.result && !t.result.pending && (t.result.rangeLow != null || t.result.rangeHigh != null)
+              <td className="py-1.5 font-mono text-ink"><Ref value={t.result?.unit ?? t.unit ?? '—'} /></td>
+              <td className="py-1.5 font-mono text-soft">
+                <Ref value={t.result && !t.result.pending && (t.result.rangeLow != null || t.result.rangeHigh != null)
                   ? `${num(t.result.rangeLow ?? '')}–${num(t.result.rangeHigh ?? '')}`
-                  : '—'}
+                  : '—'} />
               </td>
             </tr>
           ))}

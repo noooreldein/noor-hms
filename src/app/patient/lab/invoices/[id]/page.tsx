@@ -6,6 +6,7 @@
  * gave it, the total, what has been paid and what is left. No figure is computed here.
  */
 import { useEffect, useState } from 'react';
+import { Money } from '@/components/Money';
 import { Ref } from '@/components/Ref';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
@@ -68,35 +69,35 @@ export default function PatientLabInvoicePage() {
           {inv.order.lines.map((l: any) => (
             <tr key={l.id} className="border-b border-line/60">
               <td className="py-1.5">{l.nameArSnapshot ?? '—'}</td>
-              <td className="py-1.5 whitespace-nowrap">{money(l.priceMinor)}</td>
+              <td className="py-1.5 whitespace-nowrap"><Money minor={l.priceMinor} style={style} /></td>
             </tr>
           ))}
           {inv.order.homeCollection && (
             <tr className="border-b border-line/60">
               <td className="py-1.5">زيارة منزلية</td>
-              <td className="py-1.5 whitespace-nowrap">{money(inv.order.homeFeeMinor)}</td>
+              <td className="py-1.5 whitespace-nowrap"><Money minor={inv.order.homeFeeMinor} style={style} /></td>
             </tr>
           )}
         </tbody>
       </table>
 
       <div className="space-y-1 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
-        <div className="flex justify-between"><span className="text-soft">الإجمالي</span><span>{money(inv.subtotalMinor)}</span></div>
+        <div className="flex justify-between"><span className="text-soft">الإجمالي</span><span><Money minor={inv.subtotalMinor} style={style} /></span></div>
         {inv.discountMinor > 0 && (
           <div className="flex justify-between">
             <span className="text-soft">خصم{inv.discountReason ? ` — ${inv.discountReason}` : ''}{inv.discountByName ? ` (${inv.discountByName})` : ''}</span>
-            <span>− {money(inv.discountMinor)}</span>
+            <span>− <Money minor={inv.discountMinor} style={style} /></span>
           </div>
         )}
         {inv.taxMinor > 0 && (
-          <div className="flex justify-between"><span className="text-soft">ضريبة</span><span>{money(inv.taxMinor)}</span></div>
+          <div className="flex justify-between"><span className="text-soft">ضريبة</span><span><Money minor={inv.taxMinor} style={style} /></span></div>
         )}
         {inv.payerShareMinor > 0 && (
-          <div className="flex justify-between"><span className="text-soft">يتحملها {inv.payerName ?? 'جهة أخرى'}</span><span>{money(inv.payerShareMinor)}</span></div>
+          <div className="flex justify-between"><span className="text-soft">يتحملها {inv.payerName ?? 'جهة أخرى'}</span><span><Money minor={inv.payerShareMinor} style={style} /></span></div>
         )}
-        <div className="flex justify-between border-t border-line pt-1 font-semibold"><span>المطلوب منك</span><span>{money(inv.patientShareMinor)}</span></div>
-        <div className="flex justify-between"><span className="text-soft">المدفوع</span><span>{money(paid)}</span></div>
-        <div className="flex justify-between font-bold"><span>المتبقي</span><span>{money(inv.balanceMinor)}</span></div>
+        <div className="flex justify-between border-t border-line pt-1 font-semibold"><span>المطلوب منك</span><span><Money minor={inv.patientShareMinor} style={style} /></span></div>
+        <div className="flex justify-between"><span className="text-soft">المدفوع</span><span><Money minor={paid} style={style} /></span></div>
+        <div className="flex justify-between font-bold"><span>المتبقي</span><span><Money minor={inv.balanceMinor} style={style} /></span></div>
       </div>
 
       {inv.payments.length > 0 && (
@@ -106,7 +107,7 @@ export default function PatientLabInvoicePage() {
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
               <Ref value={p.receiptNo} className="font-mono text-xs text-soft" />
               <span>{p.methodLabel}</span>
-              <span className="whitespace-nowrap">{money(p.amountMinor)}</span>
+              <span className="whitespace-nowrap"><Money minor={p.amountMinor} style={style} /></span>
               <span className="text-xs text-soft">{day(p.receivedAt)}</span>
             </div>
           ))}

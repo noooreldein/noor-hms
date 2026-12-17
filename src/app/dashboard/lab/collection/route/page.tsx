@@ -7,6 +7,7 @@
  * lab, and at the time it is printed there is nothing to say yet.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { Phone } from '@/components/Phone';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
@@ -86,7 +87,7 @@ export default function RouteSheetPage() {
                 <div className="text-xs text-soft">
                   {/* words, not a dash: a dash between two times in an RTL line is reordered, and «من … إلى …»
        is how a window is said out loud anyway */}
-                  من <span className="font-mono" dir="ltr">{hhmm(v.windowStart)}</span> إلى <span className="font-mono" dir="ltr">{hhmm(v.windowEnd)}</span>
+                  من <Ref className="font-mono" value={hhmm(v.windowStart)} /> إلى <Ref className="font-mono" value={hhmm(v.windowEnd)} />
                   {' · '}{v.address}
                 </div>
                 <div className="text-xs text-soft">
@@ -103,8 +104,8 @@ export default function RouteSheetPage() {
                             accession, not on «accession · tube» */}
                         <Barcode value={b.barcode} height={28} width={1.2} />
                         <div className="mt-0.5 flex items-center justify-between gap-2 text-[9px] text-soft">
-                          <span className="font-mono" dir="ltr">{b.barcode}</span>
-                          {b.container && <span className="font-bold text-ink" dir="ltr">{b.container}</span>}
+                          <Ref className="font-mono" value={b.barcode} />
+                          {b.container && <Ref className="font-bold text-ink" value={b.container} />}
                         </div>
                       </div>
                     ))}

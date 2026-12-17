@@ -98,10 +98,10 @@ export default function ManifestPage() {
               <td className="py-1 font-mono">{num(i + 1)}</td>
               <td className="py-1">
                 <Barcode value={it.barcode} height={26} width={1.2} />
-                <div className="mt-0.5 font-mono text-[10px] font-bold text-ink" dir="ltr">{it.barcode}</div>
+                <div className="mt-0.5 font-mono text-[10px] font-bold text-ink"><Ref value={it.barcode} /></div>
               </td>
               <td className="py-1 text-ink">{it.specimen?.order?.patient?.name ?? '—'}</td>
-              <td className="py-1 font-mono text-ink" dir="ltr">{it.specimen?.container ?? '—'}</td>
+              <td className="py-1 font-mono text-ink"><Ref value={it.specimen?.container ?? '—'} /></td>
               <td className="py-1 whitespace-nowrap text-ink">{drawn(it.specimen?.collectedAt)}</td>
               <td className="py-1 text-ink">{STATUS_AR[it.status] ?? it.status}{it.reason ? ` — ${it.reason}` : ''}</td>
             </tr>
