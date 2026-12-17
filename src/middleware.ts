@@ -86,11 +86,14 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    // Every area, not a hand-picked few pages. '/patient/file' was missing from
+    // the old list, so a clinical file was reachable with no session; '/doctor'
+    // and '/review' were missing entirely. auth-coverage.test.ts walks the app's
+    // routes and fails the build if a page falls outside these patterns.
     '/api/:path*',
-    '/dashboard/:path*', '/login', '/register',
-    // every patient page, not a hand-listed few: '/patient/file' was missing
-    // from this list, so the clinical-file page was reachable with no session at
-    // all. The handler exempts the sign-in pages and the public doctor directory.
-    '/patient/:path*', '/patient',
+    '/', '/dashboard/:path*', '/login', '/register',
+    '/patient/:path*',
+    '/doctor/:path*',
+    '/review/:path*',
   ],
 };
