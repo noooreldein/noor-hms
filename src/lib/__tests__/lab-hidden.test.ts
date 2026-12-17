@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 import { signSessionToken } from '@/lib/auth-edge';
-import { labHides, LAB_HIDDEN_PATHS } from '@/lib/lab-hidden';
+import { labHides, LAB_HIDDEN_PATHS, LAB_PATIENT_PAGES, LAB_HIDDEN_REASONS } from '@/lib/lab-hidden';
 import { IS_LAB } from '@/lib/edition';
 
 process.env.AUTH_SECRET ||= 'test-secret-value-that-is-long-enough-0123456789';
@@ -36,16 +36,31 @@ describe('what the lab edition hides', () => {
     }
   });
 
-  it('covers every patient page that is not the lab\'s own', () => {
-    // a clinic page added tomorrow must be listed here, or it ships to a lab
+  it('every patient page is either the lab\'s own or hidden with a reason', () => {
+    // a clinic page added tomorrow must be listed here, or it ships to a lab — and the
+    // only way to make this pass is to name the page and say why, never to delete a line
     const dir = resolve(process.cwd(), 'src/app/patient');
     const pages = readdirSync(dir)
       .filter(n => statSync(join(dir, n)).isDirectory())
-      .filter(n => ['lab', 'login', 'register', 'verify'].includes(n) === false)
+      .filter(n => ['login', 'register', 'verify'].includes(n) === false)
       .map(n => `/patient/${n}`);
+    const labOwn = LAB_PATIENT_PAGES.map(e => e.path);
     for (const p of pages) {
-      expect(LAB_HIDDEN_PATHS, `${p} is a clinic page and is not hidden in the lab edition`).toContain(p);
+      if (p === '/patient/lab') continue; // the lab's own root; its pages are listed below
+      const known = LAB_HIDDEN_PATHS.includes(p) || labOwn.some(o => o.startsWith(`${p}/`));
+      expect(known, `${p} is neither served by the lab edition nor hidden: add it to LAB_PATIENT_PAGES or HIDDEN with a reason`).toBe(true);
     }
+    for (const e of LAB_PATIENT_PAGES) {
+      expect(e.why.length, `${e.path} needs a reason`).toBeGreaterThan(10);
+    }
+    for (const [path, why] of Object.entries(LAB_HIDDEN_REASONS)) {
+      expect(why.length, `${path} needs a reason`).toBeGreaterThan(10);
+    }
+  });
+
+  it('serves the lab\'s own invoice page', () => {
+    expect(LAB_PATIENT_PAGES.map(e => e.path)).toContain('/patient/lab/invoices');
+    expect(LAB_HIDDEN_PATHS).not.toContain('/patient/lab/invoices');
   });
 
   it('hides nothing in the clinic edition', () => {

@@ -6,6 +6,7 @@
  * them. Nothing here interprets a value: the page carries what the released report carries.
  */
 import { prisma } from '@/lib/db';
+import { balanceOf, METHOD_LABEL, type PaymentMethod } from '@/lib/lab/billing';
 
 interface ResultRow {
   orderLineId: string;
@@ -112,5 +113,100 @@ export async function patientOrder(patientUserId: string, orderId: string) {
         },
       };
     }),
+  };
+}
+
+/**
+ * What the patient owes, from the lab's own invoices.
+ *
+ * The clinic edition's patient portal reads the clinic `Invoice` table, which a lab never writes: a
+ * lab patient there saw «لا توجد بيانات بعد» while their bill sat at the desk. This reads
+ * `LabInvoice` and nothing else, and the scope is in the query — an invoice that is not this
+ * patient's does not exist for them.
+ *
+ * The figure shown is the patient's share minus what has been paid against it, computed by the same
+ * `balanceOf` the desk uses, so the screen and the receipt cannot disagree. No total is invented
+ * here: what the desk billed, what the desk took, and the difference.
+ */
+export async function patientLabInvoices(patientUserId: string) {
+  const invoices = await prisma.labInvoice.findMany({
+    // a voided invoice is not a bill: it is not owed, and it is not listed
+    where: { patient: { patientUserId, deletedAt: null }, status: { not: 'VOID' } },
+    orderBy: { issuedAt: 'desc' },
+    take: 100,
+    include: {
+      order: { select: { id: true, reportNo: true, orderedAt: true, lines: { select: { nameArSnapshot: true } } } },
+      payments: { select: { amountMinor: true } },
+    },
+  });
+  return invoices.map(inv => {
+    const paid = inv.payments.reduce((sum, p) => sum + p.amountMinor, 0);
+    return {
+      id: inv.id,
+      number: inv.number,
+      issuedAt: inv.issuedAt,
+      status: inv.status,
+      reportNo: inv.order.reportNo,
+      orderedAt: inv.order.orderedAt,
+      tests: inv.order.lines.map(l => l.nameArSnapshot ?? '—'),
+      totalMinor: inv.totalMinor,
+      ...balanceOf(inv, paid),
+    };
+  });
+}
+
+/** One bill, with the lines the desk billed and the receipts the lab issued. */
+export async function patientLabInvoice(patientUserId: string, invoiceId: string) {
+  const inv = await prisma.labInvoice.findFirst({
+    where: { id: invoiceId, patient: { patientUserId, deletedAt: null }, status: { not: 'VOID' } },
+    include: {
+      order: {
+        select: {
+          id: true, reportNo: true, orderedAt: true, homeCollection: true, homeFeeMinor: true,
+          lines: { select: { id: true, priceMinor: true, nameArSnapshot: true, unitSnapshot: true } },
+        },
+      },
+      payments: { orderBy: { receivedAt: 'asc' } },
+    },
+  });
+  if (!inv) return null;
+  const paid = inv.payments.reduce((sum, p) => sum + p.amountMinor, 0);
+  const lab = await prisma.clinic.findUnique({
+    where: { id: inv.clinicId }, select: { name: true, phone: true, numeralStyle: true },
+  });
+  return {
+    id: inv.id,
+    number: inv.number,
+    issuedAt: inv.issuedAt,
+    status: inv.status,
+    settledAt: inv.settledAt,
+    order: {
+      id: inv.order.id,
+      reportNo: inv.order.reportNo,
+      orderedAt: inv.order.orderedAt,
+      homeCollection: inv.order.homeCollection,
+      homeFeeMinor: inv.order.homeFeeMinor,
+      lines: inv.order.lines,
+    },
+    subtotalMinor: inv.subtotalMinor,
+    discountMinor: inv.discountMinor,
+    discountReason: inv.discountReason,
+    discountByName: inv.discountByName,
+    taxMinor: inv.taxMinor,
+    totalMinor: inv.totalMinor,
+    patientShareMinor: inv.patientShareMinor,
+    payerShareMinor: inv.payerShareMinor,
+    payerName: inv.payerName,
+    payments: inv.payments.map(p => ({
+      id: p.id,
+      receiptNo: p.receiptNo,
+      amountMinor: p.amountMinor,
+      method: p.method,
+      methodLabel: METHOD_LABEL[p.method as PaymentMethod] ?? p.method,
+      receivedAt: p.receivedAt,
+      receivedByName: p.receivedByName,
+    })),
+    lab,
+    ...balanceOf(inv, paid),
   };
 }

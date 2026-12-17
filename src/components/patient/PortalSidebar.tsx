@@ -20,13 +20,18 @@ const CLINIC_ONLY: { href: string; label: string; icon: IconName }[] = [
   { href: '/patient/file', label: 'ملفي الطبي', icon: 'heart' },
 ];
 
-// «فواتيري» is not in the lab list yet, and that is a finding rather than an
-// oversight: the patient invoice screen reads clinic invoices only, so for a lab
-// patient it opens on «لا توجد بيانات بعد» while the lab's own invoices sit at
-// the desk unseen. A destination that opens an empty room is worse than one that
-// is not there. It comes back when the lab has a patient-side invoice read.
+// «فواتيري» was out of the lab list while the only invoice screen read the
+// clinic's `Invoice` table: for a lab patient it opened on «لا توجد بيانات بعد»
+// while the bill sat at the desk. It is back now that the lab has its own read,
+// and it points at /patient/lab/invoices — not at the clinic screen, which stays
+// hidden in this edition.
 const NAV: { href: string; label: string; icon: IconName }[] = IS_LAB
-  ? [{ href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName }]
+  ? [
+      { href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName },
+      // billing came back when it read the lab's own invoices: before that, this
+      // destination opened on «لا توجد بيانات بعد» while the bill sat at the desk
+      { href: '/patient/lab/invoices', label: 'فواتيري', icon: 'receipt' as IconName },
+    ]
   : [
       { href: '/patient', label: 'الرئيسية', icon: 'home' },
       ...CLINIC_ONLY,
