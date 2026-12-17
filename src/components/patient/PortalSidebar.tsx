@@ -39,13 +39,23 @@ const NAV: { href: string; label: string; icon: IconName }[] = IS_LAB
       { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },
     ];
 
-/** A destination is current for its own page and for anything under it: a
- * report at /patient/lab/5 is still «تحاليل المعمل», and without this the strip
- * marked nothing on the page a patient actually opens. */
-const isCurrent = (pathname: string, href: string) =>
-  href === '/patient'
-    ? pathname === '/patient'          // the home is the home, not every page under it
-    : pathname === href || pathname.startsWith(`${href}/`);
+/**
+ * Which destination is current.
+ *
+ * A destination owns its own page and anything under it, so a report at
+ * /patient/lab/5 is still «تحاليل المعمل». But only one can be current: /patient/lab/invoices
+ * also matches the prefix /patient/lab, and marking both put two filled pills on the strip and
+ * left a patient unable to tell where they were. The longest matching href wins, and the home
+ * matches only itself.
+ */
+function currentHref(pathname: string, nav: { href: string }[]): string | null {
+  let best: string | null = null;
+  for (const { href } of nav) {
+    const matches = href === '/patient' ? pathname === '/patient' : pathname === href || pathname.startsWith(`${href}/`);
+    if (matches && (best === null || href.length > best.length)) best = href;
+  }
+  return best;
+}
 
 export function PortalSidebar({ name }: { name: string }) {
   const pathname = usePathname();
@@ -73,7 +83,7 @@ export function PortalSidebar({ name }: { name: string }) {
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">
         {NAV.map(n => {
-          const active = isCurrent(pathname, n.href);
+          const active = currentHref(pathname, NAV) === n.href;
           return (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition ${active ? 'bg-primary font-semibold text-primary-ink' : 'hover:bg-surface/5 hover:text-inverse-muted'}`}>
@@ -104,7 +114,7 @@ export function PortalMobileNav() {
           the drawn glyph, never the icon's dictionary key — an earlier build
           printed «mail receipt heart lab» as text because it rendered the key. */}
       {NAV.map(n => {
-        const active = isCurrent(pathname, n.href);
+        const active = currentHref(pathname, NAV) === n.href;
         const showLabel = NAV.length <= 5 || active;
         return (
           <Link key={n.href} href={n.href} aria-label={n.label} aria-current={active ? 'page' : undefined}

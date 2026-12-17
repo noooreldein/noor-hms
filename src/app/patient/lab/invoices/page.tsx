@@ -40,15 +40,20 @@ export default function PatientLabInvoicesPage() {
       <div className="space-y-2">
         {invoices.map((inv: any) => (
           <Link key={inv.id} href={`/patient/lab/invoices/${inv.id}`} className="block rounded-2xl border border-line bg-surface px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2">
+            {/* the number, the state and the date share one line; the test's name gets the
+                whole width below them, because a name squeezed into a third of a row wraps
+                mid-word and a word cut in half is not a name */}
+            <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-xs text-soft" dir="ltr">{inv.number}</span>
-              <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-ink [overflow-wrap:anywhere]">
-                {inv.tests.map((t: string) => <span key={t} className="block">{t}</span>)}
-              </span>
-              <Badge tone={inv.balanceMinor > 0 ? 'amber' : 'green'} shape={inv.balanceMinor > 0 ? 'outline' : 'pill'}>
-                {inv.balanceMinor > 0 ? `مطلوب ${money(inv.balanceMinor)}` : 'مسددة'}
-              </Badge>
-              <span className="text-xs text-soft">{day(inv.issuedAt)}</span>
+              <div className="flex items-center gap-2">
+                <Badge tone={inv.balanceMinor > 0 ? 'amber' : 'green'} shape={inv.balanceMinor > 0 ? 'outline' : 'pill'}>
+                  {inv.balanceMinor > 0 ? `مطلوب ${money(inv.balanceMinor)}` : 'مسددة'}
+                </Badge>
+                <span className="text-xs text-soft">{day(inv.issuedAt)}</span>
+              </div>
+            </div>
+            <div className="mt-1 text-sm font-bold leading-snug text-ink">
+              {inv.tests.map((t: string) => <span key={t} className="block">{t}</span>)}
             </div>
           </Link>
         ))}

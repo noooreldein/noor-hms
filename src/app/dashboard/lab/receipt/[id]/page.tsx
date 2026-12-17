@@ -7,6 +7,7 @@
  * business of whoever finds it on the pavement.
  */
 import { useEffect, useState } from 'react';
+import { Phone } from '@/components/Phone';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
@@ -82,7 +83,7 @@ export default function ReceiptPage() {
         <div>
           <div className="text-lg font-extrabold">{lab?.name ?? '—'}</div>
           <div className="text-xs text-soft">{lab?.address ?? ''}</div>
-          {lab?.phone && <div className="text-xs text-soft" dir="ltr">{lab.phone}</div>}
+          {lab?.phone && <div className="text-xs text-soft"><Phone value={lab.phone} /></div>}
           {lab?.taxRegistrationNumber && (
             <div className="text-[11px] text-soft">رقم التسجيل الضريبي: <span dir="ltr">{lab.taxRegistrationNumber}</span></div>
           )}

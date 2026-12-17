@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Phone } from '@/components/Phone';
 import { Ico } from '@/components/ui/Icon';
 import { api, listOf } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
@@ -203,7 +204,7 @@ export default function DoctorsPage() {
                       ? <span className="font-mono">{[d.shareBp ? `${(d.shareBp / 100).toFixed(0)}%` : null, d.visitFeeMinor ? `${fmtEGP(d.visitFeeMinor)} لكل زيارة` : null].filter(Boolean).join(' + ')}</span>
                       : <span className="text-soft">افتراضي</span>}
                   </td>
-                  <td className="td font-mono text-xs whitespace-nowrap text-soft" dir="ltr">{d.phone || '—'}</td>
+                  <td className="td font-mono text-xs text-soft"><Phone value={d.phone || '—'} /></td>
                   <td className="td">
                     <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                       <Button size="sm" variant="outline" onClick={() => openShare(d)}>المستخلص</Button>

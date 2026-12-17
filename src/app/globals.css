@@ -110,7 +110,8 @@ body {
   .btn-outline { @apply btn bg-surface border border-line text-ink hover:border-primary hover:text-primary-text; }
   .btn-danger { @apply btn bg-bad-fill text-bad-ink hover:bg-bad hover:text-primary-ink; }
   .btn-sm { @apply px-3.5 py-1.5 text-xs rounded-lg; }
-  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold; }
+  /* a status is one word: a pill that wraps reads as two states */
+  .badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold; }
   .th { @apply px-4 py-3 text-start text-xs font-bold text-soft whitespace-nowrap border-b border-line bg-canvas; }
   .td { @apply px-4 py-3 text-sm text-ink border-b border-line transition-colors group-hover:bg-canvas; }
   .kpi { @apply bg-surface border border-line rounded-2xl p-5; }

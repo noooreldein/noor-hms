@@ -7,6 +7,7 @@
  * lab, and at the time it is printed there is nothing to say yet.
  */
 import { useEffect, useState } from 'react';
+import { Phone } from '@/components/Phone';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
@@ -89,7 +90,7 @@ export default function RouteSheetPage() {
                   {' · '}{v.address}
                 </div>
                 <div className="text-xs text-soft">
-                  تليفون: <span className="font-mono" dir="ltr">{v.phone ?? '—'}</span>
+                  تليفون: <Phone className="font-mono" value={v.phone ?? '—'} />
                   {' · '}تقرير <span className="font-mono">{v.order.reportNo ?? '—'}</span>
                   {' · '}أنابيب: {v.order.tubes.join(' / ') || '—'}
                 </div>

@@ -8,6 +8,7 @@
  * journey starts there.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Phone } from '@/components/Phone';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
@@ -157,7 +158,7 @@ export default function NewOrderPage() {
         <label className="mb-1 block text-xs font-bold text-soft">المريض</label>
         {patient ? (
           <div className="flex items-center justify-between">
-            <div className="text-sm font-bold text-ink">{patient.name} <span dir="ltr" className="ms-2 font-mono text-xs text-soft">{patient.phone}</span></div>
+            <div className="text-sm font-bold text-ink">{patient.name} <Phone className="ms-2 font-mono text-xs text-soft" value={patient.phone} /></div>
             <button onClick={() => { setPatient(null); setQ(''); setFound([]); }} className="text-xs font-bold text-soft underline">تغيير</button>
           </div>
         ) : (
@@ -170,7 +171,7 @@ export default function NewOrderPage() {
                   <button key={p.id} onClick={() => { setPatient(p); setFound([]); }}
                     className="flex w-full items-center justify-between px-3 py-2 text-right hover:bg-primary-50">
                     <span className="text-sm text-ink">{p.name}</span>
-                    <span dir="ltr" className="font-mono text-xs text-soft">{p.phone}</span>
+                    <Phone className="font-mono text-xs text-soft" value={p.phone} />
                   </button>
                 ))}
               </div>

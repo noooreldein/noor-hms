@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Phone } from '@/components/Phone';
 import { api } from '@/lib/client';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -219,7 +220,7 @@ export default function SettingsPage() {
                 {waStatus?.connected && waStatus?.provider === 'BAILEYS' ? (
                   <>
                     <div className="text-sm">
-                      الرقم المتصل: <b dir="ltr">{waStatus.phone}</b>
+                      الرقم المتصل: <b><Phone value={waStatus.phone} /></b>
                     </div>
                     <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={testSend}>
                       إرسال رسالة تجريبية
@@ -332,7 +333,7 @@ export default function SettingsPage() {
                 <div className="mb-1 text-xs font-bold">آخر الرسائل</div>
                 {outbox.slice(0, 5).map((m: any) => (
                   <div key={m.id} className="border-b border-line py-1.5 text-[11px] last:border-0">
-                    <span className="font-mono" dir="ltr">{m.toPhone}</span>
+                    <Phone className="font-mono" value={m.toPhone} />
                     <Badge tone={m.status === 'SENT' ? 'green' : m.status === 'FAILED' ? 'red' : 'gray'}>
                       {m.status === 'SENT' ? 'أُرسلت' : m.status === 'FAILED' ? 'فشلت' : 'مسجلة'}
                     </Badge>

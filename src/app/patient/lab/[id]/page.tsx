@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+import { Phone } from '@/components/Phone';
 
 export default function PatientLabReportPage() {
   const params = useParams<{ id: string }>();
@@ -111,7 +112,7 @@ export default function PatientLabReportPage() {
       </table>
 
       <div className="text-[11px] text-soft">
-        المعمل هو من يعتمد التقرير ويُفرجه. لأي استفسار عن النتيجة، تواصل مع المعمل.
+        المعمل هو من يعتمد التقرير ويُفرجه. لأي استفسار عن النتيجة، تواصل مع المعمل{order.lab?.phone ? ' على ' : ''}{order.lab?.phone && <Phone value={num(order.lab.phone)} />}.
       </div>
     </div>
   );

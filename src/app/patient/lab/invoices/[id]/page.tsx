@@ -10,6 +10,7 @@ import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 import { fmtEGP } from '@/lib/money';
+import { Phone } from '@/components/Phone';
 
 export default function PatientLabInvoicePage() {
   const params = useParams<{ id: string }>();
@@ -112,7 +113,7 @@ export default function PatientLabInvoicePage() {
       )}
 
       <div className="border-t border-line pt-2 text-xs text-soft">
-        للاستفسار عن الفاتورة، تواصل مع المعمل{inv.lab?.phone ? ` على ${num(inv.lab.phone)}` : ''}.
+        للاستفسار عن الفاتورة، تواصل مع المعمل{inv.lab?.phone ? ' على ' : ''}{inv.lab?.phone && <Phone value={num(inv.lab.phone)} />}.
       </div>
     </div>
   );

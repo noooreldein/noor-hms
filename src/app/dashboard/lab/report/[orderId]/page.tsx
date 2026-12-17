@@ -9,6 +9,7 @@
  * of the report, not left to be inferred from the number.
  */
 import { useEffect, useState } from 'react';
+import { Phone } from '@/components/Phone';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
@@ -108,7 +109,7 @@ export default function ReportPage() {
           <div>
             <div className="text-lg font-extrabold text-ink">{data.lab.name}</div>
             <div className="text-xs text-soft">{data.lab.address}</div>
-            <div className="text-xs text-soft" dir="ltr">{data.lab.phone}</div>
+            <div className="text-xs text-soft"><Phone value={data.lab.phone} /></div>
           </div>
           <div className="text-left">
             <div className="text-base font-extrabold text-ink">{data.lab.name}</div>
