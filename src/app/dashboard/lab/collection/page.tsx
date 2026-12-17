@@ -27,12 +27,18 @@ interface Visit {
   order: { id: string; reportNo: number | null; priority: string; status: string; tubes: string[]; barcodes: { barcode: string; container: string | null }[]; tests: number };
 }
 
+/**
+ * The badge is a quiet chip; the verbs are the only solid controls on the row.
+ *
+ * Two teal pills of the same weight read as two buttons, and the one that says where the visit is
+ * looked like the one that moves it.
+ */
 const TONE: Record<string, string> = {
-  REQUESTED: 'bg-canvas text-soft',
-  ASSIGNED: 'bg-primary-50 text-primary-ink',
-  COLLECTED: 'bg-ok-fill text-ok-ink',
-  RECEIVED: 'bg-ok-fill text-ok-ink',
-  MISSED: 'bg-bad-fill text-bad-ink',
+  REQUESTED: 'border border-line text-soft',
+  ASSIGNED: 'border border-line text-soft',
+  COLLECTED: 'border border-ok text-ok-ink',
+  RECEIVED: 'border border-ok text-ok-ink',
+  MISSED: 'border border-bad text-bad-ink',
 };
 
 const hhmm = (iso: string) =>
@@ -106,16 +112,16 @@ export default function CollectionPage() {
 
       {error && <div className="mb-3 rounded-xl bg-bad-fill px-3 py-2 text-xs font-bold text-bad-ink">{error}</div>}
 
-      <div className="mb-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
-        <div className="rounded-2xl border border-line bg-surface px-3 py-2">
-          <div className="text-[10px] text-soft">الكل</div>
-          <div className="font-mono text-base font-extrabold text-ink">{arabicCount(total, COUNTS.visit)}</div>
-        </div>
+      {/* one set of chips, «الكل» first with its own count: the total was a card beside a chip
+          row that said the same number twice */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-full bg-primary-600 px-3 py-1.5 font-bold text-primary-ink">
+          الكل · {arabicCount(total, COUNTS.visit)}
+        </span>
         {counts.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line bg-surface px-3 py-2">
-            <div className="text-[10px] text-soft">{label}</div>
-            <div className="font-mono text-base font-extrabold text-ink">{value}</div>
-          </div>
+          <span key={label} className="rounded-full border border-line px-3 py-1.5 font-bold text-soft">
+            {label} · <span className="font-mono">{value}</span>
+          </span>
         ))}
       </div>
 
@@ -157,7 +163,7 @@ export default function CollectionPage() {
                 </div>
                 {/* the badge says where the visit is; the buttons say what can be done next.
                     The same slot must not be a status on one row and an action on the next. */}
-                <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${TONE[v.status] ?? 'bg-canvas text-soft'}`}>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${TONE[v.status] ?? 'border border-line text-soft'}`}>
                   {v.statusLabel}
                 </span>
                 <div className="flex shrink-0 gap-1">

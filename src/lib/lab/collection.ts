@@ -10,6 +10,7 @@
  * collector carries tubes, not results: what the tests will say does not exist yet when the visit
  * happens, and it never belongs on a sheet that travels outside the lab.
  */
+import { randomBytes } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 
@@ -118,6 +119,55 @@ export async function dayVisits(clinicId: string, day: Date, options: { collecto
   }));
 }
 
+/** A barcode a label printer can print and a person can read out. */
+function barcodeFor(now: Date = new Date()): string {
+  const stamp = now.toISOString().slice(2, 10).replace(/-/g, '');
+  return `L${stamp}${randomBytes(3).toString('hex').toUpperCase()}`;
+}
+
+/**
+ * Label the tubes before the collector leaves the lab.
+ *
+ * A home collector labels the tube at the patient's door, and a report number is not something a
+ * scanner reads. So the tubes are created — with their accession barcodes — when the visit is
+ * assigned, in the LABELLED state: the label exists, the sample does not yet. Collecting the visit
+ * turns them to COLLECTED; accessioning reuses them instead of printing a second set.
+ */
+export async function labelTubesForVisit(clinicId: string, orderId: string) {
+  const order = await prisma.labOrder.findFirst({
+    where: { id: orderId, clinicId },
+    include: { lines: { include: { test: true } }, specimens: true },
+  });
+  if (!order) throw new Error('الطلب غير موجود');
+
+  const tubeKey = (type: string, container: string | null | undefined) => `${type}|${container ?? ''}`;
+  const have = new Set(order.specimens.map(sp => tubeKey(sp.specimenType, sp.container)));
+  const tubes = [...new Map(
+    order.lines.map(line => [tubeKey(line.test.specimenType, line.test.container), {
+      specimenType: line.test.specimenType, container: line.test.container,
+    }]),
+  ).values()];
+
+  const created: { barcode: string; container: string | null }[] = [];
+  for (const { specimenType, container } of tubes) {
+    if (have.has(tubeKey(specimenType, container))) continue;
+    let barcode = barcodeFor();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const taken = await prisma.specimen.findUnique({ where: { barcode }, select: { id: true } });
+      if (!taken) break;
+      barcode = barcodeFor();
+    }
+    await prisma.specimen.create({
+      data: {
+        clinicId, orderId, barcode, specimenType, container: container ?? null,
+        status: 'LABELLED', collectedAt: null,
+      },
+    });
+    created.push({ barcode, container: container ?? null });
+  }
+  return created;
+}
+
 /** Put a visit on someone's route, at a stop number. */
 export async function assignVisit(clinicId: string, visitId: string, input: {
   collectorName: string;
@@ -127,6 +177,9 @@ export async function assignVisit(clinicId: string, visitId: string, input: {
   if (!visit) throw new Error('الزيارة غير موجودة');
   if (!String(input.collectorName ?? '').trim()) throw new Error('مطلوب اسم اللي هيسحب');
   if (!canMove(visit.status, 'ASSIGNED')) throw new Error(`مش ممكن تسند زيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
+
+  // the labels are printed with the route sheet, so they have to exist before the door
+  await labelTubesForVisit(clinicId, visit.orderId);
 
   return prisma.labCollectionVisit.update({
     where: { id: visit.id },
@@ -150,6 +203,12 @@ export async function collectVisit(clinicId: string, visitId: string, at: Date =
     const visit = await tx.labCollectionVisit.findFirst({ where: { id: visitId, clinicId }, include: { order: true } });
     if (!visit) throw new Error('الزيارة غير موجودة');
     if (!canMove(visit.status, 'COLLECTED')) throw new Error(`مش ممكن تسجل السحب وزيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
+
+    // the label was printed at assignment; the draw is what makes it a sample
+    await tx.specimen.updateMany({
+      where: { orderId: visit.orderId, status: 'LABELLED' },
+      data: { status: 'COLLECTED', collectedAt: at },
+    });
 
     const updated = await tx.labCollectionVisit.update({
       where: { id: visit.id },

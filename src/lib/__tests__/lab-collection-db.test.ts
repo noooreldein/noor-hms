@@ -122,6 +122,26 @@ describe('a home visit', () => {
     expect(reopened.collectorName).toBeNull();
   });
 
+  itDb('labels the tubes at assignment, and the draw turns a label into a sample', async () => {
+    const { order, visit } = await homeOrder(17);
+    // nothing to scan before someone is assigned: a collector labels the tube at the door
+    expect(await prisma!.specimen.count({ where: { orderId: order.id } })).toBe(0);
+
+    await assignVisit(clinicId, visit.id, { collectorName: 'هدى الشافعي', routeOrder: 3 });
+    const labelled = await prisma!.specimen.findMany({ where: { orderId: order.id } });
+    expect(labelled.length).toBeGreaterThan(0);
+    expect(labelled.every(sp => sp.status === 'LABELLED')).toBe(true);
+    expect(labelled.every(sp => sp.collectedAt === null)).toBe(true);
+    expect(labelled.every(sp => /^L\d{6}[0-9A-F]{6}$/.test(sp.barcode))).toBe(true);
+
+    await collectVisit(clinicId, visit.id);
+    const collected = await prisma!.specimen.findMany({ where: { orderId: order.id } });
+    expect(collected.every(sp => sp.status === 'COLLECTED')).toBe(true);
+    expect(collected.every(sp => sp.collectedAt !== null)).toBe(true);
+    // the barcode does not change between the label and the draw: it is the same tube
+    expect(collected.map(sp => sp.barcode).sort()).toEqual(labelled.map(sp => sp.barcode).sort());
+  });
+
   itDb('the day list and the route sheet name tubes, never values', async () => {
     const { start } = await homeOrder(9);
     const day = new Date(start);

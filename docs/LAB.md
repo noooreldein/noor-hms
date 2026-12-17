@@ -293,3 +293,14 @@ The route sheet is what the collector carries: the day's stops in order, the win
 the phone, and the tubes to take. It names no test and shows no value — it is printed, it leaves the
 lab, and at the time it is printed the results do not exist yet. `scripts/route-pdf.mjs` prints it
 through the same browser pipeline as the report and the receipt.
+
+## A label before the sample
+
+A home collector labels the tube at the patient's door, and a report number is not something a
+scanner reads. So the tubes are created — with their accession barcodes — when the visit is
+assigned, in the LABELLED state: the sticker exists, the sample does not yet. The barcode is printed
+on the route sheet beside the stop. Collecting the visit turns the labels into COLLECTED samples,
+and accessioning reuses them rather than printing a second set.
+
+A LABELLED tube is not a sample: accessioning ignores it when deciding whether an order line has its
+sample, because a printed sticker has never filled a tube.

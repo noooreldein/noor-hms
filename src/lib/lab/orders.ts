@@ -215,7 +215,10 @@ export async function accession(
   // line status, so leaving it at ORDERED printed a barcode and «مستني العينة» on the
   // same row. A refused sample does not count: that line does wait for a new draw.
   const accessioned = new Set([
-    ...order.specimens.filter(sp => sp.status !== 'REJECTED').map(sp => tubeKey(sp.specimenType, sp.container)),
+    // a LABELLED tube is a printed sticker, not a sample: it must not mark a line as accessioned
+    ...order.specimens
+      .filter(sp => ['COLLECTED', 'RECEIVED', 'IN_LAB', 'CONSUMED'].includes(sp.status))
+      .map(sp => tubeKey(sp.specimenType, sp.container)),
     ...created.map(sp => tubeKey(sp.specimenType, sp.container)),
   ]);
   const lineIds = order.lines

@@ -1487,9 +1487,11 @@ model Specimen {
   /// whether two tests can share one specimen. CBC (EDTA) and creatinine (SERUM)
   /// are both BLOOD and are still two different tubes.
   container   String?
-  /// COLLECTED | RECEIVED | IN_LAB | REJECTED | CONSUMED
+  /// LABELLED | COLLECTED | RECEIVED | IN_LAB | REJECTED | CONSUMED
+  /// LABELLED is a printed sticker with no sample behind it yet: a home collector labels the tube
+  /// at the patient's door, so the label has to exist before the draw.
   status      String   @default("COLLECTED")
-  collectedAt DateTime @default(now())
+  collectedAt DateTime?
   collectedBy String?
   receivedAt  DateTime?
   /// Why a sample was refused (haemolysed, wrong tube, unlabelled).
