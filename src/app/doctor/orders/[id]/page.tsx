@@ -28,10 +28,11 @@ export default function DoctorOrderPage() {
 
   // a request is a request until a report exists: the heading follows the state
   const heading = order.released ? 'تقرير' : 'طلب';
-  const stamp = (iso: string | null | undefined) => {
-    if (!iso) return '';
+  // a word between the date and the time: two numbers side by side in an RTL line reorder, and the
+  // reader cannot tell which is which
+  const clock = (iso: string) => {
     const d = new Date(iso);
-    return `${dayOf(iso)} ${num(String(d.getHours()).padStart(2, '0'))}:${num(String(d.getMinutes()).padStart(2, '0'))}`;
+    return `${num(String(d.getHours()).padStart(2, '0'))}:${num(String(d.getMinutes()).padStart(2, '0'))}`;
   };
   const dayOf = (iso: string) => {
     const d = isoToDdMmYyyy(iso);
@@ -59,7 +60,8 @@ export default function DoctorOrderPage() {
           </Badge>
           {order.released && (
             <div className="text-[10px] text-soft">
-              اعتمده {order.approvedBy ?? '—'}{order.approvedAt ? ` · ${stamp(order.approvedAt)}` : ''}
+              اعتمده {order.approvedBy ?? '—'}
+              {order.approvedAt ? ` · ${dayOf(order.approvedAt)} الساعة ${clock(order.approvedAt)}` : ''}
             </div>
           )}
         </div>
