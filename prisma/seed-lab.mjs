@@ -45,6 +45,8 @@ async function main() {
     prisma.patient.deleteMany(),
     prisma.doctor.deleteMany(),
     prisma.doctorUser.deleteMany(),
+    // patients reference a portal login, so the logins go after the patients that point at them
+    prisma.patientUser.deleteMany(),
     prisma.user.deleteMany(),
     prisma.clinic.deleteMany(),
   ]);
@@ -268,7 +270,7 @@ async function main() {
   // 3. routine work with one value in and one still waiting, and a CBC waiting for a second signature
   const second = await order({
     patient: people[2], tests: [cbc, creatinine], orderedAt: minsAgo(90),
-    tubes: [{ barcode: 'SP-100243', container: 'EDTA' }, { barcode: 'SP-100246', container: 'SERUM' }],
+    tubes: [{ barcode: 'SP-100243', container: 'EDTA' }, { barcode: 'SP-100248', container: 'SERUM' }],
   });
   await result(second, cbc, { value: 11.1, rangeLow: 12, rangeHigh: 17, unit: 'g/dL', enteredBy: pathologist.id });
 
@@ -301,6 +303,20 @@ async function main() {
     value: 11.8, status: 'RELEASED', rangeLow: 4, rangeHigh: 5.7, unit: '%',
     source: 'INSTRUMENT', instrumentName: 'Cobas c311', authorisedBy: pathologist.id,
   });
+
+  // a second order for the same patient, entered but not signed out: the portal shows the request and
+  // says the report has not been approved, with no value anywhere
+  const pending = await order({ patient: people[3], tests: [tsh], status: 'IN_LAB', orderedAt: minsAgo(75), barcode: 'SP-100249' });
+  await result(pending, tsh, { value: 4.2, status: 'ENTERED', rangeLow: 0.4, rangeHigh: 4, unit: 'µIU/mL' });
+
+  // the patient portal: one patient can sign in and read their own released report
+  const patientLogin = await prisma.patientUser.create({
+    data: {
+      email: 'patient@nilelab.eg', passwordHash, name: people[3].name, phone: people[3].phone,
+      gender: people[3].gender, birthDate: people[3].birthDate, emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.patient.update({ where: { id: people[3].id }, data: { patientUserId: patientLogin.id } });
 
   // 5. a specimen the lab refused
   await order({ patient: people[4], tests: [tsh], status: 'COLLECTED', orderedAt: minsAgo(150), barcode: 'SP-100245', specimenStatus: 'REJECTED', rejectionReason: 'العينة هيموليزد — لازم سحب تاني' });

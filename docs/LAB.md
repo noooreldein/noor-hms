@@ -421,3 +421,27 @@ value on the next.
 The document is Arabic. Fixed English labels («Laboratory Report», «Issued by», «Page 1 of 1») are
 gone; Latin survives only for a device's proper name and for a name entered in Latin. A person's name
 is never transliterated automatically: it prints as it was entered.
+
+## The patient's own portal
+
+A patient signs in with their own account and sees the orders that name them and nothing else. The
+scope is in the query, not in a filter applied after it: `patientOrders` and `patientOrder` both select
+`patient: { patientUserId }`, and an id belonging to another patient returns 404 rather than a page that
+says "not yours" — a distinguishable refusal would confirm that the order exists.
+
+A report shows its values only after it has been released. An unreleased order still appears, because
+the patient is waiting for it, and it says so in words: «لم يُعتمد التقرير بعد. تظهر القيم هنا بعد
+اعتماد المعمل وإفراج التقرير.» No value, no number, no placeholder that could be mistaken for one.
+
+The portal carries no flag, no colour, no classification, no "normal"/"high", no delta and no
+interpretation, on any screen — the same rule as the paper. A released value is the number, its unit
+and the range the lab reported, and beside it who approved the report and when.
+
+The header of a report carries the file number and the four dates the paper carries (order, collection,
+lab receipt, release), in the same words and the same numeral style, so the screen and the paper cannot
+disagree about the same order.
+
+The mobile navigation strip shows the drawn mark for each destination and the name only for the one you
+are on: seven labels do not fit at 390 px, and a strip that cuts the last one in half reads as broken.
+The mark is the glyph, never the icon's dictionary key — an earlier build printed «mail receipt heart lab»
+as text because it rendered the key.

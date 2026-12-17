@@ -1,5 +1,5 @@
 'use client';
-import { IS_CLINIC } from '@/lib/edition';
+import { IS_CLINIC, IS_LAB } from '@/lib/edition';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: '/patient/doctors', label: 'احجز دكتور', icon: 'search' },
   { href: '/patient/appointments', label: 'مواعيدي', icon: 'clock' },
   ...(IS_CLINIC ? [{ href: '/patient/prescriptions', label: 'روشتاتي', icon: 'rx' as IconName }] : []),
+  ...(IS_LAB ? [{ href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName }] : []),
   { href: '/patient/file', label: 'ملفي الطبي', icon: 'heart' },
   { href: '/patient/invoices', label: 'فواتيري', icon: 'receipt' },
   { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },
@@ -71,13 +72,16 @@ export function PortalMobileNav() {
     <div className="sticky top-0 z-20 flex gap-0.5 overflow-x-auto bg-inverse px-1.5 py-2 text-soft md:hidden">
       {/* seven destinations do not fit as seven labels at 390, and a strip that
           cuts the last one in half reads as broken: the active item shows its
-          name, the rest show their mark, and every one keeps an accessible name */}
+          name, the rest show their mark, and every one keeps an accessible name.
+          The mark is the drawn glyph, not the icon's name — the name is a
+          dictionary key, and printing it put «mail receipt heart» on the screen. */}
       {NAV.map(n => {
         const active = pathname === n.href;
         return (
           <Link key={n.href} href={n.href} aria-label={n.label}
             className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-[11px] transition ${active ? 'bg-primary px-2.5 font-semibold text-primary-ink' : 'hover:bg-surface/5'}`}>
-            <span aria-hidden>{n.icon}</span>{active && <span>{n.label}</span>}
+            <Ico name={n.icon} aria-hidden />
+            {active && <span>{n.label}</span>}
           </Link>
         );
       })}
