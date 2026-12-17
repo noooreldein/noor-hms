@@ -21,6 +21,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { QUEUE_ROW_KEYS, queueRow } from '../lab/results';
+import { OTHER_PATIENT_REPLY, RESULT_MEANING_REPLY, UNKNOWN_REPLY } from '../lab/assistant';
 
 const ROOT = resolve(process.cwd());
 const LAB_DIRS = ['src/lib/lab', 'src/app/api/lab', 'src/components/lab', 'src/app/dashboard/lab'];
@@ -50,7 +51,13 @@ function code(path: string): string {
     .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 }
 
-const files = LAB_DIRS.flatMap(walk);
+/**
+ * The assistant is the one file allowed to hold the verdict words, and only as input: it has to recognise
+ * «طبيعي» to refuse to answer it. What it must never do is print one, so the assertion below runs on the
+ * replies it can produce rather than on its keyword list.
+ */
+const ASSISTANT = 'src/lib/lab/assistant.ts';
+const files = LAB_DIRS.flatMap(walk).filter(f => f !== ASSISTANT);
 
 const VERDICT_NAMES = ['flagFor', 'isPanic', 'deltaExceeded', 'FLAG_LABEL', 'LabAlert', 'CRITICAL_LOW', 'CRITICAL_HIGH'];
 
@@ -141,5 +148,17 @@ describe('the lab does not compute a verdict', () => {
     expect(row).not.toHaveProperty('flag');
     expect(row).not.toHaveProperty('status');
     expect(row).not.toHaveProperty('abnormal');
+  });
+  /**
+   * The assistant may recognise a verdict word to refuse it; it may never print one. This is the assertion
+   * that keeps that true as its wording changes.
+   */
+  it('the assistant prints no verdict, only a refusal', () => {
+    for (const reply of [RESULT_MEANING_REPLY, OTHER_PATIENT_REPLY, UNKNOWN_REPLY]) {
+      for (const re of VERDICT_LABELS) expect(reply).not.toMatch(re);
+      expect(reply).not.toMatch(/\b(NORMAL|LOW|HIGH|CRITICAL)\b/);
+    }
+    // and the refusal says who does answer, rather than leaving the patient with nothing
+    expect(RESULT_MEANING_REPLY).toContain('الطبيب');
   });
 });
