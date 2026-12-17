@@ -58,10 +58,12 @@ export default function DoctorOrderPage() {
             {order.doctor?.name ? <span className="whitespace-nowrap">· {order.doctor.name}</span> : null}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
-            <span>تاريخ الطلب {dayOf(order.orderedAt)}</span>
-            {order.collectedAt && <span>سحب العينة {dayOf(order.collectedAt)}</span>}
-            {order.receivedAt && <span>استلام المعمل {dayOf(order.receivedAt)}</span>}
-            {order.releasedAt && <span>تاريخ الإفراج {dayOf(order.releasedAt)}</span>}
+            {/* the clock travels with the date on the screen too: the draw time is what makes a fasting
+                result usable, and a doctor should not have to print the paper to see it */}
+            <span>تاريخ الطلب {dayOf(order.orderedAt)} · {clock(order.orderedAt)}</span>
+            {order.collectedAt && <span>سحب العينة {dayOf(order.collectedAt)} · {clock(order.collectedAt)}</span>}
+            {order.receivedAt && <span>استلام المعمل {dayOf(order.receivedAt)} · {clock(order.receivedAt)}</span>}
+            {order.releasedAt && <span>تاريخ الإفراج {dayOf(order.releasedAt)} · {clock(order.releasedAt)}</span>}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
