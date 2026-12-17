@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * Print a report the way the lab's own renderer does, not the way a browser's print dialog does.
+ *
+ * Chrome's print pipeline writes Arabic in visual order: a haraka detaches from its letter, a lam-alef
+ * ligature loses its alef, and a word read down the page comes back reversed when the text is
+ * extracted. A report a lab may have to defend has to survive being copied out of the PDF, so the page
+ * is rendered here instead: the same DOM the screen shows, laid out by WeasyPrint (Pango/HarfBuzz
+ * shaping, a real text layer), then corrected by scripts/pdf/text-layer.py so every glyph says the
+ * character the font says it is.
+ *
+ *   BASE=http://127.0.0.1:3322 ORDER=<orderId> OUT=/downloads/report.pdf node scripts/print-report.mjs
+ *
+ * The page itself is unchanged by the correction: only the text layer is rewritten, and a pixel
+ * comparison of the render before and after the pass is part of the test.
+ */
+import puppeteer from 'puppeteer-core';
+import { existsSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:3322';
+const ORDER = process.env.ORDER;
+const OUT = process.env.OUT || '/downloads/lab-report.pdf';
+const EMAIL = process.env.EMAIL || 'manager@nilelab.eg';
+const PASSWORD = process.env.PASSWORD || 'lab-demo-2026';
+const BROWSER = process.env.CHROME
+  || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
+
+if (!ORDER) {
+  console.error('print-report: set ORDER to the order id');
+  process.exit(1);
+}
+
+const dir = mkdtempSync(join(tmpdir(), 'print-report-'));
+const browser = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', args: ['--no-sandbox'] });
+const page = await browser.newPage();
+await page.goto(`${BASE}/login`, { waitUntil: 'networkidle2' });
+const ok = await page.evaluate(async (email, password) => {
+  const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  return r.ok;
+}, EMAIL, PASSWORD);
+if (!ok) throw new Error('print-report: sign-in failed');
+
+await page.goto(`${BASE}/dashboard/lab/report/${ORDER}`, { waitUntil: 'networkidle2' });
+await page.waitForFunction(() => document.body.innerText.includes('تقرير'), { timeout: 15000 });
+// the DOM the screen shows, with the page's own stylesheet, is the document
+const html = await page.evaluate(() => {
+  const head = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+    .map(el => el.outerHTML).join('\n');
+  // the shaping features that keep lam-alef in the text layer: with them on, «الإفراج» extracts as
+  // «اإلفراج» because the ligature glyph carries no alef of its own
+  const shaping = '<style>body, body *{font-feature-settings:"rlig" 0, "liga" 0, "calt" 0;}</style>';
+  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">${head}${shaping}</head><body>${document.body.innerHTML}</body></html>`;
+});
+const text = await page.evaluate(() => document.body.innerText);
+await browser.close();
+
+const htmlPath = join(dir, 'page.html');
+const rawPdf = join(dir, 'raw.pdf');
+writeFileSync(htmlPath, html, 'utf8');
+
+execFileSync('python3', ['-c', `
+import weasyprint, sys
+weasyprint.HTML(filename=sys.argv[1]).write_pdf(sys.argv[2])
+`, htmlPath, rawPdf], { stdio: 'inherit' });
+execFileSync('python3', ['scripts/pdf/text-layer.py', rawPdf, OUT], { stdio: 'inherit' });
+
+writeFileSync(`${OUT}.txt`, text, 'utf8');
+process.stdout.write(`${OUT}\n`);
