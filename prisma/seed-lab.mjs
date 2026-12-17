@@ -331,6 +331,17 @@ async function main() {
   });
   await prisma.patient.update({ where: { id: people[3].id }, data: { patientUserId: patientLogin.id } });
 
+  // A second patient with a door of their own. One patient cannot test a door any more than one doctor
+  // can: «this patient sees only their own results» needs somebody to be the other. people[2] already has
+  // a released report from the second doctor, so this login has something of its own to read.
+  const patient2Login = await prisma.patientUser.create({
+    data: {
+      email: 'patient2@nilelab.eg', passwordHash, name: people[2].name, phone: people[2].phone,
+      gender: people[2].gender, birthDate: people[2].birthDate, emailVerifiedAt: new Date(),
+    },
+  });
+  await prisma.patient.update({ where: { id: people[2].id }, data: { patientUserId: patient2Login.id } });
+
   // 5. a specimen the lab refused
   await order({ patient: people[4], tests: [tsh], status: 'COLLECTED', orderedAt: minsAgo(150), barcode: 'SP-100245', specimenStatus: 'REJECTED', rejectionReason: 'العينة هيموليزد — لازم سحب تاني' });
 
@@ -376,7 +387,7 @@ async function main() {
 
   console.log(JSON.stringify({
     clinic: clinic.name,
-    users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, doctors: ['doctor@nilelab.eg', 'doctor2@nilelab.eg'], password: 'lab-demo-2026' },
+    users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, doctors: ['doctor@nilelab.eg', 'doctor2@nilelab.eg'], patients: ['patient@nilelab.eg', 'patient2@nilelab.eg'], password: 'lab-demo-2026' },
     tests: 6, packages: 1, patients: people.length,
     orders: 6, supplies: shelf.length,
   }, null, 2));

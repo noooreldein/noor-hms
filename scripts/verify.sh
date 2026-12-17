@@ -90,10 +90,12 @@ for _ in $(seq 1 90); do
 done
 
 if [ "$EDITION" = "lab" ]; then
-  echo "== 7/8  the two print doors produce the same document"
+  echo "== 7/9  the two print doors produce the same document"
   DOORS_STRICT=1 DOORS_BASE_URL="http://127.0.0.1:$PORT" node scripts/check-doors.mjs
-  echo "== 8/8  the printed report is still the approved one"
+  echo "== 8/9  the printed report is still the approved one"
   DOORS_STRICT=1 DOORS_BASE_URL="http://127.0.0.1:$PORT" node scripts/check-report-golden.mjs
+  echo "== 9/9  nobody sees anyone else's"
+  DOORS_STRICT=1 DOORS_BASE_URL="http://127.0.0.1:$PORT" node scripts/check-isolation.mjs
 else
   echo "== 7/7  HTTP harness"
   HARNESS_BASE_URL="http://127.0.0.1:$PORT" node scripts/harness.mjs
