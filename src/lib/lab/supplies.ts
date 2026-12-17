@@ -205,7 +205,10 @@ export async function getSupply(clinicId: string, supplyId: string) {
     include: {
       lots: {
         orderBy: [{ expiresOn: 'asc' }, { receivedOn: 'asc' }],
-        include: { movements: { orderBy: { at: 'desc' }, take: 20 } },
+        // two movements can share a millisecond — a receipt and the count correction typed right after it
+        // often do — so the order needs a tiebreaker or «the last movement» is whichever row the planner
+        // felt like returning, which is a wrong shelf history that only shows up sometimes
+        include: { movements: { orderBy: [{ at: 'desc' }, { id: 'desc' }], take: 20 } },
       },
     },
   });

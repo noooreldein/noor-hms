@@ -129,7 +129,9 @@ describe('the shelf', () => {
     const lot = await receiveLot(clinicId, supply.id, { lotNo: 'T-1', quantity: 10 });
     const corrected = await moveStock(clinicId, lot.id, { kind: 'ADJUSTED', quantity: -2, note: 'الجرد لقى 8', byName: 'سلمى' });
     expect(corrected.onHand).toBe(8);
-    const last = await prisma!.labSupplyMovement.findFirst({ where: { lotId: lot.id }, orderBy: { at: 'desc' } });
+    // the receipt and the correction can land in the same millisecond: without a tiebreaker this read
+    // returned the receipt once in every few runs, which is how this test became the flake
+    const last = await prisma!.labSupplyMovement.findFirst({ where: { lotId: lot.id }, orderBy: [{ at: 'desc' }, { id: 'desc' }] });
     expect(last!.kind).toBe('ADJUSTED');
     expect(last!.quantity).toBe(-2);
     expect(last!.note).toBe('الجرد لقى 8');
