@@ -55,4 +55,14 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 HARNESS_BASE_URL="http://127.0.0.1:$PORT" node scripts/harness.mjs
+
+# The lab edition's two print doors, checked where the app and a database are actually up: print one
+# released order through the lab's screen and through the doctor's portal, and compare the words that
+# come back out of the two PDFs. A difference is a defect, not a tolerance — two doors to one report
+# must not be two documents. It skips when there is no released order to print (a clinic database has
+# none) and DOORS_STRICT makes that skip a failure wherever the lab edition is what is being verified.
+if [ "${NEXT_PUBLIC_EDITION:-clinic}" = "lab" ]; then
+  echo "== 7/7  the two print doors produce the same document"
+  DOORS_STRICT=1 DOORS_BASE_URL="http://127.0.0.1:$PORT" node scripts/check-doors.mjs
+fi
 echo "== all checks passed"
