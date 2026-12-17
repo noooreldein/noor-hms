@@ -175,8 +175,8 @@ export async function assignVisit(clinicId: string, visitId: string, input: {
 }) {
   const visit = await prisma.labCollectionVisit.findFirst({ where: { id: visitId, clinicId } });
   if (!visit) throw new Error('الزيارة غير موجودة');
-  if (!String(input.collectorName ?? '').trim()) throw new Error('مطلوب اسم اللي هيسحب');
-  if (!canMove(visit.status, 'ASSIGNED')) throw new Error(`مش ممكن تسند زيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
+  if (!String(input.collectorName ?? '').trim()) throw new Error('اسم المسؤول عن السحب مطلوب');
+  if (!canMove(visit.status, 'ASSIGNED')) throw new Error(`لا يمكن إسناد زيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
 
   // the labels are printed with the route sheet, so they have to exist before the door
   await labelTubesForVisit(clinicId, visit.orderId);
@@ -202,7 +202,7 @@ export async function collectVisit(clinicId: string, visitId: string, at: Date =
   return prisma.$transaction(async tx => {
     const visit = await tx.labCollectionVisit.findFirst({ where: { id: visitId, clinicId }, include: { order: true } });
     if (!visit) throw new Error('الزيارة غير موجودة');
-    if (!canMove(visit.status, 'COLLECTED')) throw new Error(`مش ممكن تسجل السحب وزيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
+    if (!canMove(visit.status, 'COLLECTED')) throw new Error(`لا يمكن تسجيل السحب وزيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
 
     // the label was printed at assignment; the draw is what makes it a sample
     await tx.specimen.updateMany({
@@ -225,7 +225,7 @@ export async function collectVisit(clinicId: string, visitId: string, at: Date =
 export async function receiveVisit(clinicId: string, visitId: string, at: Date = new Date()) {
   const visit = await prisma.labCollectionVisit.findFirst({ where: { id: visitId, clinicId } });
   if (!visit) throw new Error('الزيارة غير موجودة');
-  if (!canMove(visit.status, 'RECEIVED')) throw new Error(`مش ممكن تسجل وصول وزيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
+  if (!canMove(visit.status, 'RECEIVED')) throw new Error(`لا يمكن تسجيل الوصول وزيارة حالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
   return prisma.labCollectionVisit.update({
     where: { id: visit.id },
     data: { status: 'RECEIVED', receivedAt: at },
@@ -236,7 +236,7 @@ export async function receiveVisit(clinicId: string, visitId: string, at: Date =
 export async function missVisit(clinicId: string, visitId: string, reason: string) {
   const visit = await prisma.labCollectionVisit.findFirst({ where: { id: visitId, clinicId } });
   if (!visit) throw new Error('الزيارة غير موجودة');
-  if (!canMove(visit.status, 'MISSED')) throw new Error(`مش ممكن تسجل زيارة فايتة وحالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
+  if (!canMove(visit.status, 'MISSED')) throw new Error(`لا يمكن تسجيل زيارة فائتة وحالتها ${VISIT_LABEL[visit.status as VisitStatus] ?? visit.status}`);
   if (!String(reason ?? '').trim()) throw new Error('مطلوب سبب الزيارة الفايتة');
   return prisma.labCollectionVisit.update({
     where: { id: visit.id },
@@ -248,7 +248,7 @@ export async function missVisit(clinicId: string, visitId: string, reason: strin
 export async function reopenVisit(clinicId: string, visitId: string, window?: { start: Date; end: Date }) {
   const visit = await prisma.labCollectionVisit.findFirst({ where: { id: visitId, clinicId } });
   if (!visit) throw new Error('الزيارة غير موجودة');
-  if (!canMove(visit.status, 'REQUESTED')) throw new Error('الزيارة مش في حالة تسمح بإعادة الفتح');
+  if (!canMove(visit.status, 'REQUESTED')) throw new Error('الزيارة ليست في حالة تسمح بإعادة الفتح');
   return prisma.labCollectionVisit.update({
     where: { id: visit.id },
     data: {

@@ -30,7 +30,7 @@ export default function VerifyEmailPage() {
             <div className="flex justify-center text-ok-ink"><Ico name="check" className="h-12 w-12" /></div>
             <h1 className="mt-3 text-lg font-extrabold">تم تأكيد بريدك</h1>
             <p className="mt-1 text-sm text-soft">
-              حسابك دلوقتي مؤكد — تقدر تربطه بملفك الطبي في العيادة لما تحجز.
+              حسابك مؤكد الآن — يمكنك ربطه بملفك الطبي في العيادة لما تحجز.
             </p>
             <Link href="/patient" className="btn-primary mt-5 inline-block w-full">الدخول للبوابة</Link>
           </>

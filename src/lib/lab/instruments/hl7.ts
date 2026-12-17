@@ -42,14 +42,14 @@ export function parseHl7(raw: string): Hl7Message {
   const segments = text.split('\r').filter(s => s.trim().length > 0);
 
   const msh = segments.find(s => s.startsWith('MSH'));
-  if (!msh) throw new Error('HL7: مفيش MSH في الرسالة');
+  if (!msh) throw new Error('HL7: لا يوجد مقطع MSH في الرسالة');
   const mshFields = fields(msh);
   const messageType = (mshFields[8] ?? '').trim();
   const controlId = (mshFields[9] ?? '').trim() || null;
   const sender = (mshFields[2] ?? '').trim() || null;
 
   if (!messageType.startsWith('ORU')) {
-    throw new Error(`HL7: نوع الرسالة ${messageType || 'غير معروف'} مش مدعوم — بنقرا ORU^R01 بس`);
+    throw new Error(`HL7: نوع الرسالة ${messageType || 'غير معروف'} غير مدعوم — نقرأ ORU^R01 بس`);
   }
 
   const sampleIds: string[] = [];

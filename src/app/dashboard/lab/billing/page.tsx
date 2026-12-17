@@ -116,7 +116,7 @@ export default function LabBillingPage() {
       setMethod('CASH');
       setNote('');
     } catch (e: any) {
-      setError(e?.message ?? 'مش قادر أفتح الفاتورة');
+      setError(e?.message ?? 'تعذر فتح الفاتورة');
     }
   }
 
@@ -138,7 +138,7 @@ export default function LabBillingPage() {
       load();
       loadShift();
     } catch (e: any) {
-      setError(e?.message ?? 'مش قادر أسجل الدفعة');
+      setError(e?.message ?? 'تعذر تسجيل الدفعة');
     } finally {
       setBusy(false);
     }
@@ -159,7 +159,7 @@ export default function LabBillingPage() {
       load();
       loadShift();
     } catch (e: any) {
-      setError(e?.message ?? 'مش قادر أحط الخصم');
+      setError(e?.message ?? 'تعذر إضافة الخصم');
     } finally {
       setDiscounting(false);
     }
@@ -188,7 +188,7 @@ export default function LabBillingPage() {
             <div className="font-mono text-sm font-extrabold text-ink">{money(totals)}</div>
           </div>
           {rows === null && <div className="px-3 py-6 text-center text-xs text-soft">بيحمّل…</div>}
-          {rows && !rows.length && <div className="px-3 py-10 text-center text-sm text-soft">مفيش فواتير مفتوحة</div>}
+          {rows && !rows.length && <div className="px-3 py-10 text-center text-sm text-soft">لا توجد فواتير مفتوحة</div>}
           {!!rows?.length && (
             <div className="divide-y divide-line">
               {rows.map(r => (
@@ -240,7 +240,7 @@ export default function LabBillingPage() {
                 ))}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-xs">
-                <span className="text-soft">لسه مستحق على {arabicCount(shift.openInvoices, COUNTS.invoice)}</span>
+                <span className="text-soft">مستحق بعد على {arabicCount(shift.openInvoices, COUNTS.invoice)}</span>
                 <span className="font-mono font-bold text-ink">{money(shift.outstandingMinor)}</span>
               </div>
             </>

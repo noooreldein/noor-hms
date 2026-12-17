@@ -94,7 +94,7 @@ export async function setShares(clinicId: string, invoiceId: string, input: Shar
   });
   if (!invoice) throw new Error('الفاتورة غير موجودة');
   if (invoice.status === 'VOID') throw new Error('الفاتورة ملغية');
-  if (invoice.payments.length) throw new Error('مش ممكن تغيّر التوزيع بعد ما اتقبض من الفاتورة');
+  if (invoice.payments.length) throw new Error('لا يمكن تغيير التوزيع بعد تحصيل مبلغ من الفاتورة');
 
   const patientShareMinor = Math.round(Number(input.patientShareMinor));
   const payerShareMinor = Math.round(Number(input.payerShareMinor));
@@ -140,7 +140,7 @@ export async function applyDiscount(clinicId: string, invoiceId: string, input: 
     });
     if (!invoice) throw new Error('الفاتورة غير موجودة');
     if (invoice.status === 'VOID') throw new Error('الفاتورة ملغية');
-    if (invoice.payments.length) throw new Error('مش ممكن تحط خصم بعد ما اتقبض من الفاتورة');
+    if (invoice.payments.length) throw new Error('لا يمكن إضافة خصم بعد تحصيل مبلغ من الفاتورة');
     // a bill written before the quote was stored has no subtotal; its total is the quote
     const subtotal = invoice.subtotalMinor > 0 ? invoice.subtotalMinor : invoice.totalMinor;
     if (amountMinor > subtotal) throw new Error('الخصم أكبر من إجمالي الفاتورة');
@@ -236,7 +236,7 @@ export async function voidInvoice(clinicId: string, invoiceId: string, reason: s
   });
   if (!invoice) throw new Error('الفاتورة غير موجودة');
   if (invoice.status === 'VOID') return invoice;
-  if (invoice.payments.length) throw new Error('مش ممكن تلغي فاتورة اتقبض منها — لازم استرداد');
+  if (invoice.payments.length) throw new Error('لا يمكن إلغاء فاتورة حُصّل منها — يجب استرداد');
   return prisma.labInvoice.update({
     where: { id: invoiceId },
     data: { status: 'VOID', voidedAt: new Date(), voidReason: reason || null },

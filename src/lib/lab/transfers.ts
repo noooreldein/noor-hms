@@ -24,7 +24,7 @@ export async function packTransfer(
   clinicId: string,
   input: { specimenIds: string[]; toLab: string; courier?: string | null; byName?: string | null; notes?: string | null },
 ) {
-  if (!input.specimenIds.length) throw new Error('مفيش عينات في الصندوق');
+  if (!input.specimenIds.length) throw new Error('لا توجد عينات في الصندوق');
   const lab = await prisma.clinic.findUnique({ where: { id: clinicId }, select: { name: true } });
   const year = new Date().getFullYear();
 
@@ -33,12 +33,12 @@ export async function packTransfer(
       where: { id: { in: input.specimenIds }, clinicId },
       select: { id: true, barcode: true, status: true, transferItem: { select: { id: true } } },
     });
-    if (specimens.length !== input.specimenIds.length) throw new Error('فيه عينة مش موجودة في المعمل');
+    if (specimens.length !== input.specimenIds.length) throw new Error('توجد عينة غير موجودة في المعمل');
     const taken = specimens.find(s => s.transferItem);
     if (taken) throw new Error(`العينة ${taken.barcode} مسافرة خلاص في مناوبة تانية`);
     // only a drawn sample travels: a printed sticker with no blood behind it is not a sample
     const notDrawn = specimens.find(s => s.status !== 'COLLECTED' && s.status !== 'IN_LAB');
-    if (notDrawn) throw new Error(`العينة ${notDrawn.barcode} لسه مش مسحوبة`);
+    if (notDrawn) throw new Error(`العينة ${notDrawn.barcode} لم تُسحب بعد`);
 
     const last = await tx.labTransfer.findFirst({
       where: { clinicId },
@@ -68,7 +68,7 @@ export async function packTransfer(
 export async function dispatchTransfer(clinicId: string, transferId: string) {
   return prisma.$transaction(async tx => {
     const transfer = await tx.labTransfer.findFirst({ where: { id: transferId, clinicId }, include: { items: true } });
-    if (!transfer) throw new Error('المناوبة مش موجودة');
+    if (!transfer) throw new Error('المناوبة غير موجودة');
     if (transfer.status !== 'OPEN') throw new Error('المناوبة اتبعتت خلاص');
     if (!transfer.items.length) throw new Error('الصندوق فاضي');
     await tx.specimen.updateMany({
@@ -93,12 +93,12 @@ export async function receiveItem(
   const barcode = input.barcode.trim();
   return prisma.$transaction(async tx => {
     const transfer = await tx.labTransfer.findFirst({ where: { id: transferId, clinicId }, select: { id: true, status: true } });
-    if (!transfer) throw new Error('المناوبة مش موجودة');
+    if (!transfer) throw new Error('المناوبة غير موجودة');
     if (transfer.status === 'CLOSED') throw new Error('المناوبة مقفولة');
     const item = await tx.labTransferItem.findFirst({
       where: { transferId, barcode: { equals: barcode, mode: 'insensitive' } },
     });
-    if (!item) throw new Error(`الباركود ${barcode} مش في المناوبة دي`);
+    if (!item) throw new Error(`الباركود ${barcode} ليس في هذه المناوبة`);
     if (input.status !== 'RECEIVED' && !input.reason?.trim()) throw new Error('لازم سبب للمفقود أو المرفوض');
     if (input.status === 'RECEIVED' && item.status === 'RECEIVED') throw new Error('العينة دي اتسلمت خلاص');
 
@@ -123,11 +123,11 @@ export async function receiveItem(
 export async function closeTransfer(clinicId: string, transferId: string) {
   return prisma.$transaction(async tx => {
     const transfer = await tx.labTransfer.findFirst({ where: { id: transferId, clinicId }, include: { items: true } });
-    if (!transfer) throw new Error('المناوبة مش موجودة');
+    if (!transfer) throw new Error('المناوبة غير موجودة');
     if (transfer.status === 'CLOSED') throw new Error('المناوبة مقفولة خلاص');
     const unaccounted = transfer.items.filter(i => i.status === 'PACKED');
     if (unaccounted.length) {
-      throw new Error(`فيه ${unaccounted.length} باركود لسه من غير رد: ${unaccounted.map(i => i.barcode).join(' · ')}`);
+      throw new Error(`يوجد ${unaccounted.length} باركود بلا رد بعد: ${unaccounted.map(i => i.barcode).join(' · ')}`);
     }
     return tx.labTransfer.update({ where: { id: transferId }, data: { status: 'CLOSED', arrivedAt: new Date() } });
   });
@@ -176,7 +176,7 @@ export async function listTransfers(clinicId: string) {
     // the counts are a partition of the box: they have to add up to what is in it, or the header
     // is telling the reader a story the rows do not tell
     const sum = counts.packed + counts.received + counts.missing + counts.rejected + counts.other;
-    if (sum !== counts.total) throw new Error(`عدّاد الصندوق ${t.number} مش مطابق لعدد العينات`);
+    if (sum !== counts.total) throw new Error(`عدّاد الصندوق ${t.number} لا يطابق عدد العينات`);
     return { ...t, counts };
   });
 }

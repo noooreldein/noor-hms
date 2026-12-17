@@ -543,3 +543,22 @@ and both suites are green in the tree each prepare produces — 452 in the lab, 
 a commit that deletes tracked files unless `EDITION_PRUNE=1` says the deletion is intended. It is a
 second line rather than the guard because this environment disables hooks (`core.hooksPath` is set to
 `/dev/null`); the durable fix is that there is nothing left to delete.
+
+## One register: Modern Standard Arabic
+
+The owner's decision: «من الرسالة دي، كل سلسلة جديدة بالفصحى» — from that message on every string is
+MSA, on screens, pills, empty states, error messages and every printed page. The patient portal was
+written in MSA from the start so it never needs sweeping.
+
+`msa-register.test.ts` enforces it. The markers are matched as whole words, never as substrings — a
+test that flags «كمان» inside a proper name teaches people to ignore it — and each marker carries the
+MSA it stands in for, so the failure message says what to write instead: مش → ليس/غير، لسه → بعد،
+مفيش → لا يوجد، اللي → الذي/التي، دلوقتي → الآن، كده → هكذا، عايز → أريد، حاجة → شيء، محتاج → يحتاج،
+جرب تاني → أعد المحاولة.
+
+The sweep runs in stages, each ending green rather than leaving a failing gate on the branch. This stage
+covered the screens the lab edition ships: the patient portal, the doctor portal, and the lab's own
+screens and their messages («مفيش» → «لا توجد»، «مش قادر أسجل الحركة» → «تعذر تسجيل الحركة»، «اللي هيسحب»
+→ «المسؤول عن السحب»، «لسه مستحق» → «مستحق بعد»). The baseline went from 257 to 200, and what remains is
+the clinic edition's own desk screens — billing, appointments, the doctor directory, settings — and the
+printed strings, which are the next stage.

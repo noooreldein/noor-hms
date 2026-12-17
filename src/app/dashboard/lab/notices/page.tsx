@@ -64,7 +64,7 @@ export default function NoticesPage() {
       await api(`/api/lab/notices/${id}/approve`, { method: 'POST' });
       load();
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أعتمد');
+      setNote(e?.message ?? 'تعذر الاعتماد');
     } finally {
       setBusy(false);
     }
@@ -79,7 +79,7 @@ export default function NoticesPage() {
       setNote(`اتعتمد ${res.approved}${res.refused ? ` — و${res.refused} مرفوض` : ''}`);
       load();
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أعتمد');
+      setNote(e?.message ?? 'تعذر الاعتماد');
     } finally {
       setBusy(false);
     }
@@ -91,7 +91,7 @@ export default function NoticesPage() {
       await api(`/api/lab/notices/${id}/cancel`, { method: 'POST' });
       load();
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر ألغي');
+      setNote(e?.message ?? 'تعذر الإلغاء');
     } finally {
       setBusy(false);
     }
@@ -125,7 +125,7 @@ export default function NoticesPage() {
         <div className="text-sm text-soft">جاري التحميل...</div>
       ) : !rows.length ? (
         <div className="rounded-2xl border border-line bg-surface py-10 text-center text-sm text-soft">
-          مفيش رسايل في الحالة دي
+          لا توجد رسائل في هذه الحالة
         </div>
       ) : (
         <div className="space-y-2">
@@ -163,7 +163,7 @@ export default function NoticesPage() {
                         </span>
                       ) : (
                         <span className="text-warn-ink">
-                          مفيش تقرير مرفق — لازم يتولّد الأول:
+                          لا يوجد تقرير مرفق — يجب توليده أولاً:
                           {' '}<span dir="ltr" className="font-mono text-[10px]">NOTICE={r.id} ORDER={r.orderId} node scripts/notice-render.mjs</span>
                         </span>
                       )}
@@ -178,7 +178,7 @@ export default function NoticesPage() {
                     {tab === 'DRAFT' && (
                       <>
                         <button onClick={() => approveOne(r.id)} disabled={busy || !file}
-                          title={file ? undefined : 'مفيش تقرير مرفق'}
+                          title={file ? undefined : 'لا يوجد تقرير مرفق'}
                           className="rounded-xl bg-primary-600 px-3 py-2 text-xs font-extrabold text-primary-ink disabled:opacity-40">
                           اعتمد
                         </button>

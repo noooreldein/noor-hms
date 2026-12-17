@@ -59,7 +59,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
     where: { clinicId, id: { in: [...testIds] }, deletedAt: null },
     select: { id: true, priceMinor: true, nameAr: true, nameEn: true, unit: true },
   });
-  if (tests.length !== testIds.size) throw new Error('فيه تحليل مش موجود في القائمة');
+  if (tests.length !== testIds.size) throw new Error('يوجد تحليل غير موجود في القائمة');
 
   // A package has one price; its lines carry their share so the bill still adds up.
   const listTotal = tests.reduce((sum, test) => sum + test.priceMinor, 0);

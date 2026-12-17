@@ -44,7 +44,7 @@ export default function PatientHome() {
       {/* a patient who just signed in is greeted by name, not by a wave: the
           emoji also depended on a font the device may not have */}
       <h1 className="mb-6 text-xl font-extrabold">
-        {me?.name ? `أهلاً، ${String(me.name).split(' ')[0]}` : 'أهلاً بيك'}
+        {me?.name ? `أهلاً، ${String(me.name).split(' ')[0]}` : 'أهلاً بك'}
       </h1>
 
       {/* Live queue card */}
@@ -90,8 +90,8 @@ export default function PatientHome() {
               the queue is empty because they have not arrived yet, so the nudge
               points at the visit they have */}
           {upcoming.length
-            ? <>مفيش دور حالي — <Link href="/patient/appointments" className="font-bold text-primary-text">زيارتك الجاية</Link> <DateText value={upcoming[0].date} time />، وسجّل حضورك في الاستقبال لما توصل.</>
-            : <>مفيش دور حالي — <Link href="/patient/doctors" className="font-bold text-primary-text">احجز دكتور</Link> وشوف رقمك في الطابور لايف.</>}
+            ? <>لا يوجد دور حالي — <Link href="/patient/appointments" className="font-bold text-primary-text">زيارتك الجاية</Link> <DateText value={upcoming[0].date} time />، وسجّل حضورك في الاستقبال لما توصل.</>
+            : <>لا يوجد دور حالي — <Link href="/patient/doctors" className="font-bold text-primary-text">احجز دكتور</Link> وشوف رقمك في الطابور لايف.</>}
         </div>
       )}
       {/* two lines, not a redesign: the balance and the last visit */}
@@ -99,12 +99,12 @@ export default function PatientHome() {
         <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
           {owedMinor > 0
             ? <>عليك <b className="font-mono text-ink">{fmtEGP(owedMinor)}</b> — <Link href="/patient/invoices" className="font-bold text-primary-text">الفواتير</Link></>
-            : <span className="text-soft">مفيش مستحقات عليك ✓</span>}
+            : <span className="text-soft">لا توجد مستحقات عليك ✓</span>}
         </div>
         <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm">
           {lastVisit
             ? <span className="text-soft">آخر زيارة: <DateText value={lastVisit.date} /> — {doctorName(lastVisit.doctor)}</span>
-            : <span className="text-soft">مفيش زيارات سابقة</span>}
+            : <span className="text-soft">لا توجد زيارات سابقة</span>}
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

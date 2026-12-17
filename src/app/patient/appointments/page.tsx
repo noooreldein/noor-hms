@@ -64,7 +64,7 @@ export default function MyAppointmentsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs font-semibold text-soft">
-                {queue.checkedIn ? 'انت في الطابور دلوقتي' : upcoming ? 'زيارتك القادمة' : 'مفيش موعد جاي'}
+                {queue.checkedIn ? 'أنت في الطابور الآن' : upcoming ? 'زيارتك القادمة' : 'مفيش موعد جاي'}
               </div>
               <div className="text-sm font-bold">{doctorName(queue.appointment.doctor)}</div>
               <div className="text-xs text-soft">

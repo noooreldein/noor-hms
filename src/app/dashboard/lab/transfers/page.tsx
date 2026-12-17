@@ -63,7 +63,7 @@ export default function TransfersPage() {
       load();
       if (openId === id) openTransfer(id);
     } catch (e: any) {
-      setErr(e?.message ?? 'مش عارف أعمل ده');
+      setErr(e?.message ?? 'تعذر تنفيذ الطلب');
     }
   };
 
@@ -76,7 +76,7 @@ export default function TransfersPage() {
       setCourier('');
       load();
     } catch (e: any) {
-      setErr(e?.message ?? 'مش عارف أعمل الصندوق');
+      setErr(e?.message ?? 'تعذر إنشاء الصندوق');
     }
   };
 
@@ -125,7 +125,7 @@ export default function TransfersPage() {
 
       {!!worklist.length && (
         <div className="rounded-2xl border border-line bg-surface">
-          <div className="border-b border-line px-3 py-2 text-xs font-extrabold text-soft">في المعمل، مش في صندوق</div>
+          <div className="border-b border-line px-3 py-2 text-xs font-extrabold text-soft">في المعمل، وليس في صندوق</div>
           <div className="divide-y divide-line">
             {worklist.map(w => (
               <label key={w.id} className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
@@ -159,7 +159,7 @@ export default function TransfersPage() {
             <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-soft">
               <span>{arabicCount(t.counts.total, COUNTS.sample)}</span>
               <span>{RECEIVED_AR} {num(t.counts.received)}</span>
-              {!!t.counts.packed && <span className="font-bold text-amber-700">لسه من غير رد {num(t.counts.packed)}</span>}
+              {!!t.counts.packed && <span className="font-bold text-amber-700">بلا رد بعد {num(t.counts.packed)}</span>}
               {!!t.counts.missing && <span className="font-bold text-red-700">مفقودة {num(t.counts.missing)}</span>}
               {!!t.counts.rejected && <span className="font-bold text-red-700">مرفوضة {num(t.counts.rejected)}</span>}
               {!!t.counts.other && <span>{num(t.counts.other)} حالة تانية</span>}
@@ -168,7 +168,7 @@ export default function TransfersPage() {
             </div>
           </button>
         ))}
-        {!transfers.length && <div className="py-8 text-center text-sm text-soft">مفيش صناديق لسه</div>}
+        {!transfers.length && <div className="py-8 text-center text-sm text-soft">لا توجد صناديق بعد</div>}
       </div>
 
       {openId && detail && (

@@ -47,7 +47,7 @@ export default function PatientLayout({ children }: { children: React.ReactNode 
         {verified === false && (
           <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warn bg-warn-fill px-4 py-3 text-sm text-warn-ink">
             <span>
-              بريدك لسه مش مؤكد — التأكيد مطلوب قبل ما نقدر نربط حسابك بملفك الطبي في العيادة.
+              بريدك غير مؤكد بعد — التأكيد مطلوب قبل ربط حسابك بملفك الطبي في العيادة.
             </span>
             {sent ? (
               <span className="text-xs font-bold">بعتنالك رابط التأكيد على بريدك ✓</span>

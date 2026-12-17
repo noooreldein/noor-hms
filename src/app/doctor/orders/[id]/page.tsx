@@ -17,7 +17,7 @@ export default function DoctorOrderPage() {
   const [err, setErr] = useState('');
   useEffect(() => {
     fetch(`/api/doctor/orders/${params.id}`)
-      .then(async r => { if (!r.ok) throw new Error((await r.json()).error ?? 'مش موجود'); return r.json(); })
+      .then(async r => { if (!r.ok) throw new Error((await r.json()).error ?? 'غير موجود'); return r.json(); })
       .then(setOrder).catch(e => setErr(e.message));
   }, [params.id]);
 
@@ -76,7 +76,7 @@ export default function DoctorOrderPage() {
 
       {!order.released && (
         <div className="rounded-xl border border-dashed border-line bg-canvas px-3 py-2 text-xs text-soft">
-          التقرير لسه ما خرجش من المعمل. القيم بتظهر هنا أول ما يتعتمد ويتخرج — مش قبل كده.
+          لم يصدر التقرير من المعمل بعد. تظهر القيم هنا بعد يتعتمد ويتخرج — مش قبل كده.
         </div>
       )}
 
@@ -94,7 +94,7 @@ export default function DoctorOrderPage() {
             <tr key={t.id} className="border-b border-line">
               <td className="py-1.5 text-ink">{t.name}</td>
               <td className="py-1.5 font-mono text-ink">
-                {t.result?.pending ? <span className="text-soft">لسه</span> : t.result ? num(t.result.value ?? '—') : <span className="text-soft">—</span>}
+                {t.result?.pending ? <span className="text-soft">قيد الاعتماد</span> : t.result ? num(t.result.value ?? '—') : <span className="text-soft">—</span>}
               </td>
               <td className="py-1.5 font-mono text-ink" dir="ltr">{t.result?.unit ?? t.unit ?? '—'}</td>
               <td className="py-1.5 font-mono text-soft" dir="ltr">
@@ -107,7 +107,7 @@ export default function DoctorOrderPage() {
         </tbody>
       </table>
 
-      <div className="text-[11px] text-soft">المعمل هو اللي بيعتمد التقرير ويخرجه. الطبيب بيقرا اللي خرج بس.</div>
+      <div className="text-[11px] text-soft">المعمل هو من يعتمد التقرير ويُفرجهه. الطبيب بيقرا اللي خرج بس.</div>
     </div>
   );
 }

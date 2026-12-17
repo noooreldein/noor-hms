@@ -81,7 +81,7 @@ export default function DoctorOrdersPage() {
             <div className="mt-1 text-[11px] text-soft">{arabicCount(o.tests.length, COUNTS.test)} · {o.tests.join(' · ')}</div>
           </Link>
         ))}
-        {!orders.length && <div className="py-8 text-center text-sm text-soft">مفيش طلبات لسه</div>}
+        {!orders.length && <div className="py-8 text-center text-sm text-soft">لا توجد طلبات بعد</div>}
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ function NewOrder({ patients, catalogue, onPlaced }: { patients: any[]; catalogu
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ patientId, testIds: picked }),
     });
-    if (!res.ok) { setErr((await res.json().catch(() => ({}))).error ?? 'مش عارف أبعت الطلب'); return; }
+    if (!res.ok) { setErr((await res.json().catch(() => ({}))).error ?? 'تعذر إرسال الطلب'); return; }
     setPicked([]); setPatientId(''); setOpen(false); onPlaced();
   };
   return (
@@ -115,7 +115,7 @@ function NewOrder({ patients, catalogue, onPlaced }: { patients: any[]; catalogu
       </button>
       {open && (
         <div className="space-y-2 border-t border-line p-3">
-          {!patients.length && <div className="text-xs text-soft">لسه مفيش مرضى ليك في المعمل ده.</div>}
+          {!patients.length && <div className="text-xs text-soft">لا يوجد مرضى مسجلون لك في هذا المعمل بعد.</div>}
           <select value={patientId} onChange={e => setPatientId(e.target.value)} className="w-full rounded-lg border border-line px-2 py-1.5 text-sm text-ink">
             <option value="">اختار المريض</option>
             {patients.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}

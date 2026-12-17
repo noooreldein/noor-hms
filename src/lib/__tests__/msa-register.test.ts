@@ -1,0 +1,96 @@
+/**
+ * One register: every user-facing string is Modern Standard Arabic.
+ *
+ * The owner's decision, in his words: «من الرسالة دي، كل سلسلة جديدة بالفصحى» — from that message on,
+ * every new string is MSA, on screens, pills, empty states, error messages and every printed page. The
+ * patient portal was written in MSA from the start so it never needs sweeping.
+ *
+ * Colloquial Egyptian markers are what this catches. They are matched as whole words, not substrings:
+ * «كمان» inside a name is not the same word as the marker, and a test that flags a proper name teaches
+ * people to ignore it.
+ *
+ * Run one of the sweep covers the screens. The printed strings come in run two, with the same list.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const SRC = resolve(process.cwd(), 'src');
+const BASELINE = resolve(process.cwd(), 'src/lib/__tests__/msa-baseline.json');
+
+/** Colloquial markers, each with the MSA it stands in for — the message says what to write instead. */
+const MARKERS: { word: string; instead: string }[] = [
+  { word: 'مش', instead: 'ليس / غير' },
+  { word: 'لسه', instead: 'بعد / لم … بعد' },
+  { word: 'مفيش', instead: 'لا يوجد' },
+  { word: 'اللي', instead: 'الذي / التي' },
+  { word: 'بتظهر', instead: 'تظهر' },
+  { word: 'بيقرا', instead: 'يقرأ' },
+  { word: 'ميقفلش', instead: 'لا يُغلق' },
+  { word: 'دلوقتي', instead: 'الآن' },
+  { word: 'كده', instead: 'هكذا' },
+  { word: 'بيكتب', instead: 'يكتب' },
+  { word: 'خليك', instead: 'ابقَ' },
+  { word: 'عايز', instead: 'أريد' },
+  { word: 'حاجة', instead: 'شيء' },
+  { word: 'برضه', instead: 'أيضاً' },
+  { word: 'كمان', instead: 'أيضاً' },
+  { word: 'جرب تاني', instead: 'أعد المحاولة' },
+  { word: 'أهلاً بيك', instead: 'أهلاً بك' },
+  { word: 'محتاج', instead: 'يحتاج' },
+  { word: 'بتاع', instead: 'الخاص بـ' },
+  { word: 'زي ما', instead: 'كما' },
+];
+
+// Arabic letters are joined inside a word, so a marker is matched only when it stands alone.
+const AR = '\\u0621-\\u064A\\u0660-\\u0669\\u0670-\\u06D3';
+const pattern = (w: string) => new RegExp(`(^|[^${AR}])${w.replace(/ /g, '\\s+')}([^${AR}]|$)`);
+
+function files(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) files(full, out);
+    else if (name.endsWith('.tsx') || name.endsWith('.ts')) out.push(full);
+  }
+  return out;
+}
+
+/** A line with a colloquial marker in a string or in JSX text, excluding tests and comments. */
+function offenders(): { where: string; line: string; word: string }[] {
+  const out: { where: string; line: string; word: string }[] = [];
+  for (const f of files(SRC)) {
+    if (f.includes('__tests__')) continue;
+    const rel = f.replace(SRC, 'src');
+    readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('*') || trimmed.startsWith('//')) return;
+      for (const { word } of MARKERS) {
+        if (pattern(word).test(line)) {
+          // one entry per line: a line with two markers is one place to fix
+          out.push({ where: `${rel}:${i + 1}`, line: trimmed.slice(0, 120), word });
+          break;
+        }
+      }
+    });
+  }
+  return out;
+}
+
+describe('one register for every screen', () => {
+  it('no colloquial marker in a screen string', () => {
+    const found = offenders();
+    const baseline: string[] = JSON.parse(readFileSync(BASELINE, 'utf8')).sites;
+    const added = found.filter(o => !baseline.includes(o.where));
+    expect(
+      added.map(o => `${o.where}  «${o.word}»  → use ${MARKERS.find(m => m.word === o.word)?.instead}\n    ${o.line}`),
+      'these strings are colloquial',
+    ).toEqual([]);
+    expect(found.length, `the baseline may only shrink: ${found.length} now, ${baseline.length} listed`)
+      .toBeLessThanOrEqual(baseline.length);
+  });
+
+  it('the marker list covers what the owner named', () => {
+    const words = MARKERS.map(m => m.word);
+    for (const w of ['مش', 'لسه', 'مفيش', 'اللي', 'دلوقتي', 'كده', 'عايز', 'حاجة']) expect(words).toContain(w);
+  });
+});

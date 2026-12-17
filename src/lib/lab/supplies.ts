@@ -50,7 +50,7 @@ export async function createSupply(
   if (!code) throw new Error('اكتب كود الصنف');
   if (!nameAr) throw new Error('اكتب اسم الصنف');
   const category = (input.category ?? 'REAGENT').toUpperCase();
-  if (!SUPPLY_CATEGORIES.includes(category as SupplyCategory)) throw new Error('نوع الصنف مش معروف');
+  if (!SUPPLY_CATEGORIES.includes(category as SupplyCategory)) throw new Error('نوع الصنف غير معروف');
   return prisma.labSupply.create({
     data: {
       clinicId,
@@ -76,11 +76,11 @@ export async function receiveLot(
   if (!lotNo) throw new Error('اكتب رقم اللوط');
   const quantity = positiveInt(input.quantity, 'الكمية');
   const expiresOn = input.expiresOn ? new Date(input.expiresOn) : null;
-  if (expiresOn && Number.isNaN(expiresOn.getTime())) throw new Error('تاريخ الانتهاء مش مفهوم');
+  if (expiresOn && Number.isNaN(expiresOn.getTime())) throw new Error('تاريخ الانتهاء غير مفهوم');
 
   return prisma.$transaction(async tx => {
     const supply = await tx.labSupply.findFirst({ where: { id: supplyId, clinicId }, select: { id: true } });
-    if (!supply) throw new Error('الصنف مش موجود');
+    if (!supply) throw new Error('الصنف غير موجود');
     const existing = await tx.labSupplyLot.findUnique({ where: { supplyId_lotNo: { supplyId, lotNo } } });
     if (existing) throw new Error(`اللوط ${lotNo} متسجل خلاص — سجّل الاستلام كمحرك جديد على نفس اللوط`);
 
@@ -106,12 +106,12 @@ export async function moveStock(
   lotId: string,
   input: { kind: MovementKind; quantity: number; byName?: string | null; note?: string | null; on?: Date },
 ) {
-  if (!MOVEMENT_KINDS.includes(input.kind)) throw new Error('نوع الحركة مش معروف');
+  if (!MOVEMENT_KINDS.includes(input.kind)) throw new Error('نوع الحركة غير معروف');
   // the sign is the direction: received is positive, consumption and disposal are negative, and a
   // count correction may go either way
   const quantity = Math.trunc(Number(input.quantity));
   if (!Number.isFinite(quantity) || quantity === 0) throw new Error('الكمية لازم تكون رقم غير صفر');
-  if (input.kind === 'RECEIVED' && quantity < 0) throw new Error('الاستلام بيزوّد مش بيقلل');
+  if (input.kind === 'RECEIVED' && quantity < 0) throw new Error('الاستلام يزيد الكمية ولا ينقصها');
   if ((input.kind === 'CONSUMED' || input.kind === 'DISPOSED') && quantity > 0) throw new Error('السحب والإعدام بيقللوا المخزون');
   if (input.kind === 'DISPOSED' && !input.note?.trim()) throw new Error('لازم سبب للإعدام');
 
@@ -120,15 +120,15 @@ export async function moveStock(
       where: { id: lotId, clinicId },
       include: { supply: { select: { nameAr: true, unit: true } } },
     });
-    if (!lot) throw new Error('اللوط مش موجود');
+    if (!lot) throw new Error('اللوط غير موجود');
 
     const at = input.on ?? new Date();
     if (input.kind === 'CONSUMED' && lot.expiresOn && lot.expiresOn.getTime() < at.getTime()) {
-      throw new Error(`اللوط ${lot.lotNo} منتهي — يتعدم مش يتستهلك`);
+      throw new Error(`اللوط ${lot.lotNo} منتهي — يُعدم ولا يُستهلك`);
     }
     const after = lot.onHand + quantity;
     if (after < 0) {
-      throw new Error(`اللوط فيه ${lot.onHand} ${lot.supply.unit} بس — مش ممكن تسحب ${quantity}`);
+      throw new Error(`اللوط فيه ${lot.onHand} ${lot.supply.unit} فقط — لا يمكن سحب ${quantity}`);
     }
     const updated = await tx.labSupplyLot.update({ where: { id: lot.id }, data: { onHand: after } });
     await tx.labSupplyMovement.create({

@@ -138,6 +138,6 @@ export async function doctorPlaceOrder(clinicId: string, doctorId: string, input
     where: { clinicId, orderingDoctorId: doctorId, patientId: input.patientId },
     select: { id: true },
   });
-  if (!owns) throw new Error('المريض ده مش من مرضاك — كلم المعمل يضيفه');
+  if (!owns) throw new Error('هذا المريض ليس من مرضاك — تواصل مع المعمل لإضافته');
   return createOrder(clinicId, { patientId: input.patientId, testIds: input.testIds, orderingDoctorId: doctorId });
 }

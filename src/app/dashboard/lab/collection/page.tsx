@@ -70,14 +70,14 @@ export default function CollectionPage() {
       setMissing(null);
       load();
     } catch (e: any) {
-      setError(e?.message ?? 'مش قادر أسجل الحركة');
+      setError(e?.message ?? 'تعذر تسجيل الحركة');
     }
   }
 
   const byCollector = useMemo(() => {
     const map = new Map<string, Visit[]>();
     for (const v of visits ?? []) {
-      const key = v.collectorName ?? 'مش مسندة';
+      const key = v.collectorName ?? 'غير مسندة';
       map.set(key, [...(map.get(key) ?? []), v]);
     }
     return [...map.entries()];
@@ -130,7 +130,7 @@ export default function CollectionPage() {
       {visits === null && <div className="rounded-2xl border border-line bg-surface px-3 py-8 text-center text-sm text-soft">بيحمّل…</div>}
       {visits && !visits.length && (
         <div className="rounded-2xl border border-line bg-surface px-3 py-10 text-center text-sm text-soft">
-          مفيش زيارات منزل في اليوم ده
+          لا توجد زيارات منزلية في هذا اليوم
         </div>
       )}
 
@@ -140,7 +140,7 @@ export default function CollectionPage() {
             <div className="text-sm font-extrabold text-ink">{name}</div>
             <div className="flex items-center gap-2 text-[11px] text-soft">
               <span>{arabicCount(list.length, COUNTS.visit)}</span>
-              <a href={`/dashboard/lab/collection/route?day=${day}&collector=${encodeURIComponent(name === 'مش مسندة' ? '' : name)}`}
+              <a href={`/dashboard/lab/collection/route?day=${day}&collector=${encodeURIComponent(name === 'غير مسندة' ? '' : name)}`}
                 target="_blank" rel="noreferrer" className="rounded-lg border border-line px-2 py-1 font-bold text-soft">
                 ورقة توزيعه
               </a>
@@ -200,7 +200,7 @@ export default function CollectionPage() {
         <Modal title={`إسناد زيارة — ${assigning.patient.name}`} onClose={() => setAssigning(null)} width={440}>
           <div className="grid gap-2">
             <label className="block">
-              <span className="mb-1 block text-[11px] font-bold text-soft">اللي هيسحب</span>
+              <span className="mb-1 block text-[11px] font-bold text-soft">المسؤول عن السحب</span>
               <input value={collector} onChange={e => setCollector(e.target.value)} placeholder="اسم فني السحب"
                 className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
             </label>
@@ -220,7 +220,7 @@ export default function CollectionPage() {
           <div className="grid gap-2">
             <label className="block">
               <span className="mb-1 block text-[11px] font-bold text-soft">السبب</span>
-              <input value={reason} onChange={e => setReason(e.target.value)} placeholder="مفيش حد في البيت، العنوان غلط…"
+              <input value={reason} onChange={e => setReason(e.target.value)} placeholder="لا يوجد أحد في المنزل، العنوان غير صحيح…"
                 className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
             </label>
             <button onClick={() => move(missing, 'miss', { reason })}

@@ -78,7 +78,7 @@ export default function SuppliesPage() {
       await api(`/api/lab/supplies/${id}`, { method: 'POST', body });
       load();
       if (openId === id) openItem(id);
-    } catch (e: any) { setErr(e?.message ?? 'مش عارف أعمل ده'); }
+    } catch (e: any) { setErr(e?.message ?? 'تعذر تنفيذ الطلب'); }
   };
 
   const create = async () => {
@@ -88,7 +88,7 @@ export default function SuppliesPage() {
       setAddOpen(false);
       setForm({ code: '', nameAr: '', category: 'REAGENT', unit: 'علبة', supplier: '', reorderAt: '' });
       load();
-    } catch (e: any) { setErr(e?.message ?? 'مش عارف أضيف الصنف'); }
+    } catch (e: any) { setErr(e?.message ?? 'تعذر إضافة الصنف'); }
   };
 
   const supplies = data?.supplies ?? [];
@@ -157,14 +157,14 @@ export default function SuppliesPage() {
               {s.belowReorder && <span className="font-bold text-amber-700">وصل حد الطلب</span>}
               {!!s.expiredLots && (
                 <span className="font-bold text-red-700">
-                  {arabicCount(s.expiredLots, COUNTS.lot)} منتهي — {num(s.onHand - s.usableOnHand)} {s.unit} مش من المخزون
+                  {arabicCount(s.expiredLots, COUNTS.lot)} منتهي — {num(s.onHand - s.usableOnHand)} {s.unit} ليست من المخزون
                 </span>
               )}
               {!!s.soonLots && <span className="font-bold text-amber-700">{arabicCount(s.soonLots, COUNTS.lot)} ينتهي قريب</span>}
             </div>
           </button>
         ))}
-        {!supplies.length && <div className="py-8 text-center text-sm text-soft">مفيش أصناف على الرف لسه</div>}
+        {!supplies.length && <div className="py-8 text-center text-sm text-soft">لا توجد أصناف على الرف بعد</div>}
       </div>
 
       {openId && detail && (
@@ -208,7 +208,7 @@ export default function SuppliesPage() {
                   )}
                 </div>
               ))}
-              {!detail.lots.length && <div className="py-4 text-center text-xs text-soft">مفيش لوطات مسجلة للصنف ده</div>}
+              {!detail.lots.length && <div className="py-4 text-center text-xs text-soft">لا توجد لوطات مسجلة للصنف ده</div>}
             </div>
           </div>
         </div>
