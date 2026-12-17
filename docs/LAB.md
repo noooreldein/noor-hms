@@ -524,3 +524,22 @@ run, never wraps it, and uses tabular figures. `phone-bidi.test.ts` counts every
 `dir="ltr"` against a baseline that may only shrink; a new raw value fails the build with its file and
 line. No patient-facing screen and no printed page is in that baseline — the 40 remaining sites are
 the desk's own screens, and each conversion shortens the list.
+
+## An edition's own files live in src/editions, and the copies are build output
+
+The clinic edition's pharmacy, prescriptions, visits and vitals files used to sit in the tracked tree
+at `src/app/...`. The lab prepare step removes the other edition's files from the working tree so the
+build cannot include them — which made every session start with seven tracked-file deletions that one
+`git add -A` would have committed, taking the clinic's files off the branch. It nearly happened twice,
+and a rule kept in my head is not a guard.
+
+They live in `src/editions/clinic/src/` now, where that edition's other exclusive files already were,
+and every copy the prepare step makes is gitignored (with `[id]` segments escaped: gitignore reads
+brackets as a character class, which is how the first version of the list silently failed). A prepare
+changes no tracked file at all: `git status` is empty after `prepare lab` and after `prepare clinic`,
+and both suites are green in the tree each prepare produces — 452 in the lab, 491 in the clinic.
+
+`scripts/check-edition-commit.mjs` and `.githooks/pre-commit` remain as a second line: the hook refuses
+a commit that deletes tracked files unless `EDITION_PRUNE=1` says the deletion is intended. It is a
+second line rather than the guard because this environment disables hooks (`core.hooksPath` is set to
+`/dev/null`); the durable fix is that there is nothing left to delete.

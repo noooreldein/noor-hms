@@ -78,23 +78,22 @@ src/lib/edition-capabilities.ts
 src/lib/edition-clinical.ts
 src/lib/edition-extras.ts
 
-# Edition copies. The source of truth is src/editions/<edition>/src/ and `node scripts/edition.mjs
-# prepare` copies it into place; the copies are build output and are never committed. They used to be
-# tracked, which made every prepare look like a deletion of the other edition's files and put them one
-# `git add -A` away from leaving the branch.
-src/app/api/dispenses/[id]/route.ts
-src/app/api/dispenses/[id]/void/route.ts
+# Edition copies. The source of truth is src/editions/<edition>/src/ and the prepare step copies it
+# into place; the copies are build output and are never committed. Path segments are escaped because
+# gitignore reads [id] as a character class.
+src/app/api/dispenses/\[id\]/route.ts
+src/app/api/dispenses/\[id\]/void/route.ts
 src/app/api/dispenses/route.ts
-src/app/api/medicines/[id]/movements/route.ts
-src/app/api/medicines/[id]/route.ts
-src/app/api/medicines/[id]/stock/route.ts
+src/app/api/medicines/\[id\]/movements/route.ts
+src/app/api/medicines/\[id\]/route.ts
+src/app/api/medicines/\[id\]/stock/route.ts
 src/app/api/medicines/route.ts
 src/app/api/patient/prescriptions/route.ts
-src/app/api/patients/[id]/visits/[visitId]/route.ts
-src/app/api/patients/[id]/visits/route.ts
-src/app/api/patients/[id]/vitals/route.ts
-src/app/api/prescriptions/[id]/pdf/route.ts
-src/app/api/prescriptions/[id]/route.ts
+src/app/api/patients/\[id\]/visits/\[visitId\]/route.ts
+src/app/api/patients/\[id\]/visits/route.ts
+src/app/api/patients/\[id\]/vitals/route.ts
+src/app/api/prescriptions/\[id\]/pdf/route.ts
+src/app/api/prescriptions/\[id\]/route.ts
 src/app/api/prescriptions/route.ts
 src/app/dashboard/pharmacy/page.tsx
 src/app/dashboard/prescriptions/page.tsx
