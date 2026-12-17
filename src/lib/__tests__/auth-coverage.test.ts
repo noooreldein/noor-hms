@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { middleware, config } from '@/middleware';
+import { IS_LAB } from '@/lib/edition';
 import { signSessionToken, type SessionPayload } from '@/lib/auth-edge';
 
 const APP = resolve(process.cwd(), 'src/app');
@@ -96,11 +97,14 @@ describe('the gate lets the right people in', () => {
     expect(passed(await ask('/'))).toBe(true);
   });
 
-  it('a review link opens for a stranger holding a token', async () => {
+  it('a review link opens for a stranger holding a token, in the edition that has reviews', async () => {
     // the page is public on purpose; the token in the URL is the credential and
     // /api/public/review refuses a bad or spent one. A licence check is not a
-    // session check, and neither may be mistaken for the other here.
-    expect(passed(await ask('/review/any-token-value'))).toBe(true);
+    // session check, and neither may be mistaken for the other here. The lab
+    // edition has no appointments and therefore no review link: there it is 404.
+    const res = await ask('/review/any-token-value');
+    if (IS_LAB) expect(res!.headers.get('x-middleware-rewrite')).toContain('/__not-in-this-edition');
+    else expect(passed(res)).toBe(true);
   });
 
   it('a referring doctor with a session reaches their orders', async () => {

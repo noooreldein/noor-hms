@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken } from '@/lib/auth-edge';
 import { blockedFeature, FEATURE_NAMES, planLabel, verifyLicense } from '@/lib/license-edge';
+import { IS_LAB } from '@/lib/edition';
+import { labHides } from '@/lib/lab-hidden';
 
 /** Route protection for both sides: clinic users + patient users. */
 export async function middleware(req: NextRequest) {
@@ -69,6 +71,20 @@ export async function middleware(req: NextRequest) {
   }
   if (patientSession && isPatientAuthPage) {
     return NextResponse.redirect(new URL('/patient', req.url));
+  }
+
+  // ---- the lab edition does not have the clinic's patient screens ----
+  // After the session checks, so a signed-out visitor is still sent to sign in
+  // rather than told a page does not exist; and here rather than inside each page,
+  // so the refusal carries a 404 status. A page-level notFound() was giving the
+  // body without the status on some routes, and a client that reads the status
+  // saw success.
+  if (labHides(pathname)) {
+    return NextResponse.rewrite(new URL('/__not-in-this-edition', req.url));
+  }
+  // the lab's patient home is their orders, not the clinic dashboard
+  if (IS_LAB && pathname === '/patient') {
+    return NextResponse.redirect(new URL('/patient/lab', req.url));
   }
 
   // hand downstream only the payload we verified; never a client-supplied one
