@@ -642,6 +642,30 @@ money.ts fails, and so does turning a …Minor value into pounds with `toFixed(0
 its own entry point, `moneyText`, because a PDF line is drawn left to right and needs the digits before
 the currency — same formatter, different order, and only one place that knows either.
 
+## One command per edition, and the checks that belong to it
+
+`bash scripts/verify.sh clinic` and `bash scripts/verify.sh lab`. The edition decides three things and
+nothing else forks: which schema migrates from zero, which edition's files are prepared, and which
+app-level checks run at the end. The clinic harness registers the first clinic, so it belongs to the
+clinic; the lab's two print doors and its approved report belong to the lab.
+
+Two things this found the first time it ran, both worth keeping:
+
+- **A stale `.next` reads as a type error.** Next writes the route types it typechecks against into
+  `.next/types`, so a tree prepared for one edition and typechecked with the other edition's `.next`
+  fails on pages that no longer exist. The directory is cleared after prepare; the build regenerates it.
+- **A drifted harness reports a defect that does not exist.** Two clinic harness checks were older than
+  the routes: one read `shift.id` where the route answers `row.id`, and one posted a purchase without the
+  expiry the route requires. Both read as product failures and neither was one. The owner's rule, in his
+  words: *«Treat scripts/ as product code — when a route's response shape changes, the harness changes in
+  the same commit, or the gate becomes noise.»* After the second false alarm people stop reading it.
+
+The lab's gate ends with two checks that only exist there, and they cover different things:
+`scripts/check-doors.mjs` proves the lab's screen and the doctor's portal print the same document (and
+that the other doctor is refused it), and `scripts/check-report-golden.mjs` proves the document is still
+the one that was approved — the case the doors check is blind to, because a change in `<ReportDocument>`
+moves both doors together and the diff still passes.
+
 ## Printed reports are rendered, not printed by a browser
 
 A PDF that comes out of Chrome's print pipeline writes Arabic in visual order: a haraka detaches from
