@@ -50,8 +50,15 @@ export default function DoctorOrderPage() {
           <div className="text-xs text-soft">
             {order.patient?.gender ?? ''}
             {age != null ? ` · ${num(age)} سنة` : ''}
+            {order.patient?.fileNo != null ? ` · رقم الملف ${num(order.patient.fileNo)}` : ''}
             {order.reportNo ? ` · ${heading} #${num(order.reportNo)}` : ''}
-            {' · '}{dayOf(order.orderedAt)} · {order.doctor?.name}
+          </div>
+          <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
+            <span>تاريخ الطلب {dayOf(order.orderedAt)}</span>
+            {order.collectedAt && <span>سحب العينة {dayOf(order.collectedAt)}</span>}
+            {order.receivedAt && <span>استلام المعمل {dayOf(order.receivedAt)}</span>}
+            {order.releasedAt && <span>تاريخ الإفراج {dayOf(order.releasedAt)}</span>}
+            <span>{order.doctor?.name}</span>
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -59,7 +66,7 @@ export default function DoctorOrderPage() {
             {order.released ? 'التقرير خرج' : 'لم يُعتمد بعد'}
           </Badge>
           {order.released && (
-            <div className="text-[10px] text-soft">
+            <div className="whitespace-nowrap text-[10px] text-soft">
               اعتمده {order.approvedBy ?? '—'}
               {order.approvedAt ? ` · ${dayOf(order.approvedAt)} الساعة ${clock(order.approvedAt)}` : ''}
             </div>

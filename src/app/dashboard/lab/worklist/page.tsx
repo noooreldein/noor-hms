@@ -18,6 +18,7 @@ interface Row {
   orderId: string;
   orderLineId: string;
   patientName: string;
+  patientFileNo?: number | null;
   testName: string;
   section: string;
   priority: 'STAT' | 'URGENT' | 'ROUTINE' | string;
@@ -182,7 +183,10 @@ export default function WorklistPage() {
                   <tr key={r.orderLineId}
                     onClick={() => { if (r.barcode) router.push(`/dashboard/lab/entry/${encodeURIComponent(r.barcode)}`); }}
                     className={`border-t border-line hover:bg-primary-50/60 ${r.barcode ? 'cursor-pointer' : ''}`}>
-                    <td className="td font-bold">{r.patientName}</td>
+                    <td className="td font-bold">
+                      {r.patientName}
+                      {r.patientFileNo != null && <span className="ms-1 font-mono text-[11px] font-normal text-soft">#{r.patientFileNo}</span>}
+                    </td>
                     <td className="td">
                       {r.testName}
                       <span className="ms-1 hidden text-xs text-soft sm:inline">{r.section}</span>

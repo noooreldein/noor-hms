@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
   const order = await prisma.labOrder.findFirst({
     where: { id: params.orderId, clinicId: session.clinicId!, deletedAt: null },
     include: {
-      patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true, nationalId: true } },
+      patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true, nationalId: true, fileNo: true } },
       specimens: { select: { barcode: true, specimenType: true, container: true, status: true, collectedAt: true, receivedAt: true } },
       lines: {
         include: {
@@ -88,6 +88,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orderId: st
       collectedAt: sp.collectedAt, receivedAt: sp.receivedAt,
     })),
     // the patient's own identifier: a name is not unique and a lab knows it
-    patientFileNo: order.patient.id.slice(-6).toUpperCase(),
+    // the lab's own file number; never a fragment of a database id
+    patientFileNo: order.patient.fileNo == null ? '—' : String(order.patient.fileNo),
   });
 }

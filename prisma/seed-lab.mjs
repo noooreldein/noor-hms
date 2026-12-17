@@ -156,6 +156,8 @@ async function main() {
     people.push(await prisma.patient.create({
       data: {
         clinicId: clinic.id, name, phone, gender,
+        // the lab's own file number, in creation order — the same rule the app applies
+        fileNo: i + 1,
         birthDate: new Date(`${1970 + i * 6}-0${(i % 8) + 1}-1${i % 9}T00:00:00+02:00`),
         nameNorm: name.replace(/\s+/g, ' ').trim(),
         phoneNorm: phone.replace(/\D/g, ''),

@@ -57,8 +57,14 @@ export async function POST(req: NextRequest) {
     if (clash) return bad(`الرقم القومي مسجل بالفعل للمريض: ${clash.name}`);
   }
 
-  const patient = await prisma.patient.create({
-    data: { ...(write.data as Record<string, unknown>), clinicId: cid } as never,
+  // the file number is the lab's own sequence, assigned once, inside the same transaction that
+  // creates the patient: a patient without a file number cannot be quoted over the phone
+  const { nextFileNo } = await import('@/lib/patient-file-no');
+  const patient = await prisma.$transaction(async tx => {
+    const fileNo = await nextFileNo(cid, tx);
+    return tx.patient.create({
+      data: { ...(write.data as Record<string, unknown>), clinicId: cid, fileNo } as never,
+    });
   });
 
   await recordAudit({

@@ -41,6 +41,9 @@ export function patientSearchConditions(query: string): Prisma.PatientWhereInput
   if (digits.length >= 2) {
     conditions.push({ phoneNorm: { startsWith: digits } });
     conditions.push({ nationalId: { startsWith: digits } });
+    // the file number is what a patient quotes on the phone, so reception searches it too
+    const fileNo = Number(digits);
+    if (Number.isInteger(fileNo)) conditions.push({ fileNo });
   }
   return conditions;
 }

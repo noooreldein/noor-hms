@@ -388,3 +388,20 @@ a blank column to be interpreted.
 
 A doctor orders only for a patient who is already theirs (someone they have sent before), and the new
 order carries their name as the ordering doctor.
+
+## The patient's file number
+
+The number a receptionist says out loud and a patient quotes on the phone is the lab's own sequence:
+per clinic, from 1, assigned in creation order, never reused, unique per clinic. It is printed on the
+report header and on the paper, shown on the worklist, and searched at reception.
+
+It is not a database id and must never be derived from one. The printed report used to carry
+`patient.id.slice(-6).toUpperCase()` under the word «ملف»: it looked like a file number, could
+collide, could not be searched reliably, exposed part of an internal key, and would change for every
+patient if the id scheme ever changed. Nothing about it looked broken, which is what made it the
+worst defect on the paper.
+
+## The paper is Arabic
+
+The authorisation footer on the printed report is Arabic: «أُدخلت من الجهاز … اعتمدها … في …». A device
+name stays Latin because «Cobas c311» is a proper name; everything around it is Arabic.

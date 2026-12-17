@@ -70,8 +70,11 @@ export async function doctorOrder(clinicId: string, doctorId: string, orderId: s
   const order = await prisma.labOrder.findFirst({
     where: { id: orderId, clinicId, orderingDoctorId: doctorId, deletedAt: null },
     include: {
-      patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true } },
+      patient: { select: { id: true, name: true, gender: true, birthDate: true, phone: true, fileNo: true } },
       lines: { orderBy: { id: 'asc' } },
+      // the paper carries order, collection, lab receipt and release as four separate facts, and
+      // the screen must not be shorter than the paper
+      specimens: { select: { collectedAt: true, receivedAt: true }, orderBy: { collectedAt: 'asc' } },
     },
   });
   if (!order) return null;
@@ -87,6 +90,8 @@ export async function doctorOrder(clinicId: string, doctorId: string, orderId: s
     status: order.status,
     priority: order.priority,
     orderedAt: order.orderedAt,
+    collectedAt: order.specimens.find(sp => sp.collectedAt)?.collectedAt ?? null,
+    receivedAt: order.specimens.find(sp => sp.receivedAt)?.receivedAt ?? null,
     patient: order.patient,
     doctor,
     released: states.length > 0 && states.every(r => r.status === 'RELEASED'),

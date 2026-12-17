@@ -123,6 +123,9 @@ model Patient {
   nameNorm      String              @default("")
   /// Digits-only phone for tolerant search.
   phoneNorm     String              @default("")
+  /// The lab's own file number, sequential per clinic: the number a receptionist says out loud
+  /// and a patient quotes on the phone. Assigned once, in creation order, and never reused.
+  fileNo        Int?
   createdAt     DateTime            @default(now())
   /// Soft delete: hidden from every read, restorable by the clinic.
   deletedAt     DateTime?

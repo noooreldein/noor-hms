@@ -84,7 +84,6 @@ export default function ReportPage() {
   const style: string = data.lab.numeralStyle ?? 'LATIN';
   const tz: string = data.lab.timezone ?? 'Africa/Cairo';
   const fmt = (iso: string | null) => stamp(iso, style, tz);
-  const fmtEn = (iso: string | null) => stampEn(iso, tz);
 
   // Two scripts on one line reorder each other, so each language gets its own line.
   return (
@@ -126,7 +125,7 @@ export default function ReportPage() {
             <span className="font-bold text-ink">{data.patient.name}</span>
             <span className="text-soft"> · {data.patient.gender} · {age(data.patient.birthDate)}</span>
             <div className="mt-0.5 text-[11px] text-soft">
-              ملف: <span dir="ltr" className="font-mono">{data.patientFileNo}</span>
+              رقم الملف: <span dir="ltr" className="font-mono">{data.patientFileNo}</span>
               {data.patient.nationalId && <> · قومي: <span dir="ltr" className="font-mono">{digits(data.patient.nationalId, style)}</span></>}
             </div>
           </div>
@@ -183,15 +182,20 @@ export default function ReportPage() {
           </tbody>
         </table>
 
-        <div className="mt-2 text-[10px] text-soft" dir="ltr">
+        {/* The paper a patient carries is Arabic. The machine keeps its own name in Latin because
+            «Cobas c311» is a proper name; everything around it is Arabic, in the product's register. */}
+        <div className="mt-2 space-y-0.5 text-[10px] text-soft">
           {data.lines.map((l: any, i: number) => (
             <div key={i}>
-              {l.testNameEn || l.testName}: entered by {l.source === 'INSTRUMENT'
-                ? `instrument${l.instrumentName ? ` (${l.instrumentName})` : ''}`
-                : transliterate(l.enteredByName) || '—'}
-              {' · '}authorised by {transliterate(l.authorisedByName) || '—'}
-              {l.authorisationPolicy ? ` (${l.authorisationPolicy === 'SELF' ? 'single authoriser' : 'second person'})` : ''}
-              {' '}on {fmtEn(l.authorisedAt)}
+              {l.testName}:
+              {l.source === 'INSTRUMENT' ? (
+                <> أُدخلت من الجهاز{l.instrumentName ? <> <span dir="ltr" className="font-mono">{l.instrumentName}</span></> : null}</>
+              ) : (
+                <> أُدخلت بواسطة {transliterate(l.enteredByName) || '—'}</>
+              )}
+              {' · '}اعتمدها {transliterate(l.authorisedByName) || '—'}
+              {l.authorisationPolicy ? ` (${l.authorisationPolicy === 'SELF' ? 'اعتماد شخص واحد' : 'اعتماد شخص ثانٍ'})` : ''}
+              {l.authorisedAt ? <> في {fmt(l.authorisedAt)}</> : null}
             </div>
           ))}
         </div>
@@ -232,7 +236,9 @@ export default function ReportPage() {
           {data.order.releasedAt ? (
             <>
               <div>هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونياً في {fmt(data.order.releasedAt)}. أي تعديل بعد الإفراج يظهر كتقرير معدَّل ويحمل سببه.</div>
-              <div className="mt-0.5" dir="ltr">Released electronically on {fmtEn(data.order.releasedAt)}. Any amendment after release is marked as such.</div>
+              <div className="mt-0.5">
+                صدر إلكترونيًا في {fmt(data.order.releasedAt)}. وأي تعديل بعد الإفراج يُثبت على أنه تعديل.
+              </div>
             </>
           ) : (
             <>

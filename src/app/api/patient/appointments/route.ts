@@ -116,11 +116,13 @@ export async function POST(req: NextRequest) {
         linked = true;
       } else {
         verificationRequired = decision.kind === 'create' && decision.reason === 'unverified';
+        const { nextFileNo } = await import('@/lib/patient-file-no');
         patient = await tx.patient.create({
           data: {
             clinicId: doctor.clinicId, patientUserId: me.id,
             name: me.name, phone: me.phone, email: me.email,
             gender: me.gender, birthDate: me.birthDate,
+            fileNo: await nextFileNo(doctor.clinicId, tx),
           },
         });
       }

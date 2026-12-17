@@ -235,6 +235,7 @@ export interface WorklistRow {
   orderLineId: string;
   patientId: string;
   patientName: string;
+  patientFileNo?: number | null;
   testId: string;
   testName: string;
   section: string;
@@ -260,7 +261,7 @@ export async function worklist(clinicId: string, section?: string): Promise<Work
       order: {
         select: {
           id: true, patientId: true, priority: true, orderedAt: true,
-          patient: { select: { name: true } },
+          patient: { select: { name: true, fileNo: true } },
           specimens: { select: { barcode: true, specimenType: true, container: true } },
         },
       },
@@ -277,6 +278,7 @@ export async function worklist(clinicId: string, section?: string): Promise<Work
       orderLineId: line.id,
       patientId: line.order.patientId,
       patientName: line.order.patient.name,
+      patientFileNo: (line.order.patient as { fileNo?: number | null }).fileNo ?? null,
       testId: line.test.id,
       testName: line.test.nameAr,
       section: line.test.section,

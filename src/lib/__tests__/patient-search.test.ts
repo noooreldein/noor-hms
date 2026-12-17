@@ -44,6 +44,8 @@ describe('search keys fold how people actually type', () => {
       { nameNorm: { contains: '0101' } },
       { phoneNorm: { startsWith: '0101' } },
       { nationalId: { startsWith: '0101' } },
+      // the file number is quoted on the phone, so a number typed at reception finds the patient
+      { fileNo: 101 },
     ]);
   });
 });
