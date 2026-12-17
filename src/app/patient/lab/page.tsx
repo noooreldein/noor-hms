@@ -54,7 +54,7 @@ export default function PatientLabOrdersPage() {
               {/* A test's name is what the row is for: it wraps to a second line
                   rather than ending in an ellipsis. The longest name in the
                   catalogue is «هرمون الغدة الدرقية المنشط» and it must read whole. */}
-              <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-ink [overflow-wrap:anywhere]">
+              <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-ink">
                 {o.tests.map((t: string) => <span key={t} className="block">{t}</span>)}
               </span>
               <Badge tone={o.released ? 'green' : 'gray'} shape={o.released ? 'pill' : 'outline'}>
