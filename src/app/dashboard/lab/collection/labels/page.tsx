@@ -32,6 +32,9 @@ export default function LabelsPage() {
   const collector = params.get('collector') ?? '';
   const [data, setData] = useState<any>(null);
   const style: string = data?.numeralStyle ?? 'LATIN';
+  // the site that drew the tube: once a sample travels from a branch to the central lab the sticker
+  // has to say where it came from, or a loose tube in a rack belongs to nobody
+  const site: string = data?.site ?? '';
 
   useEffect(() => {
     api(`/api/lab/collection?day=${day}`)
@@ -72,6 +75,10 @@ export default function LabelsPage() {
           <div key={`${l.visit.id}-${l.barcode}`} className="rounded border border-line p-2">
             {/* a tube sticker has to survive the trip: patient, accession, tube type and the date
                 the sample was taken. The visit window is spent space once the tube is drawn. */}
+            <div className="mb-0.5 flex items-center justify-between gap-2 text-[9px] text-soft">
+              <span className="min-w-0 truncate font-bold">{site}</span>
+              <span className="shrink-0 font-mono">{paperDay(l.visit.windowStart, style)}</span>
+            </div>
             <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
               <span className="min-w-0 truncate font-bold text-ink">{l.visit.patient.name}</span>
               <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink" dir="ltr">
@@ -79,10 +86,7 @@ export default function LabelsPage() {
               </span>
             </div>
             <Barcode value={l.barcode} height={38} width={1.5} />
-            <div className="mt-1 flex items-center justify-between text-[9px] text-soft">
-              <span className="font-mono" dir="ltr">{l.barcode}</span>
-              <span className="font-mono">{paperDay(l.visit.windowStart, style)}</span>
-            </div>
+            <div className="mt-1 text-center font-mono text-[10px] font-bold text-ink" dir="ltr">{l.barcode}</div>
           </div>
         ))}
       </div>

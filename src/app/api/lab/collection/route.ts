@@ -15,11 +15,12 @@ export async function GET(req: NextRequest) {
   if (Number.isNaN(day.getTime())) return ok({ visits: [] });
   const lab = await prisma.clinic.findUnique({
     where: { id: session.clinicId! },
-    select: { numeralStyle: true },
+    select: { numeralStyle: true, name: true },
   });
   return ok({
     day: day.toISOString().slice(0, 10),
     numeralStyle: lab?.numeralStyle ?? 'LATIN',
+    site: lab?.name ?? null,
     visits: await dayVisits(session.clinicId!, day),
   });
 }

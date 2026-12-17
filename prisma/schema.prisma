@@ -1396,6 +1396,50 @@ model LabCollectionVisit {
   @@index([clinicId, patientId])
 }
 
+/// A box of samples moving from a branch lab to the central lab.
+///
+/// The branch can draw blood and cannot run the test, so the specimen travels. The manifest is the
+/// document that says what left, on which courier, and what arrived: a sample that is neither
+/// received nor recorded as missing is a sample nobody can account for, and that is the failure a
+/// manifest exists to prevent.
+model LabTransfer {
+  id        String   @id @default(cuid())
+  clinicId  String
+  /// The lab's own document number, from the same counter as every other document here.
+  number    String
+  fromBranch String
+  toLab     String
+  courier   String?
+  /// OPEN (being packed) | IN_TRANSIT | CLOSED (every barcode accounted for)
+  status    String   @default("OPEN")
+  packedAt  DateTime @default(now())
+  packedByName String?
+  dispatchedAt DateTime?
+  arrivedAt DateTime?
+  notes     String?
+  items     LabTransferItem[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status, packedAt])
+}
+
+/// One sample in a transfer. The barcode is copied onto the item so the manifest still reads after
+/// the specimen row moves on.
+model LabTransferItem {
+  id         String     @id @default(cuid())
+  transferId String
+  transfer   LabTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  specimenId String     @unique
+  specimen   Specimen   @relation(fields: [specimenId], references: [id], onDelete: Restrict)
+  barcode    String
+  /// PACKED | RECEIVED | MISSING | REJECTED
+  status     String     @default("PACKED")
+  receivedAt DateTime?
+  reason     String?
+
+  @@index([transferId])
+}
+
 /// What the patient owes for one order.
 ///
 /// Created in the same transaction as the order, so a bill exists the moment an order does and
@@ -1487,7 +1531,7 @@ model Specimen {
   /// whether two tests can share one specimen. CBC (EDTA) and creatinine (SERUM)
   /// are both BLOOD and are still two different tubes.
   container   String?
-  /// LABELLED | COLLECTED | RECEIVED | IN_LAB | REJECTED | CONSUMED
+  /// LABELLED | COLLECTED | IN_TRANSIT | RECEIVED | IN_LAB | REJECTED | CONSUMED
   /// LABELLED is a printed sticker with no sample behind it yet: a home collector labels the tube
   /// at the patient's door, so the label has to exist before the draw.
   status      String   @default("COLLECTED")
@@ -1497,6 +1541,7 @@ model Specimen {
   /// Why a sample was refused (haemolysed, wrong tube, unlabelled).
   rejectionReason String?
   createdAt   DateTime @default(now())
+  transferItem LabTransferItem?
 
   @@index([clinicId, status, collectedAt])
   @@index([orderId])
