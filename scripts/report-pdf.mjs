@@ -40,7 +40,6 @@ await page.screenshot({ path: OUT.replace(/\.pdf$/, '.png'), fullPage: true });
 const footer = `
   <div style="width:100%;font-size:8px;color:#666;padding:0 10mm;display:flex;justify-content:space-between;direction:rtl;font-family:'Noto Naskh Arabic',serif;">
     <span>صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span>
-    <span style="direction:ltr">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
   </div>`;
 
 await page.pdf({

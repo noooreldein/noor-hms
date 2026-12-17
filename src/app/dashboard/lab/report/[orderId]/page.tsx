@@ -58,14 +58,14 @@ function digits(text: string, style: string): string {
  */
 function stamp(iso: string | null, style: string, timeZone: string): string {
   if (!iso) return '—';
+  // 24-hour, no ص/م: a day-period marker next to a date in an RTL line reorders, and the same event
+  // must read the same on the screen and on the paper
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: true,
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(iso));
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
-  const hour = Number(get('hour'));
-  const suffix = get('dayPeriod').toUpperCase().includes('PM') ? 'م' : 'ص';
-  const text = `${get('day')}/${get('month')}/${get('year')} ${hour}:${get('minute')} ${suffix}`;
+  const text = `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
   return digits(text, style);
 }
 
@@ -111,8 +111,8 @@ export default function ReportPage() {
             <div className="text-xs text-soft" dir="ltr">{data.lab.phone}</div>
           </div>
           <div className="text-left">
-            <div className="text-base font-extrabold text-ink">تقرير تحاليل طبية</div>
-            <div className="text-[11px] uppercase tracking-wide text-soft">Laboratory Report</div>
+            <div className="text-base font-extrabold text-ink">{data.lab.name}</div>
+            <div className="text-[11px] tracking-wide text-soft">تقرير تحاليل طبية</div>
             <div className="mt-1 text-[11px] text-soft">
               رقم التقرير: <span dir="ltr" className="font-mono font-bold">{digits(String(data.order.reportNo ?? '—'), style)}</span>
             </div>
@@ -142,9 +142,12 @@ export default function ReportPage() {
             <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
               {data.specimens?.[0]?.collectedAt ? fmt(data.specimens[0].collectedAt) : '—'}
             </span>
-            {data.specimens?.[0]?.receivedAt && (
-              <span className="text-soft"> · استلام المعمل: <span dir="ltr" className="whitespace-nowrap font-mono">{fmt(data.specimens[0].receivedAt)}</span></span>
-            )}
+          </div>
+          <div>
+            <span className="text-soft">استلام المعمل: </span>
+            <span dir="ltr" className="whitespace-nowrap font-mono text-ink">
+              {data.specimens?.[0]?.receivedAt ? fmt(data.specimens[0].receivedAt) : '—'}
+            </span>
           </div>
           <div>
             <span className="text-soft">تاريخ الإفراج: </span>
@@ -191,9 +194,9 @@ export default function ReportPage() {
               {l.source === 'INSTRUMENT' ? (
                 <> أُدخلت من الجهاز{l.instrumentName ? <> <span dir="ltr" className="font-mono">{l.instrumentName}</span></> : null}</>
               ) : (
-                <> أُدخلت بواسطة {transliterate(l.enteredByName) || '—'}</>
+                <> أُدخلت بواسطة {l.enteredByName || '—'}</>
               )}
-              {' · '}اعتمدها {transliterate(l.authorisedByName) || '—'}
+              {' · '}اعتمدها {l.authorisedByName || '—'}
               {l.authorisationPolicy ? ` (${l.authorisationPolicy === 'SELF' ? 'اعتماد شخص واحد' : 'اعتماد شخص ثانٍ'})` : ''}
               {l.authorisedAt ? <> في {fmt(l.authorisedAt)}</> : null}
             </div>
@@ -212,39 +215,17 @@ export default function ReportPage() {
           </div>
         )}
 
-        <div className="mt-4 grid gap-1 border-t border-line pt-3 text-[11px] text-soft sm:grid-cols-2">
-          {data.lines.filter((l: any) => l.enteredByName || l.authorisedByName).map((l: any, i: number) => (
-            <div key={i} className="sm:col-span-2">
-              <span className="font-bold text-ink">{l.testName}:</span>{' '}
-              {/* a machine is named as a machine: a reader must be able to tell whether a
-                  person or an analyser produced the number */}
-              كتبها {l.source === 'INSTRUMENT'
-                ? `جهاز التحليل${l.instrumentName ? ` (${l.instrumentName})` : ''}`
-                : l.enteredByName ?? '—'} · اعتمدها {l.authorisedByName ?? '—'}
-              {l.authorisationPolicy ? ` (${POLICY[l.authorisationPolicy] ?? l.authorisationPolicy})` : ''}
-              {' '}· <span dir="ltr" className="font-mono">{fmt(l.authorisedAt)}</span>
-            </div>
-          ))}
-        </div>
-
         <div className="mt-3 text-[10px] text-soft">
           صادر من: {data.lab.name} — {data.lab.address}
-          <span className="ms-1" dir="ltr">Issued by {data.lab.name}.</span>
         </div>
 
         <div className="mt-2 border-t border-line pt-2 text-[10px] text-soft">
           {data.order.releasedAt ? (
-            <>
-              <div>هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونياً في {fmt(data.order.releasedAt)}. أي تعديل بعد الإفراج يظهر كتقرير معدَّل ويحمل سببه.</div>
-              <div className="mt-0.5">
-                صدر إلكترونيًا في {fmt(data.order.releasedAt)}. وأي تعديل بعد الإفراج يُثبت على أنه تعديل.
-              </div>
-            </>
+            <div>
+              هذا التقرير صادر عن {data.lab.name} وأُفرج عنه إلكترونيًا في {fmt(data.order.releasedAt)}. وأي تعديل بعد الإفراج يُثبت على أنه تعديل ويحمل سببه.
+            </div>
           ) : (
-            <>
-              <div>النتائج معتمدة ولم تُفرج بعد — لا يُسلَّم هذا التقرير للمريض قبل الإفراج.</div>
-              <div className="mt-0.5" dir="ltr">Authorised but not yet released — not for issue to the patient.</div>
-            </>
+            <div>النتائج معتمدة ولم تُفرج بعد — لا يُسلَّم هذا التقرير للمريض قبل الإفراج.</div>
           )}
         </div>
       </div>

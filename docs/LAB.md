@@ -405,3 +405,19 @@ worst defect on the paper.
 
 The authorisation footer on the printed report is Arabic: «أُدخلت من الجهاز … اعتمدها … في …». A device
 name stays Latin because «Cobas c311» is a proper name; everything around it is Arabic.
+
+## One statement per fact on the paper
+
+A report says who approved it once, and says when it was released once. An earlier change added the
+Arabic authorisation footer beside the English one instead of replacing it, so the printed page
+carried two authorisation sentences and two release sentences in different words — worse than one
+statement in the wrong language, because a reader cannot tell which one governs.
+
+Times on paper are 24-hour with no ص/م: a day-period marker next to a date in an RTL line reorders, and
+the same event must read the same on the screen and on the paper. Each of the four dates (order,
+collection, lab receipt, release) gets its own labelled line, so a label never ends a line with its
+value on the next.
+
+The document is Arabic. Fixed English labels («Laboratory Report», «Issued by», «Page 1 of 1») are
+gone; Latin survives only for a device's proper name and for a name entered in Latin. A person's name
+is never transliterated automatically: it prints as it was entered.

@@ -52,13 +52,13 @@ export default function DoctorOrderPage() {
             {age != null ? ` · ${num(age)} سنة` : ''}
             {order.patient?.fileNo != null ? ` · رقم الملف ${num(order.patient.fileNo)}` : ''}
             {order.reportNo ? ` · ${heading} #${num(order.reportNo)}` : ''}
+            {order.doctor?.name ? ` · ${order.doctor.name}` : ''}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
             <span>تاريخ الطلب {dayOf(order.orderedAt)}</span>
             {order.collectedAt && <span>سحب العينة {dayOf(order.collectedAt)}</span>}
             {order.receivedAt && <span>استلام المعمل {dayOf(order.receivedAt)}</span>}
             {order.releasedAt && <span>تاريخ الإفراج {dayOf(order.releasedAt)}</span>}
-            <span>{order.doctor?.name}</span>
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
