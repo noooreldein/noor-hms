@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   })));
 
   const index = queue.findIndex(q => q.appointmentId === appointmentId);
-  if (index < 0) return bad('المريض مش في الطابور — الطابور للحاضرين بس', 409);
+  if (index < 0) return bad('المريض ليس في الطابور — الطابور للحاضرين فقط', 409);
   const swapWith = direction === 'up' ? index - 1 : index + 1;
   if (swapWith < 0 || swapWith >= queue.length) {
     return bad(direction === 'up' ? 'هو أول واحد في الطابور' : 'هو آخر واحد في الطابور', 409);

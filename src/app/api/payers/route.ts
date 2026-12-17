@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يضيف جهات تحمل', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بإضافة جهات تحمل', 403);
   const body = await req.json().catch(() => null);
   if (!body?.name || !String(body.name).trim()) return bad('اسم الجهة مطلوب');
   const coverageBp = body.coverageBp == null ? 0 : Math.max(0, Math.min(10_000, Math.trunc(Number(body.coverageBp))));

@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const { session, error } = await requireSession();
   if (error) return error;
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يضيف خدمات', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بإضافة خدمات', 403);
   const body = await req.json().catch(() => null);
   if (!body || !required(body.name)) return bad('اسم الخدمة مطلوب');
   const minutes = Number(body.minutes);

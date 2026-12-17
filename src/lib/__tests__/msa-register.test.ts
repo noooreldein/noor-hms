@@ -40,6 +40,11 @@ const MARKERS: { word: string; instead: string }[] = [
   { word: 'محتاج', instead: 'يحتاج' },
   { word: 'بتاع', instead: 'الخاص بـ' },
   { word: 'زي ما', instead: 'كما' },
+  { word: 'النهاردة', instead: 'اليوم' },
+  { word: 'بكرة', instead: 'غداً' },
+  { word: 'امبارح', instead: 'أمس' },
+  { word: 'عشان', instead: 'لأجل / حتى' },
+  { word: 'خلاص', instead: 'انتهى' },
 ];
 
 // Arabic letters are joined inside a word, so a marker is matched only when it stands alone.

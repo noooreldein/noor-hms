@@ -35,7 +35,7 @@ const PRIORITY: Record<string, { tone: 'red' | 'amber' | 'gray'; label: string }
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  ORDERED: 'مستني العينة',
+  ORDERED: 'بانتظار العينة',
   COLLECTED: 'العينة اتسحبت',
   IN_PROGRESS: 'شغال عليه',
   RESULTED: 'النتيجة اتكتبت',
@@ -172,7 +172,7 @@ export default function WorklistPage() {
                 <th className="th text-right">التحليل</th>
                 <th className="th text-right">الأولوية</th>
                 <th className="th hidden text-right sm:table-cell">الحالة</th>
-                <th className="th hidden text-right sm:table-cell">مستني</th>
+                <th className="th hidden text-right sm:table-cell">بانتظار</th>
                 <th className="th hidden text-right sm:table-cell">الباركود</th>
               </tr>
             </thead>

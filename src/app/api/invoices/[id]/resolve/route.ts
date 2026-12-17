@@ -25,8 +25,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     where: { id: params.id, clinicId, ...NOT_DELETED },
   });
   if (!invoice) return bad('الفاتورة غير موجودة', 404);
-  if (!invoice.visitCancelledAt) return bad('الفاتورة دي زيارة حصلت — مفيش قرار مطلوب', 409);
-  if (invoice.resolutionKind) return bad('الفاتورة اتحسمت قبل كده', 409);
+  if (!invoice.visitCancelledAt) return bad('هذه الفاتورة لزيارة حضرها المريض — لا قرار مطلوب', 409);
+  if (invoice.resolutionKind) return bad('حُسمت هذه الفاتورة من قبل', 409);
 
   const body = await req.json().catch(() => null);
   const kind = body?.kind === 'VOID' ? 'VOID' : body?.kind === 'CREDIT_NOTE' ? 'CREDIT_NOTE' : null;
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const received = coveredMinor(invoice);
   if (kind === 'VOID' && received > 0) {
-    return bad('عليها مبلغ متحصل — الفاتورة محتاجة إشعار دائن مش إلغاء', 409);
+    return bad('عليها مبلغ محصَّل — تحتاج الفاتورة إلى إشعار دائن لا إلغاء', 409);
   }
 
   const note = body?.note ? String(body.note).slice(0, 500) : null;

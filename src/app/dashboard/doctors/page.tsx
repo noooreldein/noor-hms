@@ -499,7 +499,7 @@ export default function DoctorsPage() {
             لا تُحذف مواعيده المحجوزة، لكنها لا تظهر في جدول اليوم. وإن أردت توقفه فترة، «إجازة» أنسب من الحذف.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <Button onClick={() => setDelId(null)}>سيب الطبيب زي ما هو</Button>
+            <Button onClick={() => setDelId(null)}>اترك الطبيب كما هو</Button>
             <Button variant="outline" onClick={async () => {
               try { await api(`/api/doctors/${delId.id}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
               catch (e: any) { toast(e.message, 'err'); }

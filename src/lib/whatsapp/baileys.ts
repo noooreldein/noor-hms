@@ -165,7 +165,7 @@ export class WhatsAppManager {
   async link(clinicId: string, phone: string): Promise<void> {
     const conn = this.conns.get(clinicId);
     if (conn?.status === 'CONNECTED') {
-      throw new Error('الرقم مربوط بالفعل — افصله الأول لو عايز تربط رقم تاني');
+      throw new Error('الرقم مربوط بالفعل — افصله أولاً إن أردت ربط رقم آخر');
     }
     if (conn) this.stop(conn);
     const fresh = await this.connect(clinicId, phone);

@@ -18,12 +18,12 @@ import { getClinicTimezone } from './scheduling-service';
 import { addDaysToDateKey, dateKeyInZone, zonedWallClockToUtc } from './time';
 
 export const DRAWER_CLOSED_MESSAGE =
-  'افتح الدرج الأول قبل ما تقبض كاش — الكاش مش بيتقبض من غير وردية مفتوحة.';
+  'افتح الدرج أولاً قبل قبض النقد — لا يُقبض النقد دون وردية مفتوحة.';
 
 /** A drawer that was counted and is waiting for its receiver says so: it is not
  *  a drawer nobody opened, and the person at the desk needs to know who to ask. */
 export const DRAWER_AWAITING_MESSAGE =
-  'الدرج اتعدّ ومستني المستلم يعدّ هو كمان — مفيش قبض كاش لحد ما يتقفل.';
+  'أُحصي الدرج وينتظر المستلم أن يُحصي هو أيضاً — لا يُقبض النقد حتى يُغلق.';
 
 export class CashError extends Error {
   code: 'ALREADY_CLOSED' | 'NOT_OPEN' | 'NOT_FOUND';
@@ -164,14 +164,14 @@ export async function openDrawer(params: {
   });
   if (existing?.status === 'open') return { alreadyOpen: true as const, day, row: existing };
   if (existing?.status === 'awaiting_handover') {
-    throw new CashError('NOT_OPEN', 'الدرج مستني عدّ المستلم قبل ما يتقفل — متسجلش جردك خلاص؟');
+    throw new CashError('NOT_OPEN', 'ينتظر الدرج إحصاء المستلم قبل أن يُغلق — هل سجّلت جردك؟');
   }
   if (existing) {
     // a drawer that already closed today says so, with the count that closed it,
     // rather than reporting success and changing nothing
     throw new CashError(
       'ALREADY_CLOSED',
-      `الدرج اتقفل النهاردة بجرد ${existing.countedMinor ?? 0} — مفيش وردية تانية في نفس اليوم.`,
+      `أُغلق الدرج اليوم بجرد ${existing.countedMinor ?? 0} — لا وردية أخرى في اليوم نفسه.`,
     );
   }
   // Two clerks pressing «افتح الدرج» in the same second both pass the check
@@ -211,7 +211,7 @@ export async function closeDrawer(params: {
     where: { pointId_businessDay: { pointId: point.id, businessDay: dayRow(day) } },
   });
   if (!existing || existing.status === 'closed') {
-    throw new CashError('NOT_OPEN', 'مفيش درج مفتوح للكاشير ده النهاردة.');
+    throw new CashError('NOT_OPEN', 'لا يوجد درج مفتوح لهذا الكاشير اليوم.');
   }
   const taken = await takenMinor(clinicId, point, day);
   const expected = existing.openingFloatMinor + taken;
@@ -256,11 +256,11 @@ export async function receiveHandover(params: {
     include: { point: true },
     orderBy: { countedMinor: 'desc' },
   });
-  if (!dayRow_) throw new CashError('NOT_OPEN', 'مفيش درج مستني عدّ من المستلم النهاردة.');
+  if (!dayRow_) throw new CashError('NOT_OPEN', 'لا يوجد درج ينتظر إحصاءً من المستلم اليوم.');
 
   const giverId = dayRow_.closedById ?? dayRow_.openedById ?? '';
   if (giverId === receiverId) {
-    throw new CashError('NOT_OPEN', 'اللي بيعدّ مش ينفع يكون نفس اللي سلّم — لازم شخص تاني يعدّ.');
+    throw new CashError('NOT_OPEN', 'لا يصح أن يكون المُحصي هو من سلّم — يلزم شخص آخر للإحصاء.');
   }
   const givenMinor = dayRow_.countedMinor ?? 0;
   const differenceMinor = receivedMinor - givenMinor;

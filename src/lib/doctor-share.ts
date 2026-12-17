@@ -325,7 +325,7 @@ export async function createPayout(params: {
     throw new ShareError(
       'OVERLAPS',
       `فيه مستخلص للطبيب من ${fmtDate(overlapping.periodStart)} إلى ${fmtDate(overlapping.periodEnd)} — `
-      + 'الفترة اللي بتحاول تعملها بتتقاطع معاه، يعني نفس الأيام هتتصرف مرتين.',
+      + 'الفترة التي تحاول إعدادها تتقاطع معه، أي أن الأيام نفسها ستُصرف مرتين.',
     );
   }
 

@@ -41,7 +41,7 @@ export default function ReportsPage() {
       <div className="mb-4">
         <h1 className="text-xl font-extrabold">التقارير والتحليلات</h1>
         <div className="text-xs text-soft">
-          فواتير اليوم ومدفوعه ومستحقه من فواتير اليوم نفسه — والدفعات اللي اتحصلت (بما فيها دفعات على فواتير قديمة) في بطاقة اليوم تحت
+          فواتير اليوم ومدفوعه ومستحقه من فواتير اليوم نفسه — والدفعات التي حُصِّلت (بما فيها دفعات على فواتير قديمة) في بطاقة اليوم تحت
         </div>
       </div>
 
@@ -75,7 +75,7 @@ export default function ReportsPage() {
                   <div className="text-2xl font-extrabold text-ink">{fmtEGP(daily.totalMinor)}</div>
                 </div>
                 <div className="text-xs text-soft">
-                  {daily.live && <span className="me-2 rounded-full bg-warn-fill px-2 py-0.5 font-bold text-warn-ink">النهاردة — الأرقام لحد دلوقتي</span>}
+                  {daily.live && <span className="me-2 rounded-full bg-warn-fill px-2 py-0.5 font-bold text-warn-ink">اليوم — الأرقام حتى الآن</span>}
                   {arabicCount(daily.count, COUNTS.payment)} · {arabicCount(daily.invoicesIssued, COUNTS.invoice)} صادرة · {arabicCount(daily.appointments, COUNTS.appointment)}
                   {daily.cashMinor > 0 && <> · كاش مستلم {fmtEGP(daily.cashMinor)}{daily.changeMinor > 0 && ` (باقي مُعاد ${fmtEGP(daily.changeMinor)})`}</>}
                 </div>
@@ -112,12 +112,12 @@ export default function ReportsPage() {
                         </div>
                         <div className="space-y-1 border-t border-line pt-2 sm:border-0 sm:pt-0">
                           <div className="flex items-baseline justify-between gap-2"><span className="text-soft">المفروض</span><span className="font-mono">{fmtEGP(h.expectedMinor)}</span></div>
-                          <div className="flex items-baseline justify-between gap-2"><span className="text-soft">العدّ (اللي سلّم)</span><span className="font-mono">{fmtEGP(h.countedMinor)}</span></div>
+                          <div className="flex items-baseline justify-between gap-2"><span className="text-soft">الجرد (من سلّم)</span><span className="font-mono">{fmtEGP(h.countedMinor)}</span></div>
                           <div className="flex items-baseline justify-between gap-2"><span className="text-soft">فرق الجرد</span>
                             <span className={`font-mono font-bold ${h.countDiffMinor === 0 ? 'text-soft' : h.countDiffMinor < 0 ? 'text-bad-ink' : 'text-warn-ink'}`}>{fmtDrawerDiff(h.countDiffMinor)}</span></div>
                         </div>
                         <div className="space-y-1 border-t border-line pt-2 sm:border-0 sm:pt-0">
-                          <div className="flex items-baseline justify-between gap-2"><span className="text-soft">العدّ (اللي سلّم)</span><span className="font-mono">{fmtEGP(h.countedMinor)}</span></div>
+                          <div className="flex items-baseline justify-between gap-2"><span className="text-soft">الجرد (من سلّم)</span><span className="font-mono">{fmtEGP(h.countedMinor)}</span></div>
                           <div className="flex items-baseline justify-between gap-2"><span className="text-soft">عدّ المستلم</span><span className="font-mono">{fmtEGP(h.receivedMinor)}</span></div>
                           <div className="flex items-baseline justify-between gap-2"><span className="text-soft">فرق التسليم</span>
                             <span className={`font-mono font-bold ${h.handoverDiffMinor === 0 ? 'text-soft' : 'text-bad-ink'}`}>{fmtDrawerDiff(h.handoverDiffMinor)}</span></div>

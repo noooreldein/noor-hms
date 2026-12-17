@@ -35,7 +35,7 @@ export async function packTransfer(
     });
     if (specimens.length !== input.specimenIds.length) throw new Error('توجد عينة غير موجودة في المعمل');
     const taken = specimens.find(s => s.transferItem);
-    if (taken) throw new Error(`العينة ${taken.barcode} مسافرة خلاص في مناوبة تانية`);
+    if (taken) throw new Error(`العينة ${taken.barcode} سافرت بالفعل في مناوبة أخرى`);
     // only a drawn sample travels: a printed sticker with no blood behind it is not a sample
     const notDrawn = specimens.find(s => s.status !== 'COLLECTED' && s.status !== 'IN_LAB');
     if (notDrawn) throw new Error(`العينة ${notDrawn.barcode} لم تُسحب بعد`);
@@ -69,7 +69,7 @@ export async function dispatchTransfer(clinicId: string, transferId: string) {
   return prisma.$transaction(async tx => {
     const transfer = await tx.labTransfer.findFirst({ where: { id: transferId, clinicId }, include: { items: true } });
     if (!transfer) throw new Error('المناوبة غير موجودة');
-    if (transfer.status !== 'OPEN') throw new Error('المناوبة اتبعتت خلاص');
+    if (transfer.status !== 'OPEN') throw new Error('أُرسلت المناوبة بالفعل');
     if (!transfer.items.length) throw new Error('الصندوق فاضي');
     await tx.specimen.updateMany({
       where: { id: { in: transfer.items.map(i => i.specimenId) }, status: 'COLLECTED' },
@@ -100,7 +100,7 @@ export async function receiveItem(
     });
     if (!item) throw new Error(`الباركود ${barcode} ليس في هذه المناوبة`);
     if (input.status !== 'RECEIVED' && !input.reason?.trim()) throw new Error('لازم سبب للمفقود أو المرفوض');
-    if (input.status === 'RECEIVED' && item.status === 'RECEIVED') throw new Error('العينة دي اتسلمت خلاص');
+    if (input.status === 'RECEIVED' && item.status === 'RECEIVED') throw new Error('سُلِّمت هذه العينة بالفعل');
 
     const now = new Date();
     await tx.labTransferItem.update({
@@ -124,7 +124,7 @@ export async function closeTransfer(clinicId: string, transferId: string) {
   return prisma.$transaction(async tx => {
     const transfer = await tx.labTransfer.findFirst({ where: { id: transferId, clinicId }, include: { items: true } });
     if (!transfer) throw new Error('المناوبة غير موجودة');
-    if (transfer.status === 'CLOSED') throw new Error('المناوبة مقفولة خلاص');
+    if (transfer.status === 'CLOSED') throw new Error('المناوبة مغلقة بالفعل');
     const unaccounted = transfer.items.filter(i => i.status === 'PACKED');
     if (unaccounted.length) {
       throw new Error(`يوجد ${unaccounted.length} باركود بلا رد بعد: ${unaccounted.map(i => i.barcode).join(' · ')}`);

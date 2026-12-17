@@ -241,7 +241,7 @@ export default function SettingsPage() {
                           {waStatus.pairingCode}
                         </div>
                         <p className="text-[11px] leading-5 text-soft">
-                          على الموبايل اللي فيه رقم العيادة: واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف، واكتب الكود ده.
+                          على الهاتف الذي يحمل رقم العيادة: واتساب ← الإعدادات ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف، واكتب الكود ده.
                         </p>
                       </>
                     ) : waStatus.qr ? (
@@ -269,7 +269,7 @@ export default function SettingsPage() {
                     <input className="inp" dir="ltr" placeholder="01xxxxxxxxx" value={linkPhone}
                       onChange={e => setLinkPhone(e.target.value)} />
                     {linkPhone && !isEgyptianMobile(linkPhone) && (
-                      <p className="text-[11px] text-bad-ink">رقم موبايل مصري مش صحيح — اكتبه بالشكل 01xxxxxxxxx</p>
+                      <p className="text-[11px] text-bad-ink">رقم الهاتف المصري غير صحيح — اكتبه بالشكل 01xxxxxxxxx</p>
                     )}
                     {isOwner && (
                       <Button size="sm" className="w-full" disabled={!isEgyptianMobile(linkPhone) || busy} onClick={startLink}>
@@ -283,7 +283,7 @@ export default function SettingsPage() {
                       <p className="rounded-lg bg-bad-fill px-3 py-2 text-[11px] text-bad-ink">{waStatus.error}</p>
                     )}
                     <p className="rounded-lg bg-canvas px-3 py-2 text-[11px] leading-5 text-soft">
-                      الربط بيدخل رقم العيادة كجهاز مرتبط على واتساب نفسه. المكتبة اللي بتعمل ده غير رسمية، وواتساب ممكن يحظر
+                      يُدخل الربط رقم العيادة كجهاز مرتبط على واتساب نفسه. والمكتبة التي تفعل ذلك غير رسمية، وقد يحظر واتساب
                       الرقم لو الرسايل كتير أو حد عمل report — استخدم رقم العيادة وخلي العدد معقول في اليوم.
                     </p>
                   </>
@@ -302,15 +302,15 @@ export default function SettingsPage() {
                   </Button>
                 )}
                 <p className="text-[11px] leading-5 text-soft">
-                  محتاج <span dir="ltr">WA_META_TOKEN</span> على السيرفر، وتمبلتس معتمدة للمرسل اللي برّه نافذة الـ24 ساعة.
-                  {waStatus && !waStatus.metaConfigured && ' التوكن مش مضبوط على السيرفر، فأي إرسال هيفشل ورسالته هتوضّح السبب.'}
+                  يحتاج <span dir="ltr">WA_META_TOKEN</span> على السيرفر، وقوالب معتمدة للمرسل خارج نافذة الـ24 ساعة.
+                  {waStatus && !waStatus.metaConfigured && ' التوكن غير مضبوط على السيرفر، فأي إرسال سيفشل وستوضح رسالته السبب.'}
                 </p>
               </div>
             )}
 
             {waStatus?.demoMode && (
               <p className="rounded-lg bg-warn-fill px-3 py-2 text-[11px] text-warn-ink">
-                وضع تجريبي: مفيش مزود واتساب مختار، فالرسايل بتتسجل في صندوق الصادر ومش بتوصل للمرضى.
+                وضع تجريبي: لم يُختر مزود واتساب، فتُسجَّل الرسائل في صندوق الصادر ولا تصل إلى المرضى.
               </p>
             )}
 

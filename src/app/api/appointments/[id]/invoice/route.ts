@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   });
   if (!appointment) return bad('الموعد غير موجود', 404);
   if (appointment.status === 'CANCELLED' || appointment.status === 'NO_SHOW') {
-    return bad('الموعد ملغي أو المريض لم يحضر — مفيش زيارة تتحاسب', 409);
+    return bad('الموعد ملغي أو لم يحضر المريض — لا توجد زيارة تُحاسب', 409);
   }
 
   const existing = await prisma.invoice.findFirst({
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   // the price comes from the price list, never from a number typed at the desk
   const unitMinor = appointment.service?.priceMinor ?? appointment.doctor.feeMinor ?? 0;
-  if (unitMinor <= 0) return bad('مفيش سعر للخدمة — حدده في قائمة الخدمات الأول', 409);
+  if (unitMinor <= 0) return bad('لا يوجد سعر للخدمة — حدده في قائمة الخدمات أولاً', 409);
 
   const description = appointment.service?.name
     ? `${appointment.service.name} — ${appointment.doctor.name}`

@@ -16,21 +16,21 @@ export async function middleware(req: NextRequest) {
   if (rawLicense && !license && !pathname.startsWith('/api/health')) {
     return new NextResponse(
       '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">' +
-        '<h1>الاشتراك مش ساري</h1><p>الترخيص اللي وصّل للنظام مش صالح أو مدته خلصت. جدّد الاشتراك من لوحة مدار، أو افتح النظام من البوابة تاني.</p></body></html>',
+        '<h1>الاشتراك غير ساري</h1><p>الترخيص الذي وصل إلى النظام غير صالح أو انتهت مدته. جدّد الاشتراك من لوحة مدار، أو افتح النظام من البوابة مرة أخرى.</p></body></html>',
       { status: 402, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
     );
   }
   if (gateRequired && !license && !pathname.startsWith('/api/health')) {
     return new NextResponse(
       '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">' +
-        '<h1>النسخة محتاجة تفعيل</h1><p>افتح النظام من البوابة (gate) عشان يتأكد الترخيص.</p></body></html>',
+        '<h1>النسخة محتاجة تفعيل</h1><p>افتح النظام من البوابة (gate) حتى يُتحقق من الترخيص.</p></body></html>',
       { status: 402, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
     );
   }
   const blocked = blockedFeature(license, pathname);
   if (blocked) {
     const name = FEATURE_NAMES[blocked] || blocked;
-    const message = `«${name}» مش ضمن الباقة (${planLabel(license)}). ارفع الباقة عشان تفتحها.`;
+    const message = `«${name}» ليست ضمن الباقة (${planLabel(license)}). ارفع الباقة لفتحها.`;
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: message, upgrade: true, feature: blocked }, { status: 402 });
     }

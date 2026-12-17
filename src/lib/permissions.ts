@@ -29,5 +29,5 @@ export function canPostAsDoctor(role: string): boolean {
   return role === 'OWNER' || role === 'DOCTOR';
 }
 
-export const ASSISTANT_DELETE_MESSAGE = 'المساعد مش مسموح له يحذف سجلات المرضى أو الروشتات أو الفواتير أو المرفقات';
-export const ASSISTANT_CHAT_MESSAGE = 'المساعد مش مسموح له يرد في محادثة المريض باسم الدكتور';
+export const ASSISTANT_DELETE_MESSAGE = 'لا يُسمح للمساعد بحذف سجلات المرضى أو الروشتات أو الفواتير أو المرفقات';
+export const ASSISTANT_CHAT_MESSAGE = 'لا يُسمح للمساعد بالرد في محادثة المريض باسم الطبيب';

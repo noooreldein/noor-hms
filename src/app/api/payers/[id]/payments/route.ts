@@ -8,7 +8,7 @@ import { reallocatePayer } from '@/lib/payers';
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يسجل تحويلات الجهات', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بتسجيل تحويلات الجهات', 403);
   const clinicId = session.clinicId!;
   const payer = await prisma.payer.findFirst({ where: { id: params.id, clinicId } });
   if (!payer) return bad('جهة التحمل غير موجودة', 404);

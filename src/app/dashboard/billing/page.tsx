@@ -197,7 +197,7 @@ export default function BillingPage() {
             fault: an unpaid invoice is a receivable, so neither is coloured */}
         <StatCard label="محصّل من الفواتير" value={summary.paidMinor ?? 0} format="money" />
         <StatCard label="مستحق على الفواتير" value={summary.outstandingMinor ?? 0} format="money"
-          sub={(summary.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(summary.overdueMinor)} فات ميعادها` : 'مفيش حاجة فات ميعادها'} />
+          sub={(summary.overdueMinor ?? 0) > 0 ? `منه ${fmtEGP(summary.overdueMinor)} فات ميعادها` : 'لا توجد فواتير متأخرة'} />
         {/* every card on this row describes the period; the table below describes the
             filter. A filtered list is a way of working, not a different month. */}
         <StatCard label="عدد الفواتير" value={summary.count ?? total} />
@@ -222,7 +222,7 @@ export default function BillingPage() {
           {/* a resolution is not a money status, so choosing one clears the other: a
               screen that filtered by both at once would answer neither question */}
           <option value="__pending">الزيارة اتلغت — محتاجة قرار</option>
-          <option value="__credit-note">محتاج إشعار دائن</option>
+          <option value="__credit-note">يحتاج إشعار دائن</option>
           <option value="__void">ملغية</option>
         </select>
         <Button variant="outline" onClick={() => setPayersOpen(true)}>جهات التحمل</Button>
@@ -302,7 +302,7 @@ export default function BillingPage() {
                       dangerous: true,
                       disabled: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0,
                       title: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                        ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined,
+                        ? 'الفاتورة عليها دفعات — تُخفى من القائمة ولا تُحذف' : undefined,
                       onClick: () => setDelId(inv),
                     },
                   ]} />
@@ -318,7 +318,7 @@ export default function BillingPage() {
                       label: 'حذف', dangerous: true,
                       disabled: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0,
                       title: inv.paidMinor + (inv.payerPaidMinor ?? 0) > 0
-                        ? 'الفاتورة عليها دفعات — بتتشال من القائمة بس مش بتتحذف' : undefined,
+                        ? 'الفاتورة عليها دفعات — تُخفى من القائمة ولا تُحذف' : undefined,
                       onClick: () => setDelId(inv),
                     },
                   ]} />
@@ -336,7 +336,7 @@ export default function BillingPage() {
             {' '}— المتحصل عليها <b className="font-mono">{fmtEGP(resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0))}</b>.
           </p>
           <p className="mt-2 text-[11.5px] leading-6 text-soft">
-            القرار مش بيمسح الفاتورة: بيسجل اللي اتعمل فيها، والزيارة وسجلها بيفضلوا في النظام.
+            لا يمحو القرار الفاتورة: يسجل ما جرى عليها، وتبقى الزيارة وسجلها في النظام.
           </p>
           <div className="mt-4 grid gap-2">
             <button
@@ -345,18 +345,17 @@ export default function BillingPage() {
                 ? 'عليها مبلغ متحصل — الفاتورة محتاجة إشعار دائن' : undefined}
               className="btn-outline btn-sm w-full disabled:opacity-45"
               onClick={() => resolve('VOID')}>
-              إلغاء الفاتورة — مفيش مبلغ اتحصل عليها
+              إلغاء الفاتورة — لم يُحصَّل عليها أي مبلغ
             </button>
             <button
               disabled={resolveBusy || resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0) <= 0}
               title={resolveFor.paidMinor + (resolveFor.payerPaidMinor ?? 0) <= 0
-                ? 'مفيش مبلغ اتحصل على الفاتورة — مفيش حاجة تترد' : undefined}
+                ? 'لم يُحصَّل مبلغ على الفاتورة — لا يوجد ما يُرد' : undefined}
               className="btn-outline btn-sm w-full text-start disabled:opacity-45"
               onClick={() => { setNoteFor(resolveFor); setResolveFor(null); }}>
               <span className="font-semibold">إصدار إشعار دائن</span>
               <span className="mt-1 block text-[11px] font-normal text-soft">
-                بيرد المبلغ اللي اتحصل على زيارة اتلغت. الفاتورة والدفعة بيفضلوا زي ما هما، والإشعار هو اللي
-                بيشرح الفرق بينهم.
+                يرد المبلغ المحصَّل على زيارة أُلغيت. تبقى الفاتورة والدفعة كما هما، ويشرح الإشعار الفرق بينهما.
               </span>
             </button>
           </div>
@@ -371,7 +370,7 @@ export default function BillingPage() {
             {(noteFor.creditedMinor ?? 0) > 0 && <> ، اترد منها <b className="font-mono">{fmtEGP(noteFor.creditedMinor)}</b></>}.
           </p>
           <div className="mt-3 grid gap-2">
-            <label className="field-label">المبلغ اللي هيرجع</label>
+            <label className="field-label">المبلغ المردود</label>
             <input className="inp" dir="ltr" inputMode="decimal" value={noteForm.amount}
               onChange={e => setNoteForm(f => ({ ...f, amount: e.target.value }))} />
             <label className="field-label">السبب</label>
@@ -390,10 +389,10 @@ export default function BillingPage() {
               </>
             )}
             <p className="text-[11px] leading-6 text-soft">
-              الإشعار بيرد المبلغ على الورق: الفاتورة والدفعة بيفضلوا في السجل، والإشعار هو اللي بيشرح الفرق.
+              يرد الإشعار المبلغ على الورق: تبقى الفاتورة والدفعة في السجل، ويشرح الإشعار الفرق.
             </p>
             <div className="mt-1 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setNoteFor(null)}>سيبها زي ما هي</Button>
+              <Button variant="outline" onClick={() => setNoteFor(null)}>اتركها كما هي</Button>
               <Button disabled={noteBusy} onClick={issueNote}>إصدار الإشعار</Button>
             </div>
           </div>
@@ -434,7 +433,7 @@ export default function BillingPage() {
               {(payerStatement.needsResolutionMinor ?? 0) > 0 && (
                 <div className="mt-3 rounded-lg bg-warn-fill px-3 py-2 text-xs text-warn-ink">
                   <div className="flex items-center justify-between font-bold">
-                    <span>محتاج قرار</span>
+                    <span>يحتاج قراراً</span>
                     <span className="font-mono">{fmtEGP(payerStatement.needsResolutionMinor)}</span>
                   </div>
                   {(payerStatement.pendingResolution ?? []).map((i: any) => (
@@ -444,7 +443,7 @@ export default function BillingPage() {
                       <span className="font-mono">{fmtEGP(i.amountMinor)}</span>
                     </div>
                   ))}
-                  <div className="mt-1 text-[10.5px]">مش محسوبة في «الباقي» — الزيارة اتلغت والفاتورة محتاجة قرار من شاشة الفواتير.</div>
+                  <div className="mt-1 text-[10.5px]">غير محسوبة في «الباقي» — أُلغيت الزيارة وتحتاج الفاتورة قراراً من شاشة الفواتير.</div>
                 </div>
               )}
 
@@ -459,13 +458,13 @@ export default function BillingPage() {
                     </span>
                   </div>
                 ))}
-                {!(payerStatement.invoices ?? []).length && <div className="text-xs text-soft">مفيش فواتير على الجهة دي</div>}
+                {!(payerStatement.invoices ?? []).length && <div className="text-xs text-soft">لا توجد فواتير على هذه الجهة</div>}
               </div>
             </>
           ) : (
             <>
               <div className="mb-2 text-xs text-soft">
-                الجهة بتتحمل نسبة من الفاتورة، والباقي على المريض. وارد الجهة بيتسجل لوحده ومش بيلمس حساب المريض.
+                تتحمل الجهة نسبة من الفاتورة، والباقي على المريض. يُسجَّل وارد الجهة وحده ولا يمس حساب المريض.
               </div>
               {(payers ?? []).map((p: any) => (
                 <div key={p.id} className="flex items-center justify-between border-b border-line py-2 text-sm last:border-0">
@@ -474,7 +473,7 @@ export default function BillingPage() {
                   <Button size="sm" variant="outline" onClick={async () => setPayerStatement(await api(`/api/payers/${p.id}`))}>كشف الحساب</Button>
                 </div>
               ))}
-              {!(payers ?? []).length && <div className="text-xs text-soft">مفيش جهات لسه</div>}
+              {!(payers ?? []).length && <div className="text-xs text-soft">لا توجد جهات بعد</div>}
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div><label className="field-label">الاسم</label>
                   <input className="inp" value={newPayer.name} onChange={e => setNewPayer({ ...newPayer, name: e.target.value })} /></div>
@@ -606,10 +605,10 @@ export default function BillingPage() {
             هتحذف فاتورة <b className="font-mono">{delId.number}</b> — <b>{delId.patient}</b> بمبلغ <b>{fmtEGP(delId.totalMinor)}</b>.
           </p>
           <p className="mt-2 text-sm leading-6 text-soft">
-            الفاتورة هتتشال من القائمة ورقمها مش هيتعاد استخدامه، ومش هترجع تاني. الفواتير اللي عليها دفعات ما بتتحذفش.
+            تُخفى الفاتورة من القائمة ولا يُعاد استخدام رقمها ولا تعود. الفواتير التي عليها دفعات لا تُحذف.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <Button onClick={() => setDelId(null)}>سيب الفاتورة زي ما هي</Button>
+            <Button onClick={() => setDelId(null)}>اترك الفاتورة كما هي</Button>
             <Button variant="outline" onClick={async () => {
               try { await api(`/api/invoices/${delId.id}`, { method: 'DELETE' }); toast('تم الحذف'); setDelId(null); load(); }
               catch (e: any) { toast(e.message, 'err'); }
@@ -673,8 +672,8 @@ function PaymentsModal({ invoice, onClose }: { invoice: any; onClose: () => void
           so the button stays open and the flow says what taking it now will mean */}
       {invoice.visitCancelledAt && !invoice.resolutionKind && (
         <div className="mb-3 rounded-lg bg-warn-fill px-3 py-2 text-[11.5px] leading-6 text-warn-ink">
-          الزيارة اللي على الفاتورة دي اتلغت، والفاتورة مستنية قرار (إلغاء أو إشعار دائن).
-          لو حصّلت دلوقتي، المبلغ هيتسجل عليها وهتحتاج إشعار دائن بعد كده — مش هيتشال لوحده.
+          أُلغيت الزيارة المرتبطة بهذه الفاتورة، والفاتورة في انتظار قرار (إلغاء أو إشعار دائن).
+          إن حصّلت الآن، يُسجَّل المبلغ عليها وتحتاج إشعاراً دائناً بعد ذلك — ولا يُرفع وحده.
         </div>
       )}
       <div className="grid grid-cols-3 gap-2 rounded-lg bg-canvas px-4 py-3 text-sm">
@@ -810,14 +809,14 @@ const closedToday = board?.myClosed ?? null;
 
   const close = async () => {
     const c = readAmount(counted);
-    if (!c.ok) return toast('اكتب الجرد اللي عدّيته', 'err');
+    if (!c.ok) return toast('اكتب الجرد الذي أحصيته', 'err');
     setBusy(true);
     try {
       const res = await api<any>('/api/cash/close', {
         method: 'POST',
         body: { countedMinor: c.minor, note: note || null },
       });
-      toast(res.awaitingReceiver ? 'سجلنا جردك — الدرج مستني عدّ المستلم' : 'الدرج اتقفل ✓');
+      toast(res.awaitingReceiver ? 'سُجِّل جردك — الدرج بانتظار إحصاء المستلم' : 'أُغلق الدرج ✓');
       setCounted(''); setNote(''); load();
     } catch (e: any) { toast(e.message, 'err'); }
     finally { setBusy(false); }
@@ -825,7 +824,7 @@ const closedToday = board?.myClosed ?? null;
 
   const receive = async () => {
     const amount = readAmount(received);
-    if (!amount.ok) return toast('اكتب اللي عدّيته في إيدك', 'err');
+    if (!amount.ok) return toast('اكتب ما أحصيته في يدك', 'err');
     setBusy(true);
     try {
       const res = await api<any>('/api/cash/handover', {
@@ -840,7 +839,7 @@ const closedToday = board?.myClosed ?? null;
   return (
     <div className="card mb-4">
       <div className="card-head">
-        <h3 className="font-bold">درج الكاشير — النهاردة</h3>
+        <h3 className="font-bold">درج الكاشير — اليوم</h3>
         {board?.day && <span className="text-xs text-soft"><DateText value={`${board.day}T00:00:00Z`} /></span>}
       </div>
       <div className="card-body">
@@ -849,11 +848,11 @@ const closedToday = board?.myClosed ?? null;
             {(board.awaiting ?? []).map((a: any) => (
               <div key={a.pointId} className="mb-2 rounded-xl bg-warn-fill px-3 py-2 text-sm text-warn-ink">
                 <b>{a.name}</b> عدّ <b className="font-mono">{fmtEGP(a.countedMinor ?? 0)}</b> ومستني المستلم يعدّ —
-                الدرج مش بيتقفل غير لما الطرفين يعدّوا.
+                لا يُغلق الدرج حتى يُحصي الطرفان.
               </div>
             ))}
             <div className="mt-1 flex flex-wrap items-end gap-2">
-              <div><label className="field-label">اللي عدّيته في إيدك</label>
+              <div><label className="field-label">ما أحصيته في يدك</label>
                 <input className="inp max-w-40" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} /></div>
               <div><label className="field-label">ملاحظة</label>
                 <input className="inp max-w-52" value={receiveNote} onChange={e => setReceiveNote(e.target.value)} /></div>
@@ -862,8 +861,8 @@ const closedToday = board?.myClosed ?? null;
           </>
         ) : mine && mine.status === 'awaiting_handover' ? (
           <div className="rounded-xl bg-warn-fill px-3 py-2 text-sm text-warn-ink">
-            جردك <b className="font-mono">{fmtEGP(mine.countedMinor ?? 0)}</b> متسجل، والدرج مستني عدّ المستلم.
-            مفيش قبض كاش لحد ما يتقفل.
+            جردك <b className="font-mono">{fmtEGP(mine.countedMinor ?? 0)}</b> مسجل، والدرج بانتظار إحصاء المستلم.
+            لا يُقبض نقد حتى يُغلق الدرج.
           </div>
         ) : mine ? (
           <>
@@ -873,25 +872,25 @@ const closedToday = board?.myClosed ?? null;
               <div><div className="text-xs text-soft">المفروض في الدرج</div><div className="font-mono font-bold">{fmtEGP(mine.expectedMinor)}</div></div>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-4">
-              <div><label className="field-label">الجرد (اللي عدّيته)</label>
+              <div><label className="field-label">الجرد (ما أحصيته)</label>
                 <input className="inp" inputMode="decimal" value={counted} onChange={e => setCounted(e.target.value)} /></div>
               <div><label className="field-label">ملاحظة</label>
                 <input className="inp" value={note} onChange={e => setNote(e.target.value)} /></div>
               <div className="flex items-end"><Button variant="outline" disabled={busy} onClick={close}>اقفل الدرج</Button></div>
             </div>
             <div className="mt-2 text-xs text-soft">
-              الكاش مش بيتقبض من غير درج مفتوح، والمفروض محسوب من الدفعات مش مكتوب بإيدك. عدّك لوحده مش بيقفل الدرج —
-              المستلم بيعدّ هو كمان على شاشته، والفرق بيتسجل زي ما هو.
+              لا يُقبض النقد دون درج مفتوح، ويُفترض احتسابه من الدفعات لا مما هو مكتوب بيدك. جردك وحده لا يغلق الدرج —
+              يعدّ المستلم أيضاً على شاشته، ويُسجَّل الفرق كما هو.
             </div>
           </>
         ) : (
           <>
             <div className="text-sm text-soft">
               {myHand
-                ? `${myHand.amGiver ? 'سلّمت الدرج' : 'استلمت الدرج'} — ${myHand.amGiver ? 'انت عدّيت' : 'اللي سلّم عدّ'} ${fmtEGP(myHand.amGiver ? myHand.givenMinor : myHand.givenMinor)}، ${myHand.amGiver ? 'والمستلم عدّ' : 'وانت عدّيت'} ${fmtEGP(myHand.receivedMinor)} — ${fmtDrawerDiff(myHand.differenceMinor)}.`
+                ? `${myHand.amGiver ? 'سلّمت الدرج' : 'استلمت الدرج'} — ${myHand.amGiver ? 'أنت أحصيت' : 'من سلّم أحصى'} ${fmtEGP(myHand.amGiver ? myHand.givenMinor : myHand.givenMinor)}، ${myHand.amGiver ? 'والمستلم أحصى' : 'وأنت أحصيت'} ${fmtEGP(myHand.receivedMinor)} — ${fmtDrawerDiff(myHand.differenceMinor)}.`
                 : closedToday
-                ? `الدرج اتقفل النهاردة بجرد ${fmtEGP(closedToday.countedMinor ?? 0)} — ${fmtDrawerDiff(closedToday.differenceMinor)} عن المفروض.`
-                : 'مفيش درج مفتوح — الكاش مش هيتقبض غير لما تفتحه بالعُهدة اللي بدأت بيها.'}
+                ? `أُغلق الدرج اليوم بجرد ${fmtEGP(closedToday.countedMinor ?? 0)} — ${fmtDrawerDiff(closedToday.differenceMinor)} عن المفترض.`
+                : 'لا يوجد درج مفتوح — لا يُقبض النقد حتى تفتحه بالعهدة التي بدأت بها.'}
             </div>
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <div><label className="field-label">العُهدة الافتتاحية</label>
@@ -917,15 +916,15 @@ const closedToday = board?.myClosed ?? null;
                   <tr key={p.pointId ?? p.name}>
                     <td>{p.name}</td>
                     <td>
-                      {/* a chip, not a word in the next column: «درج الكاشير» +
-                          «مافتحش النهاردة» read as one sentence otherwise */}
+                      {/* a chip, not a word in the next column: the drawer name and
+                          its state read as one sentence otherwise */}
                       {p.status === 'open'
                         ? <Badge tone="green" shape="outline">مفتوح</Badge>
                         : p.status === 'awaiting_handover'
-                          ? <Badge tone="amber" shape="outline">مستني المستلم</Badge>
+                          ? <Badge tone="amber" shape="outline">بانتظار المستلم</Badge>
                           : p.status === 'closed'
-                            ? <Badge tone="gray" shape="pill">✓ مقفول</Badge>
-                            : <Badge tone="gray" shape="text">مافتحش النهاردة</Badge>}
+                            ? <Badge tone="gray" shape="pill">✓ مغلق</Badge>
+                            : <Badge tone="gray" shape="text">لم يُفتح اليوم</Badge>}
                     </td>
                     <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.openingFloatMinor ?? 0)}</td>
                     <td className="hidden font-mono sm:table-cell">{p.status === 'none' ? '—' : fmtEGP(p.takenMinor ?? 0)}</td>
@@ -940,7 +939,7 @@ const closedToday = board?.myClosed ?? null;
                       </div>
                     </td>
                     <td className={`hidden font-mono sm:table-cell ${diffTone(board.handoverDiffs?.[p.pointId] ?? null)}`}>
-                      {p.status === 'awaiting_handover' ? 'مستني عدّ المستلم'
+                      {p.status === 'awaiting_handover' ? 'بانتظار إحصاء المستلم'
                         : board.handoverDiffs?.[p.pointId] != null ? fmtDrawerDiff(board.handoverDiffs[p.pointId])
                         : '—'}</td>
                   </tr>

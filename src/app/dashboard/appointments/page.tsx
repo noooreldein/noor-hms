@@ -345,7 +345,7 @@ export default function AppointmentsPage() {
           ))}
           {!!queue?.moves?.length && (
             <div className="border-t border-line px-5 py-3">
-              <div className="mb-2 text-[11px] font-bold text-soft">سجل تحركات الطابور النهاردة</div>
+              <div className="mb-2 text-[11px] font-bold text-soft">سجل تحركات الطابور اليوم</div>
               <div className="space-y-2">
                 {queue.moves.map((m: any) => (
                   <div key={m.id} className="rounded-lg bg-canvas px-3 py-2 text-[11px] text-ink">
@@ -410,7 +410,7 @@ export default function AppointmentsPage() {
 
           {!!queue?.moves?.length && (
             <div className="border-t border-line px-5 py-3">
-              <div className="mb-2 text-[11px] font-bold text-soft">سجل تحركات الطابور النهاردة</div>
+              <div className="mb-2 text-[11px] font-bold text-soft">سجل تحركات الطابور اليوم</div>
               <div className="space-y-2">
                 {queue.moves.map((m: any) => (
                   <div key={m.id} className="rounded-lg bg-canvas px-3 py-2 text-[11px] text-ink">

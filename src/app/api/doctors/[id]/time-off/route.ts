@@ -64,7 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (error) return error;
   const doctor = await prisma.doctor.findFirst({ where: { id: params.id, clinicId: session.clinicId! } });
   if (!doctor) return bad('الطبيب غير موجود', 404);
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يعدل الإجازات', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بتعديل الإجازات', 403);
 
   const body = await req.json().catch(() => null);
   const date = String(body?.date ?? '');

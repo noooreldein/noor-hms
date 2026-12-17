@@ -134,7 +134,7 @@ export function resolutionLabel(invoice: ResolutionCoverage): string | null {
     // the note exists and covers everything that was taken: nothing is owed and nothing is
     // left to issue, which is a different fact from «a note is still owed»
     if (received > 0 && (invoice.creditedMinor ?? 0) >= received) return 'مسددة بإشعار دائن';
-    return 'محتاج إشعار دائن';
+    return 'يحتاج إشعار دائن';
   }
   return 'الزيارة اتلغت — محتاجة قرار';
 }

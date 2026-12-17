@@ -60,7 +60,7 @@ export async function issueCreditNote(input: IssueCreditNoteInput) {
   }
   const received = coveredMinor(invoice);
   if (received <= 0) {
-    throw new CreditNoteError('مفيش مبلغ اتحصل على الفاتورة — مفيش حاجة تترد', 409);
+    throw new CreditNoteError('لم يُحصَّل مبلغ على الفاتورة — لا يوجد ما يُرد', 409);
   }
 
   const amountMinor = Math.trunc(Number(input.amountMinor));
@@ -69,14 +69,14 @@ export async function issueCreditNote(input: IssueCreditNoteInput) {
   }
   const available = Math.max(0, received - (invoice.creditedMinor ?? 0));
   if (amountMinor > available) {
-    throw new CreditNoteError(`المبلغ أكبر من المتحصل اللي لسه مش مردود (${(available / 100).toFixed(2)})`, 409);
+    throw new CreditNoteError(`المبلغ أكبر من المحصَّل الذي لم يُرد بعد (${(available / 100).toFixed(2)})`, 409);
   }
 
   const reason = input.reason;
   if (!(reason in CREDIT_NOTE_REASON_LABEL)) throw new CreditNoteError('اختر سبب الإشعار');
   const reasonNote = input.reasonNote ? String(input.reasonNote).trim().slice(0, 500) : null;
   if (reason === 'OTHER' && !reasonNote) {
-    throw new CreditNoteError('اكتب سبب الإشعار — «سبب تاني» لوحده مش كفاية للمراجعة');
+    throw new CreditNoteError('اكتب سبب الإشعار — «سبب آخر» وحده لا يكفي للمراجعة');
   }
 
   // the note's own figures: the invoice's tax rate applied to the amount being reversed

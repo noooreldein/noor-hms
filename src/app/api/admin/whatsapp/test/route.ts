@@ -19,12 +19,12 @@ export async function POST(req: NextRequest) {
   const clinic = await prisma.clinic.findUnique({ where: { id: session.clinicId! } });
   if (!clinic) return bad('العيادة غير موجودة', 404);
   if (clinic.waProvider === 'NONE') {
-    return bad('مفيش مزود واتساب مختار — اربط رقم العيادة الأول', 400);
+    return bad('لم يُختر مزود واتساب — اربط رقم العيادة أولاً', 400);
   }
 
   const body = await req.json().catch(() => ({}));
   const to = body?.to ? toE164(String(body.to)) : clinic.waPhone;
-  if (!to) return bad('مفيش رقم للإرسال — اكتب رقم أو اربط رقم العيادة', 400);
+  if (!to) return bad('لا يوجد رقم للإرسال — اكتب رقماً أو اربط رقم العيادة', 400);
 
   const res = await sendWhatsApp(
     clinic.id,

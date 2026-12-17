@@ -13,7 +13,7 @@ import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 
 const STATUS_AR: Record<string, string> = {
-  ORDERED: 'مستني العينة',
+  ORDERED: 'بانتظار العينة',
   COLLECTED: 'العينة اتسحبت',
   IN_LAB: 'في المعمل',
   IN_PROGRESS: 'شغال عليه',

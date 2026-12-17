@@ -38,7 +38,7 @@ export default function OverviewPage() {
           {(data.servicesNoPrice?.length ?? 0) > 0 && (
             <div className="flex items-center justify-between rounded-xl bg-warn-fill px-4 py-3 text-sm text-warn-ink">
               <span className="font-bold">
-                {data.servicesNoPrice.length} خدمة من غير سعر — الفاتورة مش هتتعمل لها
+                {data.servicesNoPrice.length} خدمة بلا سعر — لا تُنشأ لها فاتورة
               </span>
               <span className="text-xs">{data.servicesNoPrice.map((s: any) => s.name).join(' · ')}</span>
             </div>

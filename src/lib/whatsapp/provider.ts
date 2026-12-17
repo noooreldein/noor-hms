@@ -205,10 +205,10 @@ export function providerFor(
   if (clinic.waProvider === 'META') {
     const config = metaConfig(env);
     if (!config) {
-      return new MisconfiguredProvider('meta-cloud', 'إعدادات Meta مش مضبوطة على السيرفر (WA_META_TOKEN ناقص)');
+      return new MisconfiguredProvider('meta-cloud', 'إعدادات Meta غير مضبوطة على السيرفر (WA_META_TOKEN ناقص)');
     }
     if (!clinic.waPhoneNumberId) {
-      return new MisconfiguredProvider('meta-cloud', 'رقم الواتساب لدى Meta مش متسجل للعيادة');
+      return new MisconfiguredProvider('meta-cloud', 'رقم الواتساب لدى Meta غير مسجل للعيادة');
     }
     return new MetaCloudProvider(clinic.waPhoneNumberId, config);
   }

@@ -22,7 +22,7 @@ export const DEMO_NOTICE = 'نسخة تجريبية — بيانات وهمية 
 /** A write in the demo: it is refused, and the refusal is a sentence rather than a silent no-op. */
 export class DemoReadOnly extends Error {
   constructor() {
-    super('دي نسخة تجريبية للعرض — التعديل مقفول. النسخة الكاملة بتشتغل على قاعدة بيانات العيادة.');
+    super('هذه نسخة تجريبية للعرض — التعديل مغلق. تعمل النسخة الكاملة على قاعدة بيانات العيادة.');
     this.name = 'DemoReadOnly';
   }
 }
@@ -58,5 +58,5 @@ export async function demoResponse<T>(path: string, options?: { method?: string;
   if (key in all) return all[key] as T;
   const bare = key.split('?')[0];
   if (bare in all) return all[bare] as T;
-  throw new Error(`مفيش بيانات للشاشة دي في النسخة التجريبية (${key})`);
+  throw new Error(`لا توجد بيانات لهذه الشاشة في النسخة التجريبية (${key})`);
 }

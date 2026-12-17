@@ -82,7 +82,7 @@ export async function receiveLot(
     const supply = await tx.labSupply.findFirst({ where: { id: supplyId, clinicId }, select: { id: true } });
     if (!supply) throw new Error('الصنف غير موجود');
     const existing = await tx.labSupplyLot.findUnique({ where: { supplyId_lotNo: { supplyId, lotNo } } });
-    if (existing) throw new Error(`اللوط ${lotNo} متسجل خلاص — سجّل الاستلام كمحرك جديد على نفس اللوط`);
+    if (existing) throw new Error(`اللوط ${lotNo} مسجل بالفعل — سجّل الاستلام كحركة جديدة على اللوط نفسه`);
 
     const lot = await tx.labSupplyLot.create({
       data: { clinicId, supplyId, lotNo, expiresOn, onHand: quantity },

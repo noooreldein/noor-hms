@@ -76,7 +76,7 @@ export default function DoctorOrderPage() {
 
       {!order.released && (
         <div className="rounded-xl border border-dashed border-line bg-canvas px-3 py-2 text-xs text-soft">
-          لم يصدر التقرير من المعمل بعد. تظهر القيم هنا بعد يتعتمد ويتخرج — مش قبل كده.
+          لم يصدر التقرير من المعمل بعد. تظهر القيم هنا بعد اعتماده وإفراجه، لا قبل ذلك.
         </div>
       )}
 
@@ -107,7 +107,7 @@ export default function DoctorOrderPage() {
         </tbody>
       </table>
 
-      <div className="text-[11px] text-soft">المعمل هو من يعتمد التقرير ويُفرجهه. الطبيب بيقرا اللي خرج بس.</div>
+      <div className="text-[11px] text-soft">المعمل هو من يعتمد التقرير ويُفرجه. والطبيب يقرأ ما صدر فقط.</div>
     </div>
   );
 }

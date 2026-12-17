@@ -24,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يعدل نسب الأطباء', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بتعديل نسب الأطباء', 403);
   const clinicId = session.clinicId!;
   const doctor = await prisma.doctor.findFirst({ where: { id: params.id, clinicId } });
   if (!doctor) return bad('الطبيب غير موجود', 404);

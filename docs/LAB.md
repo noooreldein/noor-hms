@@ -581,3 +581,17 @@ instead of Next's English default.
 
 The baseline is 124 sites, down from 218: the clinic desk's appointments and doctor directory, settings,
 cash and the remaining API messages.
+
+## The register is finished
+
+The baseline is empty. Every user-facing string in the product — screens, pills, empty states, error
+messages and the paper — is Modern Standard Arabic, and `msa-register.test.ts` fails the build on the
+first colloquial marker that comes back. The marker list grew during the sweep as the list itself
+exposed gaps: «النهاردة»، «بكرة»، «امبارح»، «عشان»، «خلاص»، «مستني»، «مقفول» were as colloquial as the
+words the owner named and were hiding behind words he did not.
+
+Two things the sweep taught, both now written down: a substitution table gives a defensible first pass
+and a bad second one, so every changed sentence was read in its screen and rewritten where it read like
+a translation («لسه مستحق على» → «غير مسدد على»؛ «الدرج مش بيتقفل غير لما الطرفين يعدّوا» → «لا يُغلق
+الدرج حتى يُحصي الطرفان»)؛ and tests that assert a sentence have to change with it — three did
+(`clinical-visits-screen`, `expiry-warning`)، which is the cost of a register the whole product shares.

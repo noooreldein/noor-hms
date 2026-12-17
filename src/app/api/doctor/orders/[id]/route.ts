@@ -11,7 +11,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   if (error) return error;
   const order = await doctorOrder(session.clinicId!, session.doctorId, params.id);
   // an order that is not this doctor's is not "forbidden": it does not exist for them
-  if (!order) return bad('الطلب مش موجود', 404);
+  if (!order) return bad('الطلب غير موجود', 404);
   const clinic = await prisma.clinic.findUnique({ where: { id: session.clinicId! }, select: { numeralStyle: true } });
   return ok({ ...order, numeralStyle: clinic?.numeralStyle ?? 'LATIN' });
 }

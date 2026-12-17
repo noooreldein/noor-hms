@@ -40,13 +40,13 @@ export function renewalWarning(lic: MadarLicense | null): RenewalWarning | null 
   const lastDay = days <= 1;
   const tomorrow = days === 2;
   const when = lastDay
-    ? `النهاردة آخر يوم في اشتراك ${product}`
+    ? `اليوم آخر يوم في اشتراك ${product}`
     : tomorrow
       ? 'باقي يوم واحد على آخر يوم في الاشتراك'
       : `باقي ${days} أيام على آخر يوم في الاشتراك (${dateAr(lic.expires_on)})`;
   const advice = lastDay
-    ? 'بعد كده النسخة بتقف لحد ما يتجدد الاشتراك. بياناتك كلها محفوظة ومش هتتمسح.'
-    : 'الاشتراك بيتجدد من غير أي حاجة تتوقف، وبنفس بياناتك.';
+    ? 'بعد ذلك تتوقف النسخة حتى يتجدد الاشتراك. بياناتك كلها محفوظة ولا تُمحى.'
+    : 'يتجدد الاشتراك دون توقف، وبالبيانات نفسها.';
 
   return {
     tone: lastDay || tomorrow ? 'urgent' : 'soon',
@@ -58,7 +58,7 @@ export function renewalWarning(lic: MadarLicense | null): RenewalWarning | null 
 
 /** The renewal message, with the code already in it. */
 export function renewLink(lic: MadarLicense | null): string {
-  const parts = ['مرحباً مدار، عايز أجدّد اشتراك النسخة'];
+  const parts = ['مرحباً مدار، أريد تجديد اشتراك النسخة'];
   if (lic) {
     parts.push(`— الكود ${lic.code}`);
     parts.push(`— الباقة ${lic.plan.name_ar} (${PRODUCT_LABEL[lic.product] ?? lic.product})`);

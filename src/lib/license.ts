@@ -44,7 +44,7 @@ export function invoiceQuotaError(used: number): string | null {
   if (cap === null) return null;
   if (used < cap) return null;
   const label = planName();
-  return `الباقة ${label ? `(${label}) ` : ''}بتسمح بـ ${cap} فاتورة في الشهر، ووصلت للحد. ارفع الباقة عشان تصدر فواتير أكتر.`;
+  return `الباقة ${label ? `(${label}) ` : ''}تسمح بـ ${cap} فاتورة في الشهر، وقد وصلت للحد. ارفع الباقة حتى تصدر فواتير أكتر.`;
 }
 
 export function hasFeature(feature: string): boolean {
@@ -61,5 +61,5 @@ export function planName(): string {
 /** Arabic sentence for a blocked feature, used by API errors and the UI. */
 export function featureBlockedMessage(feature: string, label: string): string {
   const name = feature;
-  return `«${name}» مش ضمن الباقة ${label ? `(${label})` : 'الحالية'}. ارفع الباقة عشان تفتحها.`;
+  return `«${name}» ليست ضمن الباقة ${label ? `(${label})` : 'الحالية'}. ارفع الباقة لفتحها.`;
 }

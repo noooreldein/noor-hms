@@ -22,7 +22,7 @@ export function parseAmount(input: unknown): AmountResult {
   if (!/^-?\d*(\.\d*)?$/.test(raw)) return { ok: false, error: 'المبلغ أرقام فقط' };
   if (raw.startsWith('-')) return { ok: false, error: 'المبلغ ما ينفعش يكون سالب' };
   const [whole, fraction = ''] = raw.split('.');
-  if (fraction.length > 2) return { ok: false, error: 'أقصى حاجة منزلتين عشريتين' };
+  if (fraction.length > 2) return { ok: false, error: 'الحد الأقصى منزلتان عشريتان' };
   if (whole.length > 12) return { ok: false, error: 'المبلغ كبير جداً' };
   const minor = Number(whole || '0') * MINOR_PER_UNIT + Number(fraction.padEnd(2, '0') || '0');
   if (!Number.isSafeInteger(minor)) return { ok: false, error: 'المبلغ كبير جداً' };

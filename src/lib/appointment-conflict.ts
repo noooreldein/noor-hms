@@ -6,10 +6,10 @@
 
 export const SLOT_TAKEN_MESSAGE = 'الميعاد ده اتحجز في نفس اللحظة — اختار ميعاد تاني';
 
-export const SLOT_UNAVAILABLE_MESSAGE = 'الميعاد ده مش متاح — اختار ميعاد من المتاح';
+export const SLOT_UNAVAILABLE_MESSAGE = 'هذا الميعاد غير متاح — اختر ميعاداً من المتاح';
 
 export const SLOTS_NOT_CONFIGURED_MESSAGE =
-  'مواعيد العمل لسه متظبطتش — اضبط مواعيد العيادة من الإعدادات الأول';
+  'لم تُضبط مواعيد العمل بعد — اضبط مواعيد العيادة من الإعدادات أولاً';
 
 export const OVERLAP_CONSTRAINT = 'Appointment_no_overlap';
 

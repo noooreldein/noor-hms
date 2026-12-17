@@ -129,7 +129,7 @@ export default function PatientHome() {
                 </div>
               );
             }) : <div className="py-6 text-center text-sm text-soft">
-              لا مواعيد قادمة — <Link href="/patient/doctors" className="font-bold text-primary-text">احجز دلوقتي</Link>
+              لا مواعيد قادمة — <Link href="/patient/doctors" className="font-bold text-primary-text">احجز الآن</Link>
             </div>}
           </div>
         </div>

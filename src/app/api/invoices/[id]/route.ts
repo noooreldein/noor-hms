@@ -135,7 +135,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   // mean «void» as well once invoices are reported to the authority
   const verb = invoiceRemoval(existing);
   if (verb === 'void') {
-    return bad('الفاتورة اتقدمت للضرائب — بتتلغي بقيد عكسي ورقمها بيفضل في التسلسل، مش بتتمسح', 409);
+    return bad('قُدِّمت الفاتورة للضرائب — تُلغى بقيد عكسي ويبقى رقمها في التسلسل، ولا تُمحى', 409);
   }
   if (verb === 'none') return bad('الفاتورة عليها دفعات — الغِ الدفعات الأول', 409);
 

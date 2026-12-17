@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const existing = await prisma.patient.findFirst({
     where: { id: params.id, clinicId: session.clinicId!, deletedAt: { not: null } },
   });
-  if (!existing) return bad('مفيش سجل محذوف بالرقم ده', 404);
+  if (!existing) return bad('لا يوجد سجل محذوف بهذا الرقم', 404);
 
   const result = await prisma.$transaction(tx => restorePatient(tx, existing));
 

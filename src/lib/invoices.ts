@@ -57,7 +57,7 @@ export function parseInvoiceBody(body: unknown): ParseLinesResult {
   const lines: InvoiceLinePayload[] = [];
   for (const [index, item] of raw.entries()) {
     const description = String(item.description ?? item.desc ?? '').trim();
-    if (!description) return { ok: false, error: 'كل بند محتاج وصف' };
+    if (!description) return { ok: false, error: 'كل بند يحتاج وصفاً' };
     const qty = asInt(item.qty, 1);
     if (qty < 0) return { ok: false, error: 'الكمية ما تنفعش تكون سالبة' };
     const money = minorFromBody(item, 'unitMinor', 'price');

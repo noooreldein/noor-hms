@@ -19,7 +19,7 @@ import { ITEM_LABEL, RECEIVED_AR, MISSING_AR, REJECTED_AR } from '@/lib/lab/tran
 const STATUS: Record<string, { tone: 'gray' | 'amber' | 'green' | 'red'; label: string }> = {
   OPEN: { tone: 'gray', label: 'بيتجهز' },
   IN_TRANSIT: { tone: 'amber', label: 'في الطريق' },
-  CLOSED: { tone: 'green', label: 'مقفول' },
+  CLOSED: { tone: 'green', label: 'مغلق' },
   PACKED: { tone: 'gray', label: ITEM_LABEL.PACKED },
   RECEIVED: { tone: 'green', label: RECEIVED_AR },
   MISSING: { tone: 'red', label: MISSING_AR },

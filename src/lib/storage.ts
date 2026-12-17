@@ -81,7 +81,7 @@ export class SupabaseStorage implements Storage {
     this.base = (options?.url ?? process.env.SUPABASE_URL ?? '').replace(/\/$/, '');
     this.key = options?.serviceKey ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
     this.bucket = options?.bucket ?? process.env.SUPABASE_LAB_BUCKET ?? 'lab-reports';
-    if (!this.base || !this.key) throw new Error('Supabase Storage محتاج SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY');
+    if (!this.base || !this.key) throw new Error('Supabase Storage يحتاج SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY');
   }
 
   private url(key: string) {

@@ -24,7 +24,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يعمل إشعار دائن', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بإصدار إشعار دائن', 403);
 
   const body = await req.json().catch(() => null);
   try {

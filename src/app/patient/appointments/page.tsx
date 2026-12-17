@@ -64,7 +64,7 @@ export default function MyAppointmentsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs font-semibold text-soft">
-                {queue.checkedIn ? 'أنت في الطابور الآن' : upcoming ? 'زيارتك القادمة' : 'مفيش موعد جاي'}
+                {queue.checkedIn ? 'أنت في الطابور الآن' : upcoming ? 'زيارتك القادمة' : 'لا يوجد موعد قادم'}
               </div>
               <div className="text-sm font-bold">{doctorName(queue.appointment.doctor)}</div>
               <div className="text-xs text-soft">
@@ -146,7 +146,7 @@ export default function MyAppointmentsPage() {
           <div className="mb-3 rounded-lg bg-canvas p-3 text-xs text-soft">
             {doctorName(reschedule.doctor)} · {reschedule.clinic} — الموعد الحالي: {reschedule.dateLabel ?? fmtDateTime(reschedule.date)}
             <div className="mt-1 text-soft">
-              اختيار موعد جديد بينقل الموعد فعلاً ويفتح القديم لغيره — مش طلب بيتسجل ومستني.
+              اختيار موعد جديد ينقل الموعد فعلاً ويفتح القديم لغيره — وليس طلباً يُسجَّل وينتظر.
             </div>
           </div>
           <SlotPicker doctorId={reschedule.doctorId} value={newSlot} onChange={setNewSlot} label="الموعد الجديد" />

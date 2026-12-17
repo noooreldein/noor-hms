@@ -7,7 +7,7 @@ import { ShareError, payPayout } from '@/lib/doctor-share';
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireSession();
   if (error) return error;
-  if (session.role === 'ASSISTANT') return bad('المساعد مش مسموح له يصرف مستخلصات', 403);
+  if (session.role === 'ASSISTANT') return bad('لا يُسمح للمساعد بصرف المستخلصات', 403);
   try {
     const result = await payPayout({ clinicId: session.clinicId!, payoutId: params.id });
     return ok(result);

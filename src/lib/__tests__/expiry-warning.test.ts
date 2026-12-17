@@ -40,8 +40,8 @@ describe('renewal warning', () => {
   it('on the last day it says the copy will stop, not that it has', () => {
     const w = renewalWarning(licence(1))!;
     expect(w.tone).toBe('urgent');
-    expect(w.text).toContain('النهاردة آخر يوم');
-    expect(w.text).toContain('بتقف لحد ما يتجدد');
+    expect(w.text).toContain('اليوم آخر يوم');
+    expect(w.text).toContain('تتوقف النسخة حتى يتجدد');
   });
 
   it('the renewal message carries the code, plan and end date', () => {
