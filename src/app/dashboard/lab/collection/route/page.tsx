@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
+import { Barcode } from '@/components/ui/Barcode';
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
@@ -93,11 +94,18 @@ export default function RouteSheetPage() {
                   {' · '}أنابيب: {v.order.tubes.join(' / ') || '—'}
                 </div>
                 {!!v.order.barcodes.length && (
-                  <div className="mt-1 flex flex-wrap gap-1">
+                  <div className="mt-1 flex flex-wrap items-start gap-2">
                     {v.order.barcodes.map((b: any) => (
-                      <span key={b.barcode} className="rounded border border-line px-1.5 py-0.5 font-mono text-[10px]" dir="ltr">
-                        {b.barcode}{b.container ? ` · ${b.container}` : ''}
-                      </span>
+                      <div key={b.barcode} className="rounded border border-line px-1.5 py-1">
+                        {/* the symbol carries the accession alone; the tube type sits beside it,
+                            because a scanner reads the whole run and the lab matches on the
+                            accession, not on «accession · tube» */}
+                        <Barcode value={b.barcode} height={28} width={1.2} />
+                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[9px] text-soft">
+                          <span className="font-mono" dir="ltr">{b.barcode}</span>
+                          {b.container && <span className="font-bold text-ink" dir="ltr">{b.container}</span>}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -108,6 +116,8 @@ export default function RouteSheetPage() {
         </div>
 
         <div className="mt-4 border-t border-line pt-2 text-[10px] text-soft">
+          ملصقات الأنابيب تُطبع من «ملصقات الأنابيب» في شاشة السحب — ورقة ملصقات منفصلة، ملصق لكل أنبوب، عشان الفني يلزقها على الأنبوب قبل ما يخرج.
+          <br />
           الورقة دي للتوزيع فقط — مفيش فيها أي نتيجة أو قيمة. الأنابيب المطلوبة مكتوبة، والنتائج بتطلع من المعمل بعد السحب والاعتماد.
         </div>
       </div>

@@ -77,7 +77,7 @@ export default function CollectionPage() {
   const byCollector = useMemo(() => {
     const map = new Map<string, Visit[]>();
     for (const v of visits ?? []) {
-      const key = v.collectorName ?? 'من غير متخصص';
+      const key = v.collectorName ?? 'مش مسندة';
       map.set(key, [...(map.get(key) ?? []), v]);
     }
     return [...map.entries()];
@@ -105,6 +105,8 @@ export default function CollectionPage() {
         <h1 className="text-xl font-extrabold">السحب من المنزل</h1>
         <div className="flex items-center gap-2">
           <div className="w-40"><DateField value={day} onChange={setDay} /></div>
+          <a href={`/dashboard/lab/collection/labels?day=${day}`} target="_blank" rel="noreferrer"
+            className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">ملصقات الأنابيب</a>
           <a href={`/dashboard/lab/collection/route?day=${day}`} target="_blank" rel="noreferrer"
             className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">ورقة التوزيع</a>
         </div>
@@ -138,7 +140,7 @@ export default function CollectionPage() {
             <div className="text-sm font-extrabold text-ink">{name}</div>
             <div className="flex items-center gap-2 text-[11px] text-soft">
               <span>{arabicCount(list.length, COUNTS.visit)}</span>
-              <a href={`/dashboard/lab/collection/route?day=${day}&collector=${encodeURIComponent(name === 'من غير متخصص' ? '' : name)}`}
+              <a href={`/dashboard/lab/collection/route?day=${day}&collector=${encodeURIComponent(name === 'مش مسندة' ? '' : name)}`}
                 target="_blank" rel="noreferrer" className="rounded-lg border border-line px-2 py-1 font-bold text-soft">
                 ورقة توزيعه
               </a>

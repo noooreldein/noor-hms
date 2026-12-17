@@ -304,3 +304,24 @@ and accessioning reuses them rather than printing a second set.
 
 A LABELLED tube is not a sample: accessioning ignores it when deciding whether an order line has its
 sample, because a printed sticker has never filled a tube.
+
+## A barcode that scans
+
+The accession is what the lab matches a specimen on, so it is printed as a scannable Code 128
+symbol, not as characters: a number a person reads and types at a patient's door is how tubes get
+mismatched. The symbol carries the accession alone — the tube type sits beside it as text, because a
+scanner reads the whole run and a label of «L261217CF65E5 · SERUM» is a string the lab never matches
+on.
+
+The symbol is drawn by jsbarcode in the browser, so the same page that prints is the page that draws
+it. It is checked by decoding the printed page, not by trusting the encoder: the labels and the route
+sheet are rendered to PNG through the print pipeline and read back with an independent decoder
+(zxing-cpp), which returns Code 128 and the exact accession for every symbol on the page. A symbol
+that does not scan is worse than no symbol, so this check is the gate.
+
+## How the sticker reaches the tube
+
+A route sheet is A4 and a tube is not. The labels are a separate print — «ملصقات الأنابيب», one
+label per tube on an A4 sticker sheet, with the patient, the accession symbol, the tube type and the
+window on each. The route sheet says so on its face, because a collector who has the route and not
+the labels cannot label a tube at the door, and an unlabelled tube is a specimen nobody can trace.
