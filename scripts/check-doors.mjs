@@ -54,25 +54,62 @@ function hasPymupdf() {
   }
 }
 
-async function releasedOrder() {
-  if (process.env.ORDER) return process.env.ORDER;
+const DOCTOR_EMAIL = process.env.DOORS_DOCTOR || 'doctor@nilelab.eg';
+const OTHER_EMAIL = process.env.DOORS_OTHER_DOCTOR || 'doctor2@nilelab.eg';
+const PASSWORD = process.env.DOORS_PASSWORD || 'lab-demo-2026';
+
+/**
+ * The order to print is the one belonging to the doctor whose door this is — not simply the newest
+ * released order in the database. With a second doctor in the seed there is more than one released
+ * report, and printing somebody else's would test the doors against the wrong subject.
+ */
+async function releasedOrders() {
   const { PrismaClient } = await import('@prisma/client');
   const prisma = new PrismaClient();
   try {
     const rows = await prisma.$queryRawUnsafe(
-      `select o.id from "LabOrder" o where o.status = 'RELEASED' order by o."releasedAt" desc limit 1`,
+      `select o.id, du.email from "LabOrder" o join "DoctorUser" du on du."doctorId" = o."orderingDoctorId"
+       where o.status = 'RELEASED' and du.email in ($1, $2) order by o."releasedAt" desc`,
+      DOCTOR_EMAIL, OTHER_EMAIL,
     );
-    return rows[0]?.id ?? null;
+    return {
+      mine: process.env.ORDER || rows.find(r => r.email === DOCTOR_EMAIL)?.id || null,
+      theirs: rows.find(r => r.email === OTHER_EMAIL)?.id || null,
+    };
   } finally {
     await prisma.$disconnect();
   }
 }
 
+/**
+ * Sign in as a doctor over the API the portal itself uses, and return the cookie.
+ *
+ * One retry, because a server that has just started drops the first connection it sees often enough to
+ * have failed this check once for no reason: a socket that closes during warm-up is not a defect in the
+ * door, and a check that reports one as a defect is a check people learn to ignore.
+ */
+async function doctorCookie(email) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(`${BASE}/api/doctor/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password: PASSWORD }),
+      });
+      if (!res.ok) return null;
+      return (res.headers.get('set-cookie') ?? '').split(';')[0] || null;
+    } catch {
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }
+  return null;
+}
+
 if (!(await reachable(BASE))) skip(`no app answering on ${BASE}`);
 if (!hasPymupdf()) skip('python3 cannot import pymupdf, so the PDFs cannot be read back');
 
-const order = await releasedOrder();
-if (!order) skip('no released lab order in this database (seed it: node prisma/seed-lab.mjs)');
+const { mine: order, theirs: otherOrder } = await releasedOrders();
+if (!order) skip(`no released lab order for ${DOCTOR_EMAIL} in this database (seed it: node prisma/seed-lab.mjs)`);
 
 const dir = mkdtempSync(join(tmpdir(), 'doors-'));
 const pdf = { lab: join(dir, 'lab.pdf'), doctor: join(dir, 'doctor.pdf') };
@@ -115,7 +152,33 @@ print(json.dumps(out, ensure_ascii=False))
     }
     process.exit(1);
   }
-  process.stdout.write(`doors: ok — order ${order}, ${lab.pages} page(s), ${lab.text.length} characters, identical through both doors\n`);
+  // The second doctor. A door that opens on everyone's reports is not a door: the other doctor must be
+  // refused this report, and must still be able to read their own — otherwise a broken query would pass
+  // this check by answering 404 to everything.
+  if (otherOrder) {
+    const mine = await doctorCookie(DOCTOR_EMAIL);
+    const other = await doctorCookie(OTHER_EMAIL);
+    if (!other) faults.push(`${OTHER_EMAIL} cannot sign in, so the isolation check cannot run`);
+    else {
+      const theirsOnMyOrder = await fetch(`${BASE}/api/doctor/orders/${order}/report`, { headers: { cookie: other } });
+      const theirsOnOwnOrder = await fetch(`${BASE}/api/doctor/orders/${otherOrder}/report`, { headers: { cookie: other } });
+      if (theirsOnMyOrder.status !== 404) faults.push(`${OTHER_EMAIL} got ${theirsOnMyOrder.status} on another doctor's report, expected 404`);
+      if (theirsOnOwnOrder.status !== 200) faults.push(`${OTHER_EMAIL} got ${theirsOnOwnOrder.status} on their own released report, expected 200`);
+      if (mine) {
+        const mineOnTheirs = await fetch(`${BASE}/api/doctor/orders/${otherOrder}/report`, { headers: { cookie: mine } });
+        if (mineOnTheirs.status !== 404) faults.push(`${DOCTOR_EMAIL} got ${mineOnTheirs.status} on the other doctor's report, expected 404`);
+      }
+    }
+  } else {
+    faults.push(`no released order for ${OTHER_EMAIL}, so the second doctor proves nothing`);
+  }
+
+  if (faults.length) {
+    process.stdout.write(`doors: FAIL on order ${order}\n`);
+    for (const f of faults) process.stdout.write(`  - ${f}\n`);
+    process.exit(1);
+  }
+  process.stdout.write(`doors: ok — order ${order}, ${lab.pages} page(s), ${lab.text.length} characters, identical through both doors; ${OTHER_EMAIL} refused it and can read their own\n`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

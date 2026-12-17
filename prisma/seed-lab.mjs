@@ -88,6 +88,14 @@ async function main() {
   await prisma.doctorUser.create({
     data: { email: 'doctor@nilelab.eg', passwordHash, doctorId: referrer.id },
   });
+  // A second referring doctor, with a door of their own. One doctor is not a fixture: with only one,
+  // «this doctor sees only their own reports» is untestable, because there is nobody to be the other.
+  const secondReferrer = await prisma.doctor.create({
+    data: { clinicId: clinic.id, name: DOCTORS[3], specialty: 'أطفال', phone: '01009876543', feeMinor: 0, slotMinutes: 20 },
+  });
+  await prisma.doctorUser.create({
+    data: { email: 'doctor2@nilelab.eg', passwordHash, doctorId: secondReferrer.id },
+  });
 
   // ── the lab's own sections, in its own words ──────────────────────────────
   for (const [i, [code, nameAr]] of [
@@ -169,13 +177,13 @@ async function main() {
 
   // ── a day of orders ────────────────────────────────────────────────────────
   let reportSeq = 0;
-  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId, tubes, releasedAt }) => {
+  const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId, tubes, releasedAt, doctor = referrer }) => {
     // a package has one price, and its lines carry their share — same rule as createOrder
     const listTotal = tests.reduce((s, t) => s + t.priceMinor, 0);
     const total = packageId ? pkg.priceMinor : listTotal;
     const o = await prisma.labOrder.create({
       data: {
-        clinicId: clinic.id, patientId: patient.id, orderingDoctorId: referrer.id,
+        clinicId: clinic.id, patientId: patient.id, orderingDoctorId: doctor.id,
         priority, status, orderedAt, totalMinor: total,
         reportNo: ++reportSeq,
         releasedAt: releasedAt ?? null,
@@ -304,6 +312,11 @@ async function main() {
     source: 'INSTRUMENT', instrumentName: 'Cobas c311', authorisedBy: pathologist.id,
   });
 
+  // the second doctor's own released report: their door has to open on something, or «cannot see the
+  // other doctor's report» would pass for the wrong reason
+  const otherDone = await order({ patient: people[2], tests: [creatinine], doctor: secondReferrer, status: 'RELEASED', orderedAt: minsAgo(900), releasedAt: minsAgo(120), barcode: 'SP-100246' });
+  await result(otherDone, creatinine, { value: 0.9, status: 'RELEASED', rangeLow: 0.6, rangeHigh: 1.3, unit: 'mg/dL', authorisedBy: pathologist.id });
+
   // a second order for the same patient, entered but not signed out: the portal shows the request and
   // says the report has not been approved, with no value anywhere
   const pending = await order({ patient: people[3], tests: [tsh], status: 'IN_LAB', orderedAt: minsAgo(75), barcode: 'SP-100249' });
@@ -363,7 +376,7 @@ async function main() {
 
   console.log(JSON.stringify({
     clinic: clinic.name,
-    users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, password: 'lab-demo-2026' },
+    users: { manager: manager.email, pathologist: pathologist.email, tech: tech.email, desk: desk.email, doctors: ['doctor@nilelab.eg', 'doctor2@nilelab.eg'], password: 'lab-demo-2026' },
     tests: 6, packages: 1, patients: people.length,
     orders: 6, supplies: shelf.length,
   }, null, 2));
