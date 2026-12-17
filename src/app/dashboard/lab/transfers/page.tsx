@@ -157,13 +157,13 @@ export default function TransfersPage() {
             <div className="mt-0.5 text-sm font-bold text-ink sm:hidden">رايح: {t.toLab}</div>
             <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-soft">
               <span>{arabicCount(t.counts.total, COUNTS.sample)}</span>
-              <span>· {RECEIVED_AR} {num(t.counts.received)}</span>
-              {!!t.counts.packed && <span className="font-bold text-amber-700">· لسه من غير رد {num(t.counts.packed)}</span>}
-              {!!t.counts.missing && <span className="font-bold text-red-700">· مفقودة {num(t.counts.missing)}</span>}
-              {!!t.counts.rejected && <span className="font-bold text-red-700">· مرفوضة {num(t.counts.rejected)}</span>}
-              {!!t.counts.other && <span>· {num(t.counts.other)} حالة تانية</span>}
-              {t.courier && <span>· مع {t.courier}</span>}
-              {t.packedByName && <span>· جهّزه {t.packedByName}</span>}
+              <span>{RECEIVED_AR} {num(t.counts.received)}</span>
+              {!!t.counts.packed && <span className="font-bold text-amber-700">لسه من غير رد {num(t.counts.packed)}</span>}
+              {!!t.counts.missing && <span className="font-bold text-red-700">مفقودة {num(t.counts.missing)}</span>}
+              {!!t.counts.rejected && <span className="font-bold text-red-700">مرفوضة {num(t.counts.rejected)}</span>}
+              {!!t.counts.other && <span>{num(t.counts.other)} حالة تانية</span>}
+              {t.courier && <span>مع {t.courier}</span>}
+              {t.packedByName && <span>جهّزه {t.packedByName}</span>}
             </div>
           </button>
         ))}
@@ -216,7 +216,7 @@ export default function TransfersPage() {
               ))}
             </div>
             <div className="mt-3 text-[11px] text-soft">
-              الصندوق ميقفلش غير لما كل باركود ياخد رد: {RECEIVED_AR}، أو {MISSING_AR} بسبب، أو {REJECTED_AR} بسبب.
+              الصندوق ميقفلش غير لما كل باركود ياخد رد: {RECEIVED_AR}، أو {MISSING_AR}، أو {REJECTED_AR} بسبب.
             </div>
           </div>
         </div>
