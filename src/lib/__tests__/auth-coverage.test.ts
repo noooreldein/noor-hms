@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { middleware, config } from '@/middleware';
+import { signSessionToken, type SessionPayload } from '@/lib/auth-edge';
 
 const APP = resolve(process.cwd(), 'src/app');
 
@@ -61,7 +62,22 @@ function covered(path: string, patterns = config.matcher): boolean {
 }
 
 const BASE = 'http://localhost';
+// the middleware only verifies the token's signature, so a fixed secret is enough
+process.env.AUTH_SECRET ||= 'test-secret-value-that-is-long-enough-0123456789';
+
 const ask = (path: string) => middleware(new NextRequest(`${BASE}${path}`));
+
+const session = async (payload: Partial<SessionPayload> = {}) => signSessionToken({
+  userId: 'u1', clinicId: 'c1', email: 'a@b.test', role: 'OWNER', sv: 1, ...payload,
+});
+
+/** A request carrying a session cookie, the way the browser sends one. */
+const askAs = async (path: string, cookie: string) =>
+  middleware(new NextRequest(`${BASE}${path}`, { headers: { cookie } }));
+
+/** Did the middleware let the request through to the page? */
+const passed = (res: Response | undefined) =>
+  !!res && res.status === 200 && res.headers.get('x-middleware-next') === '1';
 
 describe('every page is covered by the matcher', () => {
   const all = routes();
@@ -72,6 +88,37 @@ describe('every page is covered by the matcher', () => {
   it('no page sits outside the matcher', () => {
     const uncovered = all.filter(p => !covered(p));
     expect(uncovered, `add these to config.matcher in src/middleware.ts: ${uncovered.join(', ')}`).toEqual([]);
+  });
+});
+
+describe('the gate lets the right people in', () => {
+  it('a stranger still gets the landing page', async () => {
+    expect(passed(await ask('/'))).toBe(true);
+  });
+
+  it('a review link opens for a stranger holding a token', async () => {
+    // the page is public on purpose; the token in the URL is the credential and
+    // /api/public/review refuses a bad or spent one. A licence check is not a
+    // session check, and neither may be mistaken for the other here.
+    expect(passed(await ask('/review/any-token-value'))).toBe(true);
+  });
+
+  it('a referring doctor with a session reaches their orders', async () => {
+    const token = await session({ role: 'DOCTOR' });
+    expect(passed(await askAs('/doctor', `noor_doctor_session=${token}`))).toBe(true);
+    expect(passed(await askAs('/doctor/orders/x', `noor_doctor_session=${token}`))).toBe(true);
+  });
+
+  it('a staff session reaches the dashboard and a patient session the portal', async () => {
+    expect(passed(await askAs('/dashboard', `noor_session=${await session()}`))).toBe(true);
+    expect(passed(await askAs('/patient/lab', `noor_patient_session=${await session()}`))).toBe(true);
+  });
+
+  it('the wrong session does not open the other side', async () => {
+    const patientToken = await session();
+    const res = await askAs('/dashboard', `noor_patient_session=${patientToken}`);
+    expect(res!.status).toBe(307);
+    expect(res!.headers.get('location')).toContain('/login');
   });
 });
 
