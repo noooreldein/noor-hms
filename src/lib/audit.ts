@@ -16,6 +16,8 @@ export type AuditEntity =
   // the laboratory: a critical alert being acknowledged is a clinical act and
   // belongs in the trail with the rest of them
   | 'LabAlert' | 'LabResult' | 'LabOrder' | 'Specimen'
+  // a lab bill and its receipts: money in a lab is the same kind of record as money in a clinic
+  | 'LabInvoice' | 'LabPayment'
   // an outbound message is a record like any other: who approved it and when
   | 'LabNotice';
 
@@ -29,6 +31,8 @@ export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
   LabNotice: ['status', 'body', 'approvedById', 'approvedAt', 'approvedBody', 'sentById', 'sentAt'],
   LabResult: ['status', 'valueNumeric', 'valueText', 'flag', 'authorisedById', 'authorisedAt', 'releasedAt'],
   LabOrder: ['status', 'priority', 'totalMinor', 'releasedAt'],
+  LabInvoice: ['number', 'totalMinor', 'patientShareMinor', 'payerShareMinor', 'payerName', 'status', 'settledAt', 'voidedAt'],
+  LabPayment: ['invoiceId', 'receiptNo', 'amountMinor', 'method', 'receivedAt', 'receivedByName', 'note'],
   Specimen: ['barcode', 'status', 'rejectionReason'],
   Patient: ['name', 'phone', 'email', 'gender', 'birthDate', 'address', 'notes', 'patientUserId', 'deletedAt'],
   Prescription: ['patientId', 'doctorId', 'diagnosis', 'medications', 'notes', 'deletedAt'],

@@ -83,6 +83,7 @@ async function main() {
   }
 
   // ── catalogue ──────────────────────────────────────────────────────────────
+  let invoiceSeq = 0;
   const mk = async (data, ranges) => {
     // the unit the result is reported in lives on the test, so the printed result takes it
     // from the order line's snapshot of this value rather than from a range
@@ -149,7 +150,9 @@ async function main() {
   // ── a day of orders ────────────────────────────────────────────────────────
   let reportSeq = 0;
   const order = async ({ patient, tests, priority = 'ROUTINE', status = 'COLLECTED', orderedAt, specimenStatus = 'COLLECTED', barcode, rejectionReason, home = false, packageId, tubes, releasedAt }) => {
-    const total = packageId ? 0 : tests.reduce((s, t) => s + t.priceMinor, 0);
+    // a package has one price, and its lines carry their share — same rule as createOrder
+    const listTotal = tests.reduce((s, t) => s + t.priceMinor, 0);
+    const total = packageId ? pkg.priceMinor : listTotal;
     const o = await prisma.labOrder.create({
       data: {
         clinicId: clinic.id, patientId: patient.id, orderingDoctorId: referrer.id,
@@ -159,7 +162,13 @@ async function main() {
         homeCollection: home, homeAddress: home ? '١٤ شارع التحرير، المنصورة' : null,
         homeSlotAt: home ? new Date(Date.now() + 3 * 3600000) : null,
         packageId: packageId ?? null,
-        lines: { create: tests.map(t => ({ testId: t.id, priceMinor: t.priceMinor })) },
+        // the line carries the test as it was ordered, exactly as createOrder does it
+        lines: {
+          create: tests.map(t => ({
+            testId: t.id, priceMinor: t.priceMinor,
+            nameArSnapshot: t.nameAr, nameEnSnapshot: t.nameEn ?? null, unitSnapshot: t.unit ?? null,
+          })),
+        },
       },
       include: { lines: true },
     });
@@ -182,7 +191,16 @@ async function main() {
         },
       });
     }
-    return o;
+    // the bill is opened with the order, for the total the desk quoted
+    const invoice = await prisma.labInvoice.create({
+      data: {
+        clinicId: clinic.id, orderId: o.id, patientId: patient.id,
+        number: `INV-2026-${String(++invoiceSeq).padStart(4, '0')}`,
+        totalMinor: o.totalMinor, patientShareMinor: o.totalMinor, payerShareMinor: 0, status: 'OPEN',
+        issuedAt: orderedAt,
+      },
+    });
+    return { ...o, invoice };
   };
 
   const result = async (o, test, { value, text, status, rangeLow, rangeHigh, unit, enteredBy, authorisedBy, source, instrumentName }) => {
@@ -227,6 +245,25 @@ async function main() {
   // released, and released with a critical value that was actually called through:
   // the report has to be able to show the call, not just claim one happened
   const done = await order({ patient: people[3], tests: [hba1c], status: 'RELEASED', orderedAt: minsAgo(600), releasedAt: minsAgo(10), barcode: 'SP-100244' });
+
+  // a part payment on the first open bill: the desk has to be able to show «دفع 40 من 95»
+  await prisma.labPayment.create({
+    data: {
+      clinicId: clinic.id, invoiceId: stat.invoice.id, patientId: stat.patientId,
+      receiptNo: 'RCP-2026-0002', amountMinor: 4000, method: 'CARD',
+      receivedAt: minsAgo(40), receivedById: desk.id, receivedByName: desk.name,
+    },
+  });
+
+  // a paid bill and a part-paid one, so the desk screen has both states to show
+  await prisma.labPayment.create({
+    data: {
+      clinicId: clinic.id, invoiceId: done.invoice.id, patientId: done.patientId,
+      receiptNo: 'RCP-2026-0001', amountMinor: done.totalMinor, method: 'CASH',
+      receivedAt: minsAgo(590), receivedById: desk.id, receivedByName: desk.name,
+    },
+  });
+  await prisma.labInvoice.update({ where: { id: done.invoice.id }, data: { status: 'PAID', settledAt: minsAgo(590) } });
   // this one came off the analyser, so the report names the machine rather than a person
   const doneResult = await result(done, hba1c, {
     value: 11.8, status: 'RELEASED', rangeLow: 4, rangeHigh: 5.7, unit: '%',

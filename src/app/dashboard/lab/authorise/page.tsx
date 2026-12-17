@@ -88,10 +88,12 @@ export default function AuthorisePage() {
                 <div>
                   <div className="text-sm font-extrabold text-ink">{r.patientName}</div>
                   <div className="text-xs text-soft">
-                    {r.testName} · <span dir="ltr" className="font-mono font-bold text-ink">{r.value ?? '—'} {r.unit ?? ''}</span>
-                    {/* the flag alone asks the reviewer to trust it; the range lets them check */}
+                    {r.testName} · <span dir="ltr" className="font-mono font-bold text-ink">{[r.value ?? '—', r.unit ?? ''].filter(Boolean).join(' ')}</span>
+                    {/* the range is a labelled thing, not a bracket beside a number: a parenthesised
+                        range next to a value is exactly what bidi reorders, and «المدى» also says
+                        what the two numbers are for */}
                     {r.rangeLow != null && r.rangeHigh != null && (
-                      <span dir="ltr" className="font-mono"> ({r.rangeLow} – {r.rangeHigh})</span>
+                      <span className="text-soft"> · المدى <span dir="ltr" className="font-mono">{r.rangeLow} – {r.rangeHigh}</span></span>
                     )}
                   </div>
                   <div className="text-[11px] text-soft">

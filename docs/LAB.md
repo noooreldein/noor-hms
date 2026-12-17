@@ -206,3 +206,26 @@ ISO 15189 (متطلبات الجودة ومعمل التحاليل الطبية)
   مقسومة على حزمتين.
 - نتيجة الجهاز تُخزَّن كما وصلت: `source='INSTRUMENT'`، و`instrumentFlag` حرف
   الجهاز كما أرسله، و`enteredById = null` لأن أحداً لم يكتبها. لا تفسير مضاف.
+
+## Billing: the bill is the quote
+
+A lab order creates its invoice in the same transaction. The invoice total is the order's total —
+the lines' prices plus the home visit — so the number the desk said out loud is the number the
+patient owes, and no screen re-derives a price from the catalogue afterwards.
+
+The split always adds up. Whatever a company or an insurer covers, the patient's share plus the
+payer's share equals the total, and a split that does not is refused. The split cannot be changed
+once money has been taken against it, because the receipts already issued were issued against the
+old one.
+
+Money in is recorded, never inferred. Payments are the source of truth, each with its own receipt
+number and the person who took it; the invoice closes exactly when its payments equal what the
+patient owes, and an overpayment is refused rather than parked as a credit this system does not
+model. An invoice with money against it is not voidable — that needs a refund, which is a
+different document and not built yet.
+
+The shift close-out counts payments recorded in a window, not invoices issued in it: a bill raised
+at four and paid at six belongs to the shift that took the money.
+
+Nothing in billing forms an opinion about a result. An invoice knows what was ordered and what it
+costs; it does not know what the tests said.

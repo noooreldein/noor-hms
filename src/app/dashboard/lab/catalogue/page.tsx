@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, listOf } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
 
 interface Test {
   id: string;
@@ -205,9 +206,7 @@ export default function CataloguePage() {
       )}
 
       {adding && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-4">
-            <div className="mb-2 text-sm font-extrabold">تحليل جديد</div>
+        <Modal title="تحليل جديد" onClose={() => setAdding(false)} width={460}>
             <div className="grid gap-2">
               <input value={draft.nameAr} onChange={e => setDraft({ ...draft, nameAr: e.target.value })} placeholder="الاسم بالعربي"
                 className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
@@ -221,33 +220,48 @@ export default function CataloguePage() {
                   <option key={code} value={code}>{sections[code] ?? code}</option>
                 ))}
               </select>
+              {/* every field is labelled above the box: a placeholder that carries the label
+                  disappears the moment someone types, and two bare numbers («24» and «0») say
+                  nothing about which is the price and which is the turnaround */}
               <div className="grid grid-cols-2 gap-2">
-                <input value={draft.specimenType} onChange={e => setDraft({ ...draft, specimenType: e.target.value })} placeholder="نوع العينة — BLOOD" dir="ltr"
-                  className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
-                <input value={draft.container} onChange={e => setDraft({ ...draft, container: e.target.value })} placeholder="الحاوية — EDTA" dir="ltr"
-                  className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold text-soft">نوع العينة</span>
+                  <input value={draft.specimenType} onChange={e => setDraft({ ...draft, specimenType: e.target.value })} placeholder="BLOOD" dir="ltr"
+                    className="w-full rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold text-soft">الحاوية</span>
+                  <input value={draft.container} onChange={e => setDraft({ ...draft, container: e.target.value })} placeholder="EDTA" dir="ltr"
+                    className="w-full rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+                </label>
               </div>
-              <input value={draft.unit} onChange={e => setDraft({ ...draft, unit: e.target.value })} placeholder="الوحدة — mg/dL" dir="ltr"
-                className="rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+              <label className="block">
+                <span className="mb-1 block text-[11px] font-bold text-soft">الوحدة</span>
+                <input value={draft.unit} onChange={e => setDraft({ ...draft, unit: e.target.value })} placeholder="mg/dL" dir="ltr"
+                  className="w-full rounded-xl border border-line bg-canvas px-3 py-2 font-mono text-sm" />
+              </label>
               <div className="grid grid-cols-2 gap-2">
-                <input value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} placeholder="السعر بالجنيه" dir="ltr"
-                  className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
-                <input value={draft.turnaroundHours} onChange={e => setDraft({ ...draft, turnaroundHours: e.target.value })} placeholder="زمن النتيجة بالساعات" dir="ltr"
-                  className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold text-soft">السعر (بالجنيه)</span>
+                  <input value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} placeholder="0" dir="ltr"
+                    className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold text-soft">زمن النتيجة (بالساعات)</span>
+                  <input value={draft.turnaroundHours} onChange={e => setDraft({ ...draft, turnaroundHours: e.target.value })} placeholder="24" dir="ltr"
+                    className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                </label>
               </div>
             </div>
             <div className="mt-3 flex justify-end gap-2">
               <button onClick={() => setAdding(false)} className="rounded-xl border border-line px-3 py-2 text-xs font-bold text-soft">إلغاء</button>
               <button onClick={addTest} className="rounded-xl bg-primary-600 px-4 py-2 text-xs font-extrabold text-primary-ink">أضف</button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {editing && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-4">
-            <div className="mb-2 text-sm font-extrabold">تعديل: {rows?.find(r => r.id === editing)?.nameAr}</div>
+        <Modal title={`تعديل: ${rows?.find(r => r.id === editing)?.nameAr ?? ''}`} onClose={() => setEditing(null)} width={460}>
             <label className="mb-1 block text-xs text-soft">الحقل</label>
             <select value={field} onChange={e => setField(e.target.value)}
               className="mb-2 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
@@ -270,8 +284,7 @@ export default function CataloguePage() {
                 سجّل التغيير
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

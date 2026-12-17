@@ -138,6 +138,8 @@ model Patient {
   dispenses     Dispense[]
   labOrders     LabOrder[]
   labResults    LabResult[]
+  labInvoices   LabInvoice[]
+  labPayments   LabPayment[]
 
   @@index([clinicId, name])
   @@index([clinicId, deletedAt])
@@ -1326,6 +1328,7 @@ model LabOrder {
 
   lines     LabOrderLine[]
   specimens Specimen[]
+  invoice   LabInvoice?
 
   @@unique([clinicId, reportNo])
   @@index([clinicId, status, orderedAt])
@@ -1352,6 +1355,69 @@ model LabOrderLine {
   result LabResult?
 
   @@index([orderId])
+}
+
+/// What the patient owes for one order.
+///
+/// Created in the same transaction as the order, so a bill exists the moment an order does and
+/// its total is the total the desk quoted — the order's lines plus the home visit. Money is whole
+/// piastres, like every other amount in this system, and nothing here forms an opinion about a
+/// result: an invoice knows what was ordered and what it costs, not what the tests said.
+model LabInvoice {
+  id        String   @id @default(cuid())
+  clinicId  String
+  /// One invoice per order. A second bill for the same order is the bug this index prevents.
+  orderId   String   @unique
+  order     LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  /// The lab's own document number, from the same counter as every other document here.
+  number    String
+  totalMinor Int
+  /// Who owes what. They always add up to totalMinor; a split that does not is refused.
+  patientShareMinor Int
+  payerShareMinor   Int @default(0)
+  /// The company or insurer paying the rest, when there is one.
+  payerId   String?
+  payerName String?
+  /// OPEN | PAID | VOID
+  status    String   @default("OPEN")
+  issuedAt  DateTime @default(now())
+  settledAt DateTime?
+  voidedAt  DateTime?
+  voidReason String?
+  payments  LabPayment[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, status, issuedAt])
+  @@index([clinicId, patientId])
+}
+
+/// Money received against an invoice, and the receipt the patient walks out with.
+///
+/// The sum of the payments is the source of truth for what was collected; a payment is never
+/// edited, and an invoice closes when its payments equal its total. An overpayment is refused
+/// rather than parked as a credit this system does not model.
+model LabPayment {
+  id          String     @id @default(cuid())
+  clinicId    String
+  invoiceId   String
+  invoice     LabInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  receiptNo   String
+  amountMinor Int
+  /// CASH | CARD | TRANSFER
+  method      String     @default("CASH")
+  receivedAt  DateTime   @default(now())
+  /// Who took the money, by name as well as by id: the receipt is printed and filed.
+  receivedById   String?
+  receivedByName String?
+  note        String?
+
+  @@unique([clinicId, receiptNo])
+  @@index([clinicId, receivedAt])
+  @@index([invoiceId])
 }
 
 /// The physical sample. It has a barcode because that is how it is tracked from

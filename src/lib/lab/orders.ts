@@ -11,6 +11,7 @@ import { randomBytes } from 'crypto';
 import { prisma } from '../db';
 import { pickRange, ageInDays, type Range } from './results';
 import { canAuthorise, type AuthorisationPolicy } from './policy';
+import { invoiceForOrder } from './billing';
 
 
 /** Delta threshold used when a test does not carry its own. */
@@ -87,7 +88,7 @@ export async function createOrder(clinicId: string, input: OrderInput) {
       orderBy: { reportNo: 'desc' },
       select: { reportNo: true },
     });
-    return tx.labOrder.create({
+    const created = await tx.labOrder.create({
     data: {
       clinicId,
       reportNo: (last?.reportNo ?? 0) + 1,
@@ -120,6 +121,13 @@ export async function createOrder(clinicId: string, input: OrderInput) {
     },
     include: { lines: true },
     });
+
+    // the bill exists the moment the order does, for the total the desk just quoted: an order
+    // without an invoice is a patient who walked out unpaid with nothing to chase
+    await invoiceForOrder(tx, {
+      clinicId, orderId: created.id, patientId: input.patientId, totalMinor: created.totalMinor,
+    });
+    return created;
   });
   return order;
 }

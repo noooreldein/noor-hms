@@ -1,5 +1,6 @@
 'use client';
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Ico } from '@/components/ui/Icon';
 
 /**
@@ -19,6 +20,12 @@ export function Modal({ title, onClose, children, width = 520 }: {
   title: string; onClose: () => void; children: React.ReactNode; width?: number;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
+  // A dialog is painted into <body>, not where it is written. Any ancestor with a transform or
+  // `will-change` (the reveal wrapper on every page) becomes the containing block for a fixed
+  // child, so the backdrop covered only the page's content box and the panel was clipped at its
+  // bottom — the white band under a half-drawn overlay. A portal has no such ancestor.
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => { setHost(document.body); }, []);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
@@ -53,7 +60,9 @@ export function Modal({ title, onClose, children, width = 520 }: {
     };
   }, [onClose]);
 
-  return (
+  if (!host) return null;
+
+  return createPortal((
     <div className="overlay-backdrop fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
       onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
@@ -66,5 +75,5 @@ export function Modal({ title, onClose, children, width = 520 }: {
         {children}
       </div>
     </div>
-  );
+  ), host);
 }

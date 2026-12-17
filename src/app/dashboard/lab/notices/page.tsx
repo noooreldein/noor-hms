@@ -100,7 +100,7 @@ export default function NoticesPage() {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold">رسايل للمرضى</h1>
+        <h1 className="text-xl font-extrabold">إشعارات المرضى</h1>
         <Link href="/dashboard/lab/worklist" className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-soft">رجوع</Link>
       </div>
 

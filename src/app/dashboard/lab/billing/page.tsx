@@ -1,0 +1,274 @@
+'use client';
+/**
+ * The desk's bill.
+ *
+ * A receptionist opens this at the start of a shift and closes it at the end: the invoices still
+ * owed, the balance on each, one button to take money, and the day's takings by method so the
+ * drawer can be handed over. It shows what was ordered and what it costs — never what a result
+ * said, because a bill has no business knowing that.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/client';
+import { DateField } from '@/components/ui/DateField';
+import { Modal } from '@/components/ui/Modal';
+
+interface Invoice {
+  id: string;
+  number: string;
+  patient: { id: string; name: string; phone: string };
+  order: { id: string; reportNo: number | null; priority: string; orderedAt: string; tests: number };
+  totalMinor: number;
+  patientShareMinor: number;
+  payerShareMinor: number;
+  payerName: string | null;
+  paidMinor: number;
+  balanceMinor: number;
+  issuedAt: string;
+}
+
+interface Detail extends Invoice {
+  status: string;
+  order: Invoice['order'] & {
+    homeCollection: boolean;
+    homeFeeMinor: number;
+    lines: { id: string; priceMinor: number; nameArSnapshot: string | null; unitSnapshot: string | null }[];
+  };
+  payments: { id: string; receiptNo: string; amountMinor: number; method: string; methodLabel: string; receivedAt: string; receivedByName: string | null }[];
+}
+
+interface Shift {
+  byMethod: { method: string; label: string; count: number; totalMinor: number }[];
+  totalMinor: number;
+  receipts: number;
+  outstandingMinor: number;
+  openInvoices: number;
+}
+
+const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
+const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+export default function LabBillingPage() {
+  const [rows, setRows] = useState<Invoice[] | null>(null);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<Detail | null>(null);
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState('CASH');
+  const [note, setNote] = useState('');
+  const [shift, setShift] = useState<Shift | null>(null);
+  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    api(`/api/lab/invoices${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
+      .then((res: any) => setRows(res?.invoices ?? []))
+      .catch(() => setRows([]));
+  }, [q]);
+
+  const loadShift = useCallback(() => {
+    const from = new Date(`${day}T00:00:00`).toISOString();
+    const to = new Date(new Date(`${day}T00:00:00`).getTime() + 24 * 3600 * 1000).toISOString();
+    api(`/api/lab/billing/shift?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
+      .then((res: any) => setShift(res?.shift ?? null))
+      .catch(() => setShift(null));
+  }, [day]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadShift(); }, [loadShift]);
+
+  async function openInvoice(id: string) {
+    setError('');
+    try {
+      const res = await api<any>(`/api/lab/invoices/${id}`);
+      setOpen(res.invoice);
+      setAmount(String((res.invoice.balanceMinor ?? 0) / 100));
+      setMethod('CASH');
+      setNote('');
+    } catch (e: any) {
+      setError(e?.message ?? 'مش قادر أفتح الفاتورة');
+    }
+  }
+
+  async function pay() {
+    if (!open) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/api/lab/invoices/${open.id}/payments`, {
+        method: 'POST',
+        body: { amountMinor: Math.round(Number(amount) * 100), method, note: note || null },
+      });
+      setOpen(null);
+      load();
+      loadShift();
+    } catch (e: any) {
+      setError(e?.message ?? 'مش قادر أسجل الدفعة');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const totals = useMemo(() => (rows ?? []).reduce((sum, r) => sum + r.balanceMinor, 0), [rows]);
+
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-extrabold">الفواتير</h1>
+        <div className="flex items-center gap-2">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="رقم الفاتورة أو اسم المريض أو رقم التقرير"
+            className="w-56 rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      {error && <div className="mb-3 rounded-xl bg-bad-fill px-3 py-2 text-xs font-bold text-bad-ink">{error}</div>}
+
+      <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <div className="rounded-2xl border border-line bg-surface">
+          <div className="flex items-center justify-between border-b border-line px-3 py-2">
+            <div className="text-sm font-extrabold">مستحق على المرضى</div>
+            <div className="font-mono text-sm font-extrabold text-ink">{egp(totals)}</div>
+          </div>
+          {rows === null && <div className="px-3 py-6 text-center text-xs text-soft">بيحمّل…</div>}
+          {rows && !rows.length && <div className="px-3 py-10 text-center text-sm text-soft">مفيش فواتير مفتوحة</div>}
+          {!!rows?.length && (
+            <div className="divide-y divide-line">
+              {rows.map(r => (
+                <button key={r.id} onClick={() => openInvoice(r.id)}
+                  className="flex w-full items-center gap-3 px-3 py-2.5 text-right hover:bg-primary-50">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-bold text-ink">{r.patient.name}</div>
+                    <div className="text-[11px] text-soft">
+                      <span className="font-mono" dir="ltr">{r.number}</span>
+                      {' · '}تقرير <span className="font-mono">{r.order.reportNo}</span>
+                      {' · '}{r.order.tests} تحليل
+                      {' · '}{time(r.issuedAt)}
+                      {r.payerName ? ` · على ${r.payerName}` : ''}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-left">
+                    <div className="font-mono text-sm font-extrabold text-ink">{egp(r.balanceMinor)}</div>
+                    {r.paidMinor > 0 && <div className="font-mono text-[10px] text-soft">دفع {egp(r.paidMinor)}</div>}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-line bg-surface p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="text-sm font-extrabold">تقفيل اليوم</div>
+            {/* the field shows dd/mm/yyyy in full: a clipped year is a field nobody can trust */}
+            <div className="w-40"><DateField value={day} onChange={setDay} /></div>
+          </div>
+          {!shift && <div className="py-6 text-center text-xs text-soft">بيحمّل…</div>}
+          {shift && (
+            <>
+              <div className="mb-2 rounded-xl bg-primary-50 px-3 py-2">
+                <div className="text-[11px] text-soft">المحصّل</div>
+                <div className="font-mono text-lg font-extrabold text-ink">{egp(shift.totalMinor)}</div>
+                <div className="text-[11px] text-soft">{shift.receipts} إيصال</div>
+              </div>
+              <div className="divide-y divide-line">
+                {shift.byMethod.map(m => (
+                  <div key={m.method} className="flex items-center justify-between py-1.5 text-xs">
+                    <span className="text-soft">{m.label} <span className="text-[10px]">({m.count})</span></span>
+                    <span className="font-mono font-bold text-ink">{egp(m.totalMinor)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-xs">
+                <span className="text-soft">لسه مستحق على {shift.openInvoices} {shift.openInvoices === 1 ? 'فاتورة' : 'فواتير'}</span>
+                <span className="font-mono font-bold text-ink">{egp(shift.outstandingMinor)}</span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {open && (
+        <Modal
+          title={`${open.patient.name} — ${open.number}`}
+          onClose={() => setOpen(null)}
+          width={560}
+        >
+            <div className="mb-2 text-[11px] text-soft">
+              تقرير <span className="font-mono">{open.order.reportNo}</span>
+              {' · '}{open.status === 'PAID' ? 'مدفوعة' : open.status === 'VOID' ? 'ملغية' : 'مفتوحة'}
+            </div>
+
+            <div className="mb-2 divide-y divide-line rounded-xl border border-line">
+              {open.order.lines.map(l => (
+                <div key={l.id} className="flex items-center justify-between px-3 py-1.5 text-xs">
+                  <span className="text-ink">{l.nameArSnapshot ?? '—'}</span>
+                  <span className="font-mono text-soft">{egp(l.priceMinor)}</span>
+                </div>
+              ))}
+              {open.order.homeFeeMinor > 0 && (
+                <div className="flex items-center justify-between px-3 py-1.5 text-xs">
+                  <span className="text-ink">زيارة منزل</span>
+                  <span className="font-mono text-soft">{egp(open.order.homeFeeMinor)}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between px-3 py-1.5 text-sm">
+                <span className="font-bold text-ink">الإجمالي</span>
+                <span className="font-mono font-extrabold text-ink">{egp(open.totalMinor)}</span>
+              </div>
+            </div>
+
+            <div className="mb-2 grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-xl border border-line px-3 py-2">
+                <div className="text-[10px] text-soft">على المريض</div>
+                <div className="font-mono font-bold text-ink">{egp(open.patientShareMinor)}</div>
+              </div>
+              <div className="rounded-xl border border-line px-3 py-2">
+                <div className="text-[10px] text-soft">{open.payerName ? `على ${open.payerName}` : 'جهة دافعة'}</div>
+                <div className="font-mono font-bold text-ink">{egp(open.payerShareMinor)}</div>
+              </div>
+            </div>
+
+            {!!open.payments.length && (
+              <div className="mb-2 divide-y divide-line rounded-xl border border-line">
+                {open.payments.map(p => (
+                  <div key={p.id} className="flex items-center justify-between px-3 py-1.5 text-[11px]">
+                    <span className="text-soft">
+                      <span className="font-mono" dir="ltr">{p.receiptNo}</span> · {p.methodLabel} · {time(p.receivedAt)}
+                    </span>
+                    <span className="font-mono font-bold text-ink">{egp(p.amountMinor)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span className="text-soft">الباقي</span>
+              <span className="font-mono text-base font-extrabold text-ink">{egp(open.balanceMinor)}</span>
+            </div>
+
+            {open.status === 'OPEN' && open.balanceMinor > 0 && (
+              <div className="grid gap-2">
+                <div className="flex gap-2">
+                  <input value={amount} onChange={e => setAmount(e.target.value)} dir="ltr" inputMode="decimal"
+                    className="min-w-0 flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                  <div className="flex gap-1">
+                    {[['CASH', 'نقدي'], ['CARD', 'بطاقة'], ['TRANSFER', 'تحويل']].map(([m, label]) => (
+                      <button key={m} onClick={() => setMethod(m)}
+                        className={`rounded-xl px-3 py-2 text-xs font-bold ${method === m ? 'bg-primary-600 text-primary-ink' : 'border border-line text-soft'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input value={note} onChange={e => setNote(e.target.value)} placeholder="ملاحظة (اختياري)"
+                  className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+                <button onClick={pay} disabled={busy}
+                  className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-extrabold text-primary-ink disabled:opacity-50">
+                  {busy ? 'بيتسجل…' : `اقبض ${egp(Math.round(Number(amount) * 100) || 0)}`}
+                </button>
+              </div>
+            )}
+        </Modal>
+      )}
+    </div>
+  );
+}
