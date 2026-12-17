@@ -1,4 +1,5 @@
 'use client';
+import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client';
 import { StatCard } from '@/components/ui/StatCard';
@@ -75,7 +76,7 @@ export default function ReportsPage() {
                 </div>
                 <div className="text-xs text-soft">
                   {daily.live && <span className="me-2 rounded-full bg-warn-fill px-2 py-0.5 font-bold text-warn-ink">النهاردة — الأرقام لحد دلوقتي</span>}
-                  {daily.count} دفعة · {daily.invoicesIssued} فاتورة صادرة · {daily.appointments} موعد
+                  {arabicCount(daily.count, COUNTS.payment)} · {arabicCount(daily.invoicesIssued, COUNTS.invoice)} صادرة · {arabicCount(daily.appointments, COUNTS.appointment)}
                   {daily.cashMinor > 0 && <> · كاش مستلم {fmtEGP(daily.cashMinor)}{daily.changeMinor > 0 && ` (باقي مُعاد ${fmtEGP(daily.changeMinor)})`}</>}
                 </div>
                 <div className="flex flex-wrap gap-1.5">

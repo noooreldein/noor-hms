@@ -9,15 +9,36 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
+import { arabicCount, COUNTS } from '@/lib/arabic-count';
 
-const egp = (minor: number) => `${(minor / 100).toFixed(2)} ج.م`;
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
-function stamp(iso: string | null, timeZone = 'Africa/Cairo'): string {
+/**
+ * One setting for every digit on the page.
+ *
+ * The report already follows the lab's numeral style; a receipt that prints its date in
+ * Arabic-Indic digits and its money in Latin ones looks like two documents stapled together, and
+ * it is the same setting that should decide both.
+ */
+function digits(text: string, style: string): string {
+  if (style !== 'ARABIC_INDIC') return text;
+  return text.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]);
+}
+
+function money(minor: number, style: string): string {
+  return digits(`${(minor / 100).toFixed(2)} ج.م`, style);
+}
+
+function stamp(iso: string | null, style: string, timeZone = 'Africa/Cairo'): string {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('ar-EG', {
+  // the date is formatted with Latin digits and then converted, so the setting decides once
+  // 24-hour, no am/pm: an English «am» inside an Arabic line is a word the reader has to
+  // translate, and a date with a comma in it gets reordered by bidi
+  const text = new Intl.DateTimeFormat('en-GB', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit',
-  }).format(new Date(iso));
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(new Date(iso)).replace(',', '');
+  return digits(text, style);
 }
 
 export default function ReceiptPage() {
@@ -36,6 +57,8 @@ export default function ReceiptPage() {
 
   const { receipt: r, lab } = data;
   const tz = lab?.timezone ?? 'Africa/Cairo';
+  const style: string = lab?.numeralStyle ?? 'LATIN';
+  const money$ = (minor: number) => money(minor, style);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -67,46 +90,54 @@ export default function ReceiptPage() {
         <div className="text-left">
           <div className="text-base font-extrabold">إيصال سداد</div>
           <div className="text-[11px] text-soft" dir="ltr">PAYMENT RECEIPT</div>
-          <div className="mt-1 font-mono text-xs" dir="ltr">{r.receiptNo}</div>
+          <div className="mt-1 font-mono text-xs" dir="ltr">{digits(r.receiptNo, style)}</div>
         </div>
       </div>
 
       <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
         <div><span className="text-soft">المريض: </span><span className="font-bold text-ink">{r.patient.name}</span></div>
-        <div><span className="text-soft">التاريخ: </span><span className="font-mono">{stamp(r.receivedAt, tz)}</span></div>
-        <div><span className="text-soft">الفاتورة: </span><span className="font-mono" dir="ltr">{r.invoice.number}</span></div>
-        <div><span className="text-soft">رقم التقرير: </span><span className="font-mono">{r.invoice.reportNo ?? '—'}</span></div>
+        <div><span className="text-soft">التاريخ: </span><span className="font-mono" dir="ltr">{stamp(r.receivedAt, style, tz)}</span></div>
+        <div><span className="text-soft">الفاتورة: </span><span className="font-mono" dir="ltr">{digits(r.invoice.number, style)}</span></div>
+        <div><span className="text-soft">رقم التقرير: </span><span className="font-mono">{digits(String(r.invoice.reportNo ?? '—'), style)}</span></div>
       </div>
 
       <table className="mb-3 w-full text-xs">
         <tbody>
           <tr className="border-t border-line">
             <td className="py-1.5 text-soft">إجمالي الطلب</td>
-            <td className="py-1.5 text-left font-mono">{egp(r.invoice.subtotalMinor)}</td>
+            <td className="py-1.5 text-left font-mono">{money$(r.invoice.subtotalMinor)}</td>
           </tr>
           {r.invoice.discountMinor > 0 && (
             <tr className="border-t border-line">
-              <td className="py-1.5 text-soft">خصم</td>
-              <td className="py-1.5 text-left font-mono">− {egp(r.invoice.discountMinor)}</td>
+              {/* the label carries the meaning; a minus sign on the far edge of an RTL row
+                  reads as a dash, so the amount is printed plain */}
+              <td className="py-1.5 text-soft">خصم{r.invoice.discountReason ? ` — ${r.invoice.discountReason}` : ''}</td>
+              <td className="py-1.5 text-left font-mono">{money$(r.invoice.discountMinor)}</td>
+            </tr>
+          )}
+          {r.invoice.taxMinor > 0 && (
+            <tr className="border-t border-line">
+              <td className="py-1.5 text-soft">ضريبة</td>
+              <td className="py-1.5 text-left font-mono">{money$(r.invoice.taxMinor)}</td>
             </tr>
           )}
           <tr className="border-t border-line">
             <td className="py-1.5 font-bold text-ink">المطلوب</td>
-            <td className="py-1.5 text-left font-mono font-bold text-ink">{egp(r.invoice.totalMinor)}</td>
+            <td className="py-1.5 text-left font-mono font-bold text-ink">{money$(r.invoice.totalMinor)}</td>
           </tr>
           <tr className="border-t border-line">
             <td className="py-1.5 font-bold text-ink">المدفوع الآن ({r.methodLabel})</td>
-            <td className="py-1.5 text-left font-mono font-extrabold text-ink">{egp(r.amountMinor)}</td>
+            <td className="py-1.5 text-left font-mono font-extrabold text-ink">{money$(r.amountMinor)}</td>
           </tr>
           <tr className="border-t border-line">
             <td className="py-1.5 text-soft">الباقي على الفاتورة</td>
-            <td className="py-1.5 text-left font-mono">{egp(r.balanceMinor)}</td>
+            <td className="py-1.5 text-left font-mono">{money$(r.balanceMinor)}</td>
           </tr>
         </tbody>
       </table>
 
       <div className="text-[11px] text-soft">
-        استلم: {r.receivedByName ?? '—'} · عدد البنود: {r.invoice.items}
+        استلم: {r.receivedByName ?? '—'} · {arabicCount(r.invoice.items, COUNTS.test)}
         {r.note ? ` · ${r.note}` : ''}
       </div>
       <div className="mt-4 border-t border-line pt-2 text-[10px] text-soft">

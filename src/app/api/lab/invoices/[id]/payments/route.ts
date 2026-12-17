@@ -7,6 +7,7 @@
 import { NextRequest } from 'next/server';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
+import { prisma } from '@/lib/db';
 import { recordPayment } from '@/lib/lab/billing';
 import { recordAudit, requestMeta, userActor } from '@/lib/audit';
 
@@ -17,12 +18,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (error) return error;
 
   const body = await req.json().catch(() => ({}));
+  // the receipt is printed and handed to a patient: it carries the cashier's name, not their
+  // email address, which belongs in the audit trail
+  const cashier = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
   try {
     const result = await recordPayment(session.clinicId!, params.id, {
       amountMinor: Number(body?.amountMinor ?? 0),
       method: body?.method ? String(body.method) : 'CASH',
       receivedById: session.userId ?? null,
-      receivedByName: session.email ?? null,
+      receivedByName: cashier?.name ?? null,
       note: body?.note ? String(body.note) : null,
     });
     await recordAudit({

@@ -1382,7 +1382,10 @@ model LabInvoice {
   discountReason String?
   discountById  String?
   discountByName String?
-  /// The final total: subtotal minus the discount. The shares add up to this.
+  /// Tax, in minor units, when the lab has to charge it (ETA e-invoicing will want it). Zero
+  /// today; the column exists so the receipt has the shape before the rule arrives.
+  taxMinor Int @default(0)
+  /// The final total: subtotal minus the discount plus tax. The shares add up to this.
   totalMinor Int
   /// Who owes what. They always add up to totalMinor; a split that does not is refused.
   patientShareMinor Int

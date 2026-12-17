@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/client';
 import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
+import { arabicCount, COUNTS } from '@/lib/arabic-count';
 
 interface Invoice {
   id: string;
@@ -175,14 +176,17 @@ export default function LabBillingPage() {
                     <div className="text-[11px] text-soft">
                       <span className="font-mono" dir="ltr">{r.number}</span>
                       {' · '}تقرير <span className="font-mono">{r.order.reportNo}</span>
-                      {' · '}{r.order.tests} تحليل
+                      {' · '}{arabicCount(r.order.tests, COUNTS.test)}
                       {' · '}{time(r.issuedAt)}
                       {r.payerName ? ` · على ${r.payerName}` : ''}
                     </div>
                   </div>
                   <div className="shrink-0 text-left">
+                    {/* the figure at the edge of an RTL row has no label of its own: it says
+                        «الباقي 55 من 95» so nobody has to guess which number it is */}
+                    <div className="text-[10px] text-soft">الباقي</div>
                     <div className="font-mono text-sm font-extrabold text-ink">{egp(r.balanceMinor)}</div>
-                    {r.paidMinor > 0 && <div className="font-mono text-[10px] text-soft">دفع {egp(r.paidMinor)}</div>}
+                    <div className="font-mono text-[10px] text-soft">من {egp(r.patientShareMinor)}</div>
                   </div>
                 </button>
               ))}
@@ -202,7 +206,7 @@ export default function LabBillingPage() {
               <div className="mb-2 rounded-xl bg-primary-50 px-3 py-2">
                 <div className="text-[11px] text-soft">المحصّل</div>
                 <div className="font-mono text-lg font-extrabold text-ink">{egp(shift.totalMinor)}</div>
-                <div className="text-[11px] text-soft">{shift.receipts} إيصال</div>
+                <div className="text-[11px] text-soft">{arabicCount(shift.receipts, COUNTS.receipt)}</div>
               </div>
               <div className="divide-y divide-line">
                 {shift.byMethod.map(m => (
@@ -213,7 +217,7 @@ export default function LabBillingPage() {
                 ))}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-xs">
-                <span className="text-soft">لسه مستحق على {shift.openInvoices} {shift.openInvoices === 1 ? 'فاتورة' : 'فواتير'}</span>
+                <span className="text-soft">لسه مستحق على {arabicCount(shift.openInvoices, COUNTS.invoice)}</span>
                 <span className="font-mono font-bold text-ink">{egp(shift.outstandingMinor)}</span>
               </div>
             </>

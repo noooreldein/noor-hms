@@ -249,3 +249,25 @@ what was paid and by which method, what is left on the bill, and who took the mo
 test names and no values — a receipt is a money document that travels in a pocket, and what a
 patient had tested is nobody else's business. It prints through the same browser print pipeline as
 the report (scripts/receipt-pdf.mjs), on A5.
+
+## Counting in Arabic
+
+A count is written in Arabic, not as a number beside a bare singular: تحليلين for two, 6 تحاليل for
+three to ten, 11 تحليلًا from eleven to ninety-nine, and the singular again at a hundred. One helper
+(`src/lib/arabic-count.ts`) holds the forms for the things this product counts — tests, receipts,
+invoices, samples, patients, visits, payments, appointments — and every screen uses it, so the same
+count never appears two ways. «6 تحليل» is machine Arabic, and the person who owns the lab reads it
+as a product that was not made for him.
+
+## One numeral style per document
+
+The lab's numeral setting decides every digit on a document, money included. A receipt that prints
+its date in Arabic-Indic digits and its amounts in Latin ones looks like two documents stapled
+together. Dates are formatted with Latin digits and then converted, so the setting is applied once,
+in one place, on both the report and the receipt.
+
+## Tax: a column now, a rule later
+
+`LabInvoice.taxMinor` exists and the receipt prints a tax line when it is not zero. Nothing charges
+tax today; the column is there so the document does not have to be reshaped when the ETA e-invoice
+work reaches the lab.
