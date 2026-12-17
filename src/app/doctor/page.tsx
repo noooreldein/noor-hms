@@ -22,6 +22,17 @@ const STATUS_AR: Record<string, string> = {
   CANCELLED: 'ملغي',
 };
 
+/** State carried by shape as well as tint, so a scan does not depend on colour. */
+const STATE_SHAPE: Record<string, { tone: 'gray' | 'amber' | 'green'; shape: 'pill' | 'outline' }> = {
+  ORDERED: { tone: 'gray', shape: 'outline' },
+  COLLECTED: { tone: 'amber', shape: 'outline' },
+  IN_LAB: { tone: 'amber', shape: 'pill' },
+  IN_PROGRESS: { tone: 'amber', shape: 'pill' },
+  RESULTED: { tone: 'amber', shape: 'pill' },
+  AUTHORISED: { tone: 'green', shape: 'outline' },
+  RELEASED: { tone: 'green', shape: 'pill' },
+};
+
 export default function DoctorOrdersPage() {
   const [data, setData] = useState<any>(null);
   const style = data?.site?.numeralStyle ?? 'LATIN';
@@ -58,7 +69,12 @@ export default function DoctorOrdersPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-soft" dir="ltr">{o.reportNo ? `#${o.reportNo}` : '—'}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{o.patient?.name}</span>
-              <Badge tone={o.released ? 'green' : 'gray'}>{o.released ? 'التقرير خرج' : STATUS_AR[o.status] ?? o.status}</Badge>
+              <Badge
+                tone={o.released ? 'green' : STATE_SHAPE[o.status]?.tone ?? 'gray'}
+                shape={o.released ? 'pill' : STATE_SHAPE[o.status]?.shape ?? 'outline'}
+              >
+                {o.released ? 'خرج التقرير' : STATUS_AR[o.status] ?? o.status}
+              </Badge>
               <span className="text-xs text-soft">{day(o.orderedAt)}</span>
             </div>
             <div className="mt-1 text-[11px] text-soft">{arabicCount(o.tests.length, COUNTS.test)} · {o.tests.join(' · ')}</div>
@@ -92,9 +108,9 @@ function NewOrder({ patients, catalogue, onPlaced }: { patients: any[]; catalogu
   };
   return (
     <div className="rounded-2xl border border-line bg-surface">
-      <button onClick={() => setOpen(v => !v)} className="flex w-full items-center justify-between px-3 py-2 text-sm font-extrabold text-ink">
-        <span>طلب تحاليل لمريض من مرضاك</span>
+      <button onClick={() => setOpen(v => !v)} className="flex w-full items-center gap-2 px-3 py-2 text-sm font-extrabold text-ink">
         <span className="text-soft">{open ? '−' : '+'}</span>
+        <span>طلب تحاليل لمريض من مرضاك</span>
       </button>
       {open && (
         <div className="space-y-2 border-t border-line p-3">

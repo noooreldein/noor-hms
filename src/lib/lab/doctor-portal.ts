@@ -14,9 +14,18 @@ async function resultsFor(orderLineIds: string[]) {
   if (!orderLineIds.length) return new Map<string, { status: string; valueNumeric: number | null; valueText: string | null; unit: string | null; rangeLow: number | null; rangeHigh: number | null; releasedAt: Date | null }>();
   const rows = await prisma.labResult.findMany({
     where: { orderLineId: { in: orderLineIds } },
-    select: { orderLineId: true, status: true, valueNumeric: true, valueText: true, unit: true, rangeLow: true, rangeHigh: true, releasedAt: true },
+    select: {
+      orderLineId: true, status: true, valueNumeric: true, valueText: true, unit: true,
+      rangeLow: true, rangeHigh: true, releasedAt: true, authorisedAt: true, authorisedById: true,
+    },
   });
-  return new Map(rows.map(r => [r.orderLineId, r]));
+  // the name of whoever signed it out: a released report without a name is a number nobody owns
+  const approverIds = [...new Set(rows.map(r => r.authorisedById).filter(Boolean) as string[])];
+  const approvers = approverIds.length
+    ? await prisma.user.findMany({ where: { id: { in: approverIds } }, select: { id: true, name: true } })
+    : [];
+  const nameOf = new Map(approvers.map(u => [u.id, u.name]));
+  return new Map(rows.map(r => [r.orderLineId, { ...r, approvedBy: r.authorisedById ? nameOf.get(r.authorisedById) ?? null : null }]));
 }
 
 /** The doctor's own orders, newest first, with the report state. */
@@ -43,6 +52,10 @@ export async function doctorOrders(clinicId: string, doctorId: string) {
       tests: o.lines.map(l => l.nameArSnapshot ?? '—'),
       // the doctor learns whether a report is out; the values exist only once it is released
       released: states.length > 0 && states.every(r => r.status === 'RELEASED'),
+    // who signed the report out and when: the reader most needs the name, not only the state
+    approvedBy: states.map(r => (r as any).approvedBy).find(Boolean) ?? null,
+    approvedAt: states.map(r => (r as any).authorisedAt).find(Boolean) ?? null,
+    releasedAt: states.map(r => (r as any).releasedAt).find(Boolean) ?? null,
     };
   });
 }
@@ -77,6 +90,10 @@ export async function doctorOrder(clinicId: string, doctorId: string, orderId: s
     patient: order.patient,
     doctor,
     released: states.length > 0 && states.every(r => r.status === 'RELEASED'),
+    // who signed the report out and when: the reader most needs the name, not only the state
+    approvedBy: states.map(r => (r as any).approvedBy).find(Boolean) ?? null,
+    approvedAt: states.map(r => (r as any).authorisedAt).find(Boolean) ?? null,
+    releasedAt: states.map(r => (r as any).releasedAt).find(Boolean) ?? null,
     tests: order.lines.map(l => {
       const r = results.get(l.id);
       if (!r) return { id: l.id, name: l.nameArSnapshot ?? '—', unit: l.unitSnapshot, result: null };

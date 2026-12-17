@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+import { arabicCount, COUNTS } from '@/lib/arabic-count';
 
 export default function DoctorOrderPage() {
   const params = useParams<{ id: string }>();
@@ -25,17 +26,43 @@ export default function DoctorOrderPage() {
   const style: string = order?.numeralStyle ?? 'LATIN';
   const num = (n: number | string) => (style === 'ARABIC_INDIC' ? toArabicDigits(n) : String(n));
 
+  // a request is a request until a report exists: the heading follows the state
+  const heading = order.released ? 'تقرير' : 'طلب';
+  const stamp = (iso: string | null | undefined) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return `${dayOf(iso)} ${num(String(d.getHours()).padStart(2, '0'))}:${num(String(d.getMinutes()).padStart(2, '0'))}`;
+  };
+  const dayOf = (iso: string) => {
+    const d = isoToDdMmYyyy(iso);
+    return style === 'ARABIC_INDIC' ? toArabicDigits(d) : d;
+  };
+  const age = order.patient?.birthDate
+    ? Math.max(0, Math.floor((Date.now() - new Date(order.patient.birthDate).getTime()) / (365.25 * 86_400_000)))
+    : null;
+
   return (
     <div className="mx-auto max-w-[820px] space-y-3 p-4">
       <div className="flex items-start justify-between gap-3 border-b border-line pb-2">
         <div>
           <h1 className="text-base font-extrabold text-ink">{order.patient?.name}</h1>
           <div className="text-xs text-soft">
-            {order.reportNo ? `تقرير #${num(order.reportNo)} · ` : ''}
-            {isoToDdMmYyyy(order.orderedAt)} · {order.doctor?.name}
+            {order.patient?.gender ?? ''}
+            {age != null ? ` · ${num(age)} سنة` : ''}
+            {order.reportNo ? ` · ${heading} #${num(order.reportNo)}` : ''}
+            {' · '}{dayOf(order.orderedAt)} · {order.doctor?.name}
           </div>
         </div>
-        <Badge tone={order.released ? 'green' : 'gray'}>{order.released ? 'التقرير خرج' : 'لسه متعتمدش'}</Badge>
+        <div className="flex flex-col items-end gap-1">
+          <Badge tone={order.released ? 'green' : 'amber'} shape={order.released ? 'pill' : 'outline'}>
+            {order.released ? 'التقرير خرج' : 'لم يُعتمد بعد'}
+          </Badge>
+          {order.released && (
+            <div className="text-[10px] text-soft">
+              اعتمده {order.approvedBy ?? '—'}{order.approvedAt ? ` · ${stamp(order.approvedAt)}` : ''}
+            </div>
+          )}
+        </div>
       </div>
 
       {!order.released && (
