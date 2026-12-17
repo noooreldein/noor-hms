@@ -77,13 +77,21 @@ export default function CollectionPage() {
     return [...map.entries()];
   }, [visits]);
 
-  const counts = useMemo(() => ({
-    total: visits?.length ?? 0,
-    requested: (visits ?? []).filter(v => v.status === 'REQUESTED').length,
-    onRoad: (visits ?? []).filter(v => v.status === 'ASSIGNED').length,
-    done: (visits ?? []).filter(v => v.status === 'COLLECTED' || v.status === 'RECEIVED').length,
-    missed: (visits ?? []).filter(v => v.status === 'MISSED').length,
-  }), [visits]);
+  // one tile per status, in the order a visit moves: the tiles partition the rows below them
+  // exactly, so the numbers can never disagree with what is on the screen
+  const counts = useMemo(() => {
+    const list = visits ?? [];
+    const of = (status: string) => list.filter(v => v.status === status).length;
+    return [
+      ['مطلوبة', of('REQUESTED')],
+      ['مع الفني', of('ASSIGNED')],
+      ['اتسحبت', of('COLLECTED')],
+      ['وصلت المعمل', of('RECEIVED')],
+      ['فاتت', of('MISSED')],
+    ] as [string, number][];
+  }, [visits]);
+
+  const total = visits?.length ?? 0;
 
   return (
     <div>
@@ -98,13 +106,12 @@ export default function CollectionPage() {
 
       {error && <div className="mb-3 rounded-xl bg-bad-fill px-3 py-2 text-xs font-bold text-bad-ink">{error}</div>}
 
-      <div className="mb-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-        {[
-          ['الطلبات', arabicCount(counts.total, COUNTS.visit)],
-          ['مستنية إسناد', String(counts.requested)],
-          ['على الطريق', String(counts.onRoad)],
-          ['خلصت', String(counts.done)],
-        ].map(([label, value]) => (
+      <div className="mb-3 grid grid-cols-3 gap-2 text-xs sm:grid-cols-6">
+        <div className="rounded-2xl border border-line bg-surface px-3 py-2">
+          <div className="text-[10px] text-soft">الكل</div>
+          <div className="font-mono text-base font-extrabold text-ink">{arabicCount(total, COUNTS.visit)}</div>
+        </div>
+        {counts.map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-line bg-surface px-3 py-2">
             <div className="text-[10px] text-soft">{label}</div>
             <div className="font-mono text-base font-extrabold text-ink">{value}</div>
@@ -123,7 +130,13 @@ export default function CollectionPage() {
         <div key={name} className="mb-3 rounded-2xl border border-line bg-surface">
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <div className="text-sm font-extrabold text-ink">{name}</div>
-            <div className="text-[11px] text-soft">{arabicCount(list.length, COUNTS.visit)}</div>
+            <div className="flex items-center gap-2 text-[11px] text-soft">
+              <span>{arabicCount(list.length, COUNTS.visit)}</span>
+              <a href={`/dashboard/lab/collection/route?day=${day}&collector=${encodeURIComponent(name === 'من غير متخصص' ? '' : name)}`}
+                target="_blank" rel="noreferrer" className="rounded-lg border border-line px-2 py-1 font-bold text-soft">
+                ورقة توزيعه
+              </a>
+            </div>
           </div>
           <div className="divide-y divide-line">
             {list.map(v => (
@@ -142,31 +155,32 @@ export default function CollectionPage() {
                     {' · '}{v.order.tubes.join(' / ') || '—'}
                   </div>
                 </div>
+                {/* the badge says where the visit is; the buttons say what can be done next.
+                    The same slot must not be a status on one row and an action on the next. */}
                 <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${TONE[v.status] ?? 'bg-canvas text-soft'}`}>
                   {v.statusLabel}
                 </span>
                 <div className="flex shrink-0 gap-1">
                   {v.status === 'REQUESTED' && (
-                    <button onClick={() => { setAssigning(v); setCollector(collector || ''); setRouteOrder(String(list.length)); }}
+                    <button onClick={() => { setAssigning(v); setCollector(''); setRouteOrder(String(list.length + 1)); }}
                       className="rounded-xl border border-line px-2 py-1 text-[11px] font-bold text-ink">إسناد</button>
                   )}
                   {v.status === 'ASSIGNED' && (
                     <>
                       <button onClick={() => move(v, 'collect')}
-                        className="rounded-xl bg-primary-600 px-2 py-1 text-[11px] font-bold text-primary-ink">اتسحبت</button>
+                        className="rounded-xl bg-primary-600 px-2 py-1 text-[11px] font-bold text-primary-ink">سجّل السحب</button>
                       <button onClick={() => setMissing(v)}
                         className="rounded-xl border border-line px-2 py-1 text-[11px] font-bold text-soft">فاتت</button>
                     </>
                   )}
                   {v.status === 'COLLECTED' && (
                     <button onClick={() => move(v, 'receive')}
-                      className="rounded-xl bg-primary-600 px-2 py-1 text-[11px] font-bold text-primary-ink">وصلت المعمل</button>
+                      className="rounded-xl bg-primary-600 px-2 py-1 text-[11px] font-bold text-primary-ink">سلّم للمعمل</button>
                   )}
                   {v.status === 'MISSED' && (
                     <button onClick={() => move(v, 'reopen')}
                       className="rounded-xl border border-line px-2 py-1 text-[11px] font-bold text-ink">إعادة فتح</button>
                   )}
-                  <Link href={`/dashboard/lab/worklist`} className="rounded-xl border border-line px-2 py-1 text-[11px] font-bold text-soft">المعمل</Link>
                 </div>
               </div>
             ))}

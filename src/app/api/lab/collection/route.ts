@@ -2,6 +2,7 @@
 import { NextRequest } from 'next/server';
 import { requireSession } from '@/lib/auth';
 import { ok } from '@/lib/api';
+import { prisma } from '@/lib/db';
 import { dayVisits } from '@/lib/lab/collection';
 
 export const dynamic = 'force-dynamic';
@@ -12,5 +13,13 @@ export async function GET(req: NextRequest) {
   const dayParam = req.nextUrl.searchParams.get('day');
   const day = dayParam ? new Date(`${dayParam}T00:00:00`) : new Date();
   if (Number.isNaN(day.getTime())) return ok({ visits: [] });
-  return ok({ day: day.toISOString().slice(0, 10), visits: await dayVisits(session.clinicId!, day) });
+  const lab = await prisma.clinic.findUnique({
+    where: { id: session.clinicId! },
+    select: { numeralStyle: true },
+  });
+  return ok({
+    day: day.toISOString().slice(0, 10),
+    numeralStyle: lab?.numeralStyle ?? 'LATIN',
+    visits: await dayVisits(session.clinicId!, day),
+  });
 }

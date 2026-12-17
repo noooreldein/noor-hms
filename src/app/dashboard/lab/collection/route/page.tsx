@@ -9,14 +9,29 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/client';
+import { arabicCount, COUNTS } from '@/lib/arabic-count';
+
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+function digits(text: string, style: string): string {
+  if (style !== 'ARABIC_INDIC') return text;
+  return text.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]);
+}
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** dd/mm/yyyy on paper, the way the screen writes it: one format per product, not one per page. */
+function paperDay(day: string, style: string): string {
+  const [y, m, d] = day.split('-');
+  return digits(`${d}/${m}/${y}`, style);
+}
 
 export default function RouteSheetPage() {
   const params = useSearchParams();
   const day = params.get('day') ?? new Date().toISOString().slice(0, 10);
   const collector = params.get('collector') ?? '';
   const [data, setData] = useState<any>(null);
+  const style: string = data?.numeralStyle ?? 'LATIN';
 
   useEffect(() => {
     api(`/api/lab/collection?day=${day}`)
@@ -48,11 +63,11 @@ export default function RouteSheetPage() {
         <div className="mb-4 flex items-start justify-between border-b border-line pb-3">
           <div>
             <div className="text-lg font-extrabold">ورقة توزيع زيارات المنزل</div>
-            <div className="text-xs text-soft">اليوم: <span className="font-mono" dir="ltr">{day}</span></div>
+            <div className="text-xs text-soft">اليوم: <span className="font-mono">{paperDay(day, style)}</span></div>
           </div>
           <div className="text-left text-xs text-soft">
             {collector ? <>الفني: <span className="font-bold text-ink">{collector}</span></> : 'كل الفنيين'}
-            <div>{visits.length} زيارة</div>
+            <div>{arabicCount(visits.length, COUNTS.visit)}</div>
           </div>
         </div>
 
