@@ -48,12 +48,14 @@ export default function DoctorOrderPage() {
       <div className="flex items-start justify-between gap-3 border-b border-line pb-2">
         <div>
           <h1 className="text-base font-extrabold text-ink">{order.patient?.name}</h1>
-          <div className="text-xs text-soft">
-            {order.patient?.gender ?? ''}
-            {age != null ? ` · ${num(age)} سنة` : ''}
-            {order.patient?.fileNo != null ? ` · رقم الملف ${num(order.patient.fileNo)}` : ''}
-            {order.reportNo ? ` · ${heading} #${num(order.reportNo)}` : ''}
-            {order.doctor?.name ? ` · ${order.doctor.name}` : ''}
+          {/* each field is its own run, so a narrow screen wraps between fields and never inside a name:
+              «د. كريم عبد الله» broke with «الله» alone on the line below */}
+          <div className="flex flex-wrap gap-x-2 text-xs text-soft">
+            {order.patient?.gender ? <span>{order.patient.gender}</span> : null}
+            {age != null ? <span>· {num(age)} سنة</span> : null}
+            {order.patient?.fileNo != null ? <span>· رقم الملف {num(order.patient.fileNo)}</span> : null}
+            {order.reportNo ? <span>· {heading} #{num(order.reportNo)}</span> : null}
+            {order.doctor?.name ? <span className="whitespace-nowrap">· {order.doctor.name}</span> : null}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
             <span>تاريخ الطلب {dayOf(order.orderedAt)}</span>
