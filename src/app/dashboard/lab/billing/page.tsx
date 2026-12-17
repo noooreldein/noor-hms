@@ -179,7 +179,7 @@ export default function LabBillingPage() {
         <h1 className="text-xl font-extrabold">الفواتير</h1>
         <div className="flex items-center gap-2">
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="رقم الفاتورة أو اسم المريض أو رقم التقرير"
-            className="w-56 rounded-xl border border-line bg-canvas px-3 py-2 text-sm" />
+            className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm sm:w-[22rem]" />
         </div>
       </div>
 

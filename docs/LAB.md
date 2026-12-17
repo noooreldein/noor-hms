@@ -625,3 +625,19 @@ measured in microns — and «كالوبريتور» is not a word: «محلول
 Captures come from a database built by the seed. `scripts/capture-set.mjs` reseeds the demo from
 `prisma/seed-lab.mjs` before it takes a picture, because a screenshot cannot tell you the row it shows
 is older than the code that writes it.
+
+## The rounding was live, and the seed could not show it
+
+The desk's billing screen formatted money itself — `(minor / 100).toFixed(0)` plus a literal «ج.م» — so
+every balance on the screen where money is decided was rounded to whole pounds while the receipt printed
+the piastres. It was not a hypothetical: discounts, tax and payer shares are computed in basis points
+against minor units (`money-units.ts`, `doctor-share.ts`, `credit-notes.ts`), so a 15% share of 95.00 is
+14.25 and the screen showed 14. There is no production data to reconcile — this is a demo repository —
+but the defect was live for anyone who ran it, and the reason the capture set never showed it is the
+seed: every balance in `seed-lab.mjs` happens to be a whole number of pounds. A demo that cannot produce
+the case is not evidence that the case cannot happen.
+
+`money-one-formatter.test.ts` is the guard: a currency literal in code outside a file that imports
+money.ts fails, and so does turning a …Minor value into pounds with `toFixed(0)`. The print layer gets
+its own entry point, `moneyText`, because a PDF line is drawn left to right and needs the digits before
+the currency — same formatter, different order, and only one place that knows either.
