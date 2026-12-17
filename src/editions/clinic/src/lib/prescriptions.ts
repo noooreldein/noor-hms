@@ -56,8 +56,8 @@ export async function preparePrescription(clinicId: string, raw: unknown): Promi
     const onShelf: ShelfItem | undefined = rawId ? byId.get(rawId) : typedName ? byName.get(fold(typedName)) : undefined;
     const name = onShelf?.name ?? typedName;
 
-    if (!name) return { ok: false, code: 'NO_NAME', error: 'كل سطر دواء يحتاج اسماً' };
-    if (!onShelf && rawId) return { ok: false, code: 'NO_NAME', error: `«${name}» غير موجود في مخزون العيادة` };
+    if (!name) return { ok: false, code: 'NO_NAME', error: 'أدخل اسم الدواء في كل سطر' };
+    if (!onShelf && rawId) return { ok: false, code: 'NO_NAME', error: `«${name}» غير موجود في مخزون العيادة — اختر من المخزون أو اكتب الاسم كما هو مسجل فيه` };
 
     if (onShelf) {
       const state = expiryState(onShelf.expiryDate);
@@ -68,7 +68,7 @@ export async function preparePrescription(clinicId: string, raw: unknown): Promi
         warnings.push(`«${onShelf.name}» نفد مخزونه — ستُكتب الروشتة لكن الصيدلية لن تجد منه.`);
       } else if (state === 'expiring') {
         const days = daysUntil(onShelf.expiryDate);
-        warnings.push(`«${onShelf.name}» قرب ينتهي${days == null ? '' : ` (${days} يوم)`} — راجع الصلاحية قبل الصرف.`);
+        warnings.push(`«${onShelf.name}» يقترب من الانتهاء${days == null ? '' : ` (${days} يوم)`} — راجع الصلاحية قبل الصرف.`);
       }
     } else {
       warnings.push(`«${name}» غير موجود في مخزون العيادة — يشتريه المريض من خارج العيادة.`);

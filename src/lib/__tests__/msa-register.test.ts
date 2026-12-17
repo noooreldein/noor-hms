@@ -37,7 +37,7 @@ const MARKERS: { word: string; instead: string }[] = [
   { word: 'كمان', instead: 'أيضاً' },
   { word: 'جرب تاني', instead: 'أعد المحاولة' },
   { word: 'أهلاً بيك', instead: 'أهلاً بك' },
-  { word: 'محتاج', instead: 'يحتاج' },
+  { word: 'محتاج', instead: '«… مطلوب» أو فعل أمر: «أدخل…»' },
   { word: 'بتاع', instead: 'الخاص بـ' },
   { word: 'زي ما', instead: 'كما' },
   { word: 'النهاردة', instead: 'اليوم' },
