@@ -11,6 +11,7 @@
 import puppeteer from 'puppeteer-core';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { layoutFaults } from './lib/layout-faults.mjs';
 
 /**
  * The pictures have to come from the seed, not from whatever the demo database has drifted into.
@@ -60,8 +61,10 @@ const SCREENS = [
   { name: 'transfers', who: 'desk', path: '/dashboard/lab/transfers', key: /مناوبة|صندوق|باركود/ },
   { name: 'supplies', who: 'desk', path: '/dashboard/lab/supplies', key: /صنف|دفعة|رصيد/ },
   { name: 'doctor-portal', who: 'doctor', path: '/doctor', key: /طلب|تقرير|مريض/ },
+  { name: 'doctor-order', who: 'doctor', path: '/doctor', via: /\/doctor\/orders\/[A-Za-z0-9]+/, key: /تقرير|طلب|د\./ },
   { name: 'patient-portal', who: 'patient', path: '/patient/lab', key: /تحليل|تقرير|طلب/ },
 ];
+
 
 const results = [];
 for (const screen of SCREENS.filter(s => !ONLY || ONLY.includes(s.name))) {
@@ -71,16 +74,26 @@ for (const screen of SCREENS.filter(s => !ONLY || ONLY.includes(s.name))) {
     await page.goto(`${BASE}${screen.path.startsWith('/patient') ? '/patient/login' : screen.path.startsWith('/doctor') ? '/doctor/login' : '/login'}`, { waitUntil: 'networkidle2' });
     await signIn(page, screen.who);
     await page.goto(`${BASE}${screen.path}`, { waitUntil: 'networkidle2' });
+    if (screen.via) {
+      const href = await page.evaluate((src) => {
+        const re = new RegExp(src);
+        const a = Array.from(document.querySelectorAll('a[href]')).find(el => re.test(el.getAttribute('href')));
+        return a ? a.getAttribute('href') : null;
+      }, screen.via.source);
+      if (!href) throw new Error(`no link matching ${screen.via} on ${screen.path}`);
+      await page.goto(`${BASE}${href}`, { waitUntil: 'networkidle2' });
+    }
     await new Promise(r => setTimeout(r, 900));
     const file = `${OUT}/lab-set-${screen.name}-${tag}.png`;
     await page.screenshot({ path: file, fullPage: false });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const faults = await layoutFaults(page);
     const line = await page.evaluate((src) => {
       const re = new RegExp(src);
       const text = document.body.innerText.split('\n').map(l => l.trim()).filter(Boolean);
       return text.find(l => re.test(l)) ?? text[0] ?? '';
     }, screen.key.source);
-    results.push({ screen: screen.name, width: w, file, overflow, line });
+    results.push({ screen: screen.name, width: w, file, overflow, line, faults });
     await page.close();
   }
 }
@@ -88,5 +101,6 @@ await browser.close();
 
 for (const r of results) {
   console.log(`${r.screen} @${r.width}  overflow=${r.overflow}  ${r.file}`);
+  for (const f of r.faults ?? []) console.log(`    ! ${f.kind}: «${f.text}» in «${f.element}»`);
   console.log(`    «${r.line}»`);
 }

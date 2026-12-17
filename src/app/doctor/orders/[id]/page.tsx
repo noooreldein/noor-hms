@@ -55,7 +55,11 @@ export default function DoctorOrderPage() {
             {age != null ? <span>· {num(age)} سنة</span> : null}
             {order.patient?.fileNo != null ? <span>· رقم الملف {num(order.patient.fileNo)}</span> : null}
             {order.reportNo ? <span>· {heading} #{num(order.reportNo)}</span> : null}
-            {order.doctor?.name ? <span className="whitespace-nowrap">· {order.doctor.name}</span> : null}
+            {/* at 390 the doctor goes on his own line: a name that does not fit the row breaks inside
+                itself, and «د. كريم عبد» then «الله» is the same fault as the approval line's */}
+            {order.doctor?.name ? (
+              <span className="block w-full whitespace-nowrap sm:inline sm:w-auto">· {order.doctor.name}</span>
+            ) : null}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
             {/* the clock travels with the date on the screen too: the draw time is what makes a fasting
