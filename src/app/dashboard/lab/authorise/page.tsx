@@ -30,7 +30,7 @@ interface Row {
 }
 
 const POLICY_TEXT: Record<string, string> = {
-  SELF: 'السياسة الحالية: اللي بيعمل التحليل يقدر يعتمده بنفسه',
+  SELF: 'السياسة الحالية: من ينفّذ التحليل يعتمده بنفسه',
   SECOND_PERSON: 'السياسة الحالية: لازم شخص تاني يعتمد النتيجة',
 };
 
@@ -54,7 +54,7 @@ export default function AuthorisePage() {
       await api(`/api/lab/results/${row.id}/authorise`, { method: 'POST' });
       load();
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أعتمد');
+      setNote(e?.message ?? 'تعذر الاعتماد');
     } finally {
       setBusy(null);
     }
@@ -78,7 +78,7 @@ export default function AuthorisePage() {
         <div className="text-sm text-soft">جاري التحميل...</div>
       ) : !rows.length ? (
         <div className="rounded-2xl border border-line bg-surface py-10 text-center text-sm text-soft">
-          مفيش نتايج مستنية اعتماد
+          لا توجد نتائج في انتظار الاعتماد
         </div>
       ) : (
         <div className="space-y-2">
@@ -109,7 +109,7 @@ export default function AuthorisePage() {
                 </div>
               </div>
               {r.isMine && policy === 'SECOND_PERSON' && (
-                <div className="mt-1 text-[11px] text-soft">النتيجة دي انت اللي كتبتها — السياسة بتطلب شخص تاني</div>
+                <div className="mt-1 text-[11px] text-soft">هذه النتيجة من إدخالك — تشترط السياسة شخصاً آخر</div>
               )}
             </div>
           ))}

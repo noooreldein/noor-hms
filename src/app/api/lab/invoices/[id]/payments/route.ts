@@ -40,6 +40,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
     return ok(result);
   } catch (e: any) {
-    return bad(e?.message ?? 'مش قادر أسجل الدفعة');
+    return bad(e?.message ?? 'تعذر تسجيل الدفعة');
   }
 }

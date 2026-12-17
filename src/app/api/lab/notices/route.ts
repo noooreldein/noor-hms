@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   if (!order) return bad('الطلب غير موجود', 404);
   // nothing is announced before it is released: a notice about a result that is not out
   // is a promise the lab has not made
-  if (order.status !== 'RELEASED') return bad('الطلب لسه مش مُفرج عنه — الإشعار بيتجهّز بعد الإفراج', 400);
+  if (order.status !== 'RELEASED') return bad('لم يُفرج عن الطلب بعد — يُجهَّز الإشعار بعد الإفراج', 400);
 
   const [lab, patient] = await Promise.all([
     prisma.clinic.findUnique({ where: { id: session.clinicId! }, select: { name: true } }),

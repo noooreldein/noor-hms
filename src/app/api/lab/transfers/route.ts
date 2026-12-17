@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const specimenIds: string[] = Array.isArray(body.specimenIds) ? body.specimenIds : [];
     const toLab = String(body.toLab ?? '').trim();
-    if (!toLab) return bad('اكتب المعمل المركزي اللي الصندوق رايح له');
+    if (!toLab) return bad('اكتب المعمل المركزي الذي يتجه إليه الصندوق');
     const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
     const transfer = await packTransfer(session.clinicId!, {
       specimenIds,

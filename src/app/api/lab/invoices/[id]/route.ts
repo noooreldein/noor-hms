@@ -44,6 +44,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     });
     return ok({ invoice: await invoiceDetail(session.clinicId!, invoice.id) });
   } catch (e: any) {
-    return bad(e?.message ?? 'مش قادر أحفظ التوزيع');
+    return bad(e?.message ?? 'تعذر حفظ التوزيع');
   }
 }

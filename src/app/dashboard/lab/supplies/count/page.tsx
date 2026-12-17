@@ -47,7 +47,7 @@ export default function CountSheetPage() {
       </div>
       <div className="mb-2 text-[11px] text-soft">
         {arabicCount(rows.length, COUNTS.lot)} في {arabicCount(supplies.length, COUNTS.supply)}
-        {!!expired && ` · ${arabicCount(expired, COUNTS.lot)} منتهي — بيتعد للاتلاف مش للاستخدام`}
+        {!!expired && ` · ${arabicCount(expired, COUNTS.lot)} منتهي — يُعد للإتلاف لا للاستخدام`}
       </div>
       <table className="w-full border-collapse text-[11px]">
         <thead>
@@ -57,7 +57,7 @@ export default function CountSheetPage() {
             <th className="py-1 text-right font-bold">اللوط</th>
             <th className="py-1 text-right font-bold">ينتهي</th>
             <th className="py-1 text-right font-bold">في النظام</th>
-            <th className="py-1 text-right font-bold">اللي على الرف</th>
+            <th className="py-1 text-right font-bold">المتوفر على الرف</th>
             <th className="py-1 text-right font-bold">الفرق</th>
           </tr>
         </thead>
@@ -83,8 +83,8 @@ export default function CountSheetPage() {
         </tbody>
       </table>
       <div className="mt-3 flex gap-6 text-[10px] text-soft">
-        <div className="flex-1 border-t border-line pt-1">اللي عدّ: ____________</div>
-        <div className="flex-1 border-t border-line pt-1">اللي راجع: ____________</div>
+        <div className="flex-1 border-t border-line pt-1">عدّه: ____________</div>
+        <div className="flex-1 border-t border-line pt-1">راجعه: ____________</div>
       </div>
       <div className="mt-2 text-[10px] text-soft">
         الفرق بيتسجل تعديل جرد بسببه — الرقمين بيفضلوا في السجل.

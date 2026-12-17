@@ -52,6 +52,6 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     });
     return ok({ visit });
   } catch (e: any) {
-    return bad(e?.message ?? 'مش قادر أسجل الحركة');
+    return bad(e?.message ?? 'تعذر تسجيل الحركة');
   }
 }

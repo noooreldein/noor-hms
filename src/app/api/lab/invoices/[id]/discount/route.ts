@@ -38,6 +38,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     });
     return ok({ invoice: await invoiceDetail(session.clinicId!, invoice.id) });
   } catch (e: any) {
-    return bad(e?.message ?? 'مش قادر أحط الخصم');
+    return bad(e?.message ?? 'تعذر إضافة الخصم');
   }
 }

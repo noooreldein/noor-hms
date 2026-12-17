@@ -24,8 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!outcome.ok) {
     const message =
       outcome.reason === 'SAME_PERSON' ? 'السياسة الحالية بتطلب شخص تاني يعتمد النتيجة'
-        : outcome.reason === 'NOT_ALLOWED' ? 'مش مسموح لك تعتمد نتيجة'
-          : outcome.reason === 'NOT_ENTERED' ? 'النتيجة ملها قيمة لسه'
+        : outcome.reason === 'NOT_ALLOWED' ? 'لا يُسمح لك باعتماد نتيجة'
+          : outcome.reason === 'NOT_ENTERED' ? 'لا تحمل النتيجة قيمة بعد'
             : outcome.reason === 'BAD_STATE' ? 'النتيجة معتمدة أو مُفرجة بالفعل'
               : 'النتيجة غير موجودة';
     return bad(message, outcome.reason === 'NOT_FOUND' ? 404 : 400);

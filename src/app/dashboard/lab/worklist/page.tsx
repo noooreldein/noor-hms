@@ -209,14 +209,14 @@ export default function WorklistPage() {
                           className="select-all font-mono text-xs text-primary-text underline" dir="ltr">
                           {r.barcode}
                         </Link>
-                      ) : <span className="text-xs text-soft">لسه مفيش عينة</span>}
+                      ) : <span className="text-xs text-soft">لا توجد عينة بعد</span>}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {!shown.length && <div className="py-10 text-center text-sm text-soft">مفيش شغل في القسم ده دلوقتي</div>}
+          {!shown.length && <div className="py-10 text-center text-sm text-soft">لا يوجد عمل في هذا القسم الآن</div>}
         </div>
       )}
     </div>

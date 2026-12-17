@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
       },
     },
   });
-  if (!specimen) return bad('مفيش عينة بالباركود ده', 404);
+  if (!specimen) return bad('لا توجد عينة بهذا الباركود', 404);
 
   return ok({
     specimen: { id: specimen.id, barcode: specimen.barcode, type: specimen.specimenType, container: specimen.container, status: specimen.status },

@@ -240,7 +240,7 @@ export default function LabBillingPage() {
                 ))}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-xs">
-                <span className="text-soft">مستحق بعد على {arabicCount(shift.openInvoices, COUNTS.invoice)}</span>
+                <span className="text-soft">غير مسدد على {arabicCount(shift.openInvoices, COUNTS.invoice)}</span>
                 <span className="font-mono font-bold text-ink">{money(shift.outstandingMinor)}</span>
               </div>
             </>

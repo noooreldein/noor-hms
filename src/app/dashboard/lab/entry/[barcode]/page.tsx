@@ -78,7 +78,7 @@ export default function EntryPage() {
       setSaved(s => ({ ...s, [line.orderLineId]: { resultId: res.result.id, status: res.result.status } }));
       setNote('');
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أحفظ');
+      setNote(e?.message ?? 'تعذر الحفظ');
     } finally {
       setBusy(null);
     }
@@ -93,7 +93,7 @@ export default function EntryPage() {
   if (missing) {
     return (
       <div className="rounded-2xl border border-line bg-surface p-6">
-        <div className="text-sm font-bold text-bad-ink">مفيش عينة بالباركود {String(barcode)}</div>
+        <div className="text-sm font-bold text-bad-ink">لا توجد عينة بالباركود {String(barcode)}</div>
         <Link href="/dashboard/lab/worklist" className="mt-3 inline-block text-sm text-primary-text underline">
           رجوع لشغل المعمل
         </Link>
@@ -138,7 +138,7 @@ export default function EntryPage() {
                 <div className="text-xs text-soft">
                   {line.result?.rangeLow != null && line.result?.rangeHigh != null
                     ? <>المدى {line.result.rangeLow} – {line.result.rangeHigh} {line.result.unit ?? ''}</>
-                    : <>مفيش مدى مسجّل {line.result?.unit ?? ''}</>}
+                    : <>لا يوجد مدى مسجل {line.result?.unit ?? ''}</>}
                   {st?.status === 'AUTHORISED' && ' · معتمدة'}
                   {st?.status === 'RELEASED' && ' · اترفعت للمريض'}
                 </div>
@@ -175,7 +175,7 @@ export default function EntryPage() {
             </div>
           );
         })}
-        {!lines.length && <div className="py-8 text-center text-sm text-soft">مفيش تحاليل على العينة دي</div>}
+        {!lines.length && <div className="py-8 text-center text-sm text-soft">لا توجد تحاليل على هذه العينة</div>}
       </div>
 
       <div className="mt-3 text-xs text-soft">

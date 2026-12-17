@@ -115,8 +115,8 @@ export default function ManifestPage() {
       </div>
 
       <div className="mt-2 text-[10px] text-soft">
-        الصندوق ميقفلش غير لما كل باركود ياخد رد.
-        {unanswered ? ` لسه من غير رد: ${num(unanswered)} من ${num(items.length)}.` : ' كل الباركودات ليها رد.'}
+        لا يُغلق الصندوق حتى يأخذ كل باركود رداً.
+        {unanswered ? ` بلا رد بعد: ${num(unanswered)} من ${num(items.length)}.` : ' كل الباركودات ليها رد.'}
       </div>
     </div>
   );

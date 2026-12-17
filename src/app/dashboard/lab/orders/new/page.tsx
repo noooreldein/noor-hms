@@ -117,7 +117,7 @@ export default function NewOrderPage() {
       });
       setPlaced(order);
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أحفظ الطلب');
+      setNote(e?.message ?? 'تعذر حفظ الطلب');
     } finally {
       setSaving(false);
     }
@@ -269,7 +269,7 @@ export default function NewOrderPage() {
             <div className="text-[11px] text-soft sm:col-span-2">
               {homeFee > 0
                 ? <>زيارة المنزل: <span className="font-mono font-bold text-ink">{egp(homeFee)}</span> — محسوبة في الإجمالي تحت</>
-                : 'المعمل مش بيحسب رسوم على زيارة المنزل'}
+                : 'لا يحتسب المعمل رسوماً على الزيارة المنزلية'}
             </div>
           </div>
         )}

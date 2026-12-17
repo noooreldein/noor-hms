@@ -217,7 +217,7 @@ export default function TransfersPage() {
               ))}
             </div>
             <div className="mt-3 text-[11px] text-soft">
-              الصندوق ميقفلش غير لما كل باركود ياخد رد: {RECEIVED_AR}، أو {MISSING_AR}، أو {REJECTED_AR} بسبب.
+              لا يُغلق الصندوق حتى يأخذ كل باركود رداً: {RECEIVED_AR}، أو {MISSING_AR}، أو {REJECTED_AR} بسبب.
             </div>
           </div>
         </div>

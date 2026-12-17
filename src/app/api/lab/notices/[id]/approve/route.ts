@@ -19,10 +19,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!outcome.ok) {
     const message =
       outcome.reason === 'NOT_FOUND' ? 'الرسالة غير موجودة'
-        : outcome.reason === 'BAD_STATE' ? 'الرسالة مش في انتظار الاعتماد'
+        : outcome.reason === 'BAD_STATE' ? 'الرسالة ليست في انتظار الاعتماد'
           : outcome.reason === 'EMPTY' ? 'الرسالة فاضية'
             : outcome.reason === 'NO_FILE' ? 'لازم ملف التقرير يتولّد ويترفق قبل الاعتماد'
-              : 'مش مسموح لك تعتمد الرسالة';
+              : 'لا يُسمح لك باعتماد هذه الرسالة';
     return bad(message, outcome.reason === 'NOT_FOUND' ? 404 : 400);
   }
 

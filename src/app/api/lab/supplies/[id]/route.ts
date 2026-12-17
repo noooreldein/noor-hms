@@ -11,7 +11,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const { session, error } = await requireSession();
   if (error) return error;
   const supply = await getSupply(session.clinicId!, params.id);
-  if (!supply) return bad('الصنف مش موجود', 404);
+  if (!supply) return bad('الصنف غير موجود', 404);
   return ok(supply);
 }
 

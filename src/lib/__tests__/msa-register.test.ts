@@ -60,6 +60,9 @@ function offenders(): { where: string; line: string; word: string }[] {
   const out: { where: string; line: string; word: string }[] = [];
   for (const f of files(SRC)) {
     if (f.includes('__tests__')) continue;
+    // src/editions/<name>/src is the source of truth; the copies the prepare step makes are what
+    // ships, and they are scanned instead — otherwise every edition file is counted twice
+    if (f.startsWith(join(SRC, 'editions'))) continue;
     const rel = f.replace(SRC, 'src');
     readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
       const trimmed = line.trim();

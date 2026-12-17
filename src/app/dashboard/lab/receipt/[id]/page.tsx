@@ -55,7 +55,7 @@ export default function ReceiptPage() {
   useEffect(() => {
     api(`/api/lab/receipts/${params.id}`)
       .then((res: any) => setData(res))
-      .catch((e: any) => setError(e?.message ?? 'مش قادر أفتح الإيصال'));
+      .catch((e: any) => setError(e?.message ?? 'تعذر فتح الإيصال'));
   }, [params.id]);
 
   if (error) return <div className="p-6 text-sm font-bold text-bad-ink">{error}</div>;

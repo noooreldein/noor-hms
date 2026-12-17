@@ -74,7 +74,7 @@ export default function RouteSheetPage() {
           </div>
         </div>
 
-        {!visits.length && <div className="py-10 text-center text-sm text-soft">مفيش زيارات في اليوم ده</div>}
+        {!visits.length && <div className="py-10 text-center text-sm text-soft">لا توجد زيارات في هذا اليوم</div>}
 
         <div className="divide-y divide-line">
           {visits.map((v: any, i: number) => (
@@ -120,7 +120,7 @@ export default function RouteSheetPage() {
         <div className="mt-4 border-t border-line pt-2 text-[10px] text-soft">
           ملصقات الأنابيب تُطبع من «ملصقات الأنابيب» في شاشة السحب — ورقة ملصقات منفصلة، ملصق لكل أنبوب، عشان الفني يلزقها على الأنبوب قبل ما يخرج.
           <br />
-          الورقة دي للتوزيع فقط — مفيش فيها أي نتيجة أو قيمة. الأنابيب المطلوبة مكتوبة، والنتائج بتطلع من المعمل بعد السحب والاعتماد.
+          هذه الورقة للتوزيع فقط — لا تحمل أي نتيجة أو قيمة. الأنابيب المطلوبة مذكورة، وتصدر النتائج من المعمل بعد السحب والاعتماد.
         </div>
       </div>
     </div>

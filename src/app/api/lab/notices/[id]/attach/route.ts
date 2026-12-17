@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     where: { id: params.id, clinicId: session.clinicId! },
     select: { orderId: true },
   });
-  if (!notice?.orderId) return bad('الرسالة مش مربوطة بطلب — مفيش تقرير يتولّد لها', 400);
+  if (!notice?.orderId) return bad('الرسالة غير مرتبطة بطلب — لا يوجد تقرير يُولَّد لها', 400);
 
   try {
     // the report must belong to the patient the notice is addressed to, checked here rather
@@ -34,14 +34,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     if (!outcome.ok) {
       const message =
         outcome.reason === 'NOT_FOUND' ? 'الرسالة غير موجودة'
-          : outcome.reason === 'PATIENT_MISMATCH' ? 'تقرير الطلب ده لمريض تاني — مش هينفع يترفق بالرسالة'
-            : outcome.reason === 'WRONG_FILE' ? 'الملف مش بتاع الرسالة دي — كل رسالة ليها ملفها'
+          : outcome.reason === 'PATIENT_MISMATCH' ? 'تقرير هذا الطلب لمريض آخر — لا يمكن إرفاقه بالرسالة'
+            : outcome.reason === 'WRONG_FILE' ? 'الملف لا يخص هذه الرسالة — لكل رسالة ملفها'
             : outcome.reason === 'ORDER_NOT_FOUND' ? 'الطلب غير موجود'
               : 'الرسالة اتعدت مرحلة الإعداد — مينفعش نضيف ملف';
       return bad(message, outcome.reason === 'NOT_FOUND' || outcome.reason === 'ORDER_NOT_FOUND' ? 404 : 400);
     }
     return ok({ fileHash: outcome.notice.fileHash, fileBytes: outcome.notice.fileBytes });
   } catch (error: any) {
-    return bad(error?.message ?? 'مش قادر أقرا الملف', 400);
+    return bad(error?.message ?? 'تعذر قراءة الملف', 400);
   }
 }

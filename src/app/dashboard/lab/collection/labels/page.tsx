@@ -90,10 +90,10 @@ export default function LabelsPage() {
         ))}
       </div>
 
-      {!labels.length && <div className="py-10 text-center text-sm text-soft">مفيش أنابيب متسجلة في اليوم ده</div>}
+      {!labels.length && <div className="py-10 text-center text-sm text-soft">لا توجد أنابيب مسجلة في هذا اليوم</div>}
       {!!unlabelled.length && (
         <div className="mt-3 rounded border border-dashed border-line p-2 text-[10px] text-soft">
-          زيارات مش مسندة، لسه من غير ملصقات: {unlabelled.map((v: any) => v.patient.name).join(' · ')} —
+          زيارات غير مسندة، بلا ملصقات بعد: {unlabelled.map((v: any) => v.patient.name).join(' · ')} —
           الملصقات بتتولد لحظة الإسناد.
         </div>
       )}

@@ -10,7 +10,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const { session, error } = await requireSession();
   if (error) return error;
   const transfer = await getTransfer(session.clinicId!, params.id);
-  if (!transfer) return bad('المناوبة مش موجودة', 404);
+  if (!transfer) return bad('المناوبة غير موجودة', 404);
   return ok(transfer);
 }
 

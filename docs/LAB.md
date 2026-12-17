@@ -562,3 +562,22 @@ screens and their messages («مفيش» → «لا توجد»، «مش قادر
 → «المسؤول عن السحب»، «لسه مستحق» → «مستحق بعد»). The baseline went from 257 to 200, and what remains is
 the clinic edition's own desk screens — billing, appointments, the doctor directory, settings — and the
 printed strings, which are the next stage.
+
+## The register, stage two: the paper, the not-found page, the desk's money screen
+
+The printed strings and the lab's own messages are MSA now: «لا يُغلق الصندوق حتى يأخذ كل باركود رداً»،
+«يُعد للإتلاف لا للاستخدام»، «عدّه / راجعه» on the count sheet, «هذه الورقة للتوزيع فقط — لا تحمل أي
+نتيجة أو قيمة»، and the server messages a person reads as red text: «تعذر إعادة…»، «لا يمكن إضافة خصم
+بعد تحصيل مبلغ»، «الطلب لم يُفرج عنه بعد».
+
+Substitution was not enough everywhere. «لسه مستحق على» became «مستحق بعد على» in the first pass, which
+is a word swap and not a sentence; it reads «غير مسدد على ٣ فواتير» now. The same re-reading changed
+«الدرج مش بيتقفل غير لما الطرفين يعدّوا» to «لا يُغلق الدرج حتى يُحصي الطرفان»، and «مفيش درج مفتوح —
+الكاش مش هيتقبل» to «لا يوجد درج مفتوح — لا يُقبض النقد حتى تفتحه بالعهدة». Where the map's output read
+like a translation, the string was written rather than substituted.
+
+`src/app/not-found.tsx` answers a mistyped link in Arabic — «هذه الصفحة غير موجودة» with a way back —
+instead of Next's English default.
+
+The baseline is 124 sites, down from 218: the clinic desk's appointments and doctor directory, settings,
+cash and the remaining API messages.

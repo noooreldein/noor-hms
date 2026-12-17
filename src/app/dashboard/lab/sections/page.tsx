@@ -30,7 +30,7 @@ export default function SectionsPage() {
       setNameAr(''); setCode('');
       load();
     } catch (err: any) {
-      setNote(err?.message ?? 'مش قادر أضيف القسم');
+      setNote(err?.message ?? 'تعذر إضافة القسم');
     }
   }
 
@@ -57,7 +57,7 @@ export default function SectionsPage() {
             <span dir="ltr" className="font-mono text-xs text-soft">{s.code}</span>
           </div>
         ))}
-        {sections && !sections.length && <div className="py-8 text-center text-sm text-soft">مفيش أقسام مسجّلة</div>}
+        {sections && !sections.length && <div className="py-8 text-center text-sm text-soft">لا توجد أقسام مسجلة</div>}
       </div>
     </div>
   );

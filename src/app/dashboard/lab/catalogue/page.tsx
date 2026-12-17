@@ -104,7 +104,7 @@ export default function CataloguePage() {
       setDraft({ code: '', nameAr: '', nameEn: '', section: 'CHEMISTRY', specimenType: 'BLOOD', container: '', unit: '', turnaroundHours: '24', price: '0' });
       load();
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أضيف التحليل');
+      setNote(e?.message ?? 'تعذر إضافة التحليل');
     }
   }
 
@@ -127,7 +127,7 @@ export default function CataloguePage() {
       setEditing(null);
       load();
     } catch (e: any) {
-      setNote(e?.message ?? 'مش قادر أحفظ التغيير');
+      setNote(e?.message ?? 'تعذر حفظ التغيير');
     }
   }
 
@@ -190,7 +190,7 @@ export default function CataloguePage() {
                   <td className="td text-[11px] text-soft">
                     {t.lastChange
                       ? <>{FIELD[t.lastChange.field] ?? t.lastChange.field}: {t.lastChange.oldValue ?? '—'} ← {t.lastChange.newValue ?? '—'}</>
-                      : 'لسه مفيش تغيير'}
+                      : 'لا يوجد تغيير بعد'}
                   </td>
                   <td className="td">
                     <button onClick={() => startEdit(t)} className="rounded-xl border border-line px-3 py-1.5 text-xs font-bold text-ink">
@@ -201,7 +201,7 @@ export default function CataloguePage() {
               ))}
             </tbody>
           </table>
-          {!shown.length && <div className="py-10 text-center text-sm text-soft">مفيش تحاليل مطابقة</div>}
+          {!shown.length && <div className="py-10 text-center text-sm text-soft">لا توجد تحاليل مطابقة</div>}
         </div>
       )}
 

@@ -38,9 +38,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!outcome.ok) {
     const message =
       outcome.reason === 'NOT_FOUND' ? 'التحليل غير موجود'
-        : outcome.reason === 'UNCHANGED' ? 'القيمة هي هي — مفيش تغيير يتسجل'
+        : outcome.reason === 'UNCHANGED' ? 'القيمة لم تتغير — لا يوجد تغيير يُسجَّل'
           : outcome.reason === 'REASON_REQUIRED' ? 'تغيير السعر لازم يكون معاه سبب'
-            : outcome.reason === 'FUTURE_NOT_ALLOWED' ? 'مفيش تغيير بتاريخ سريان مستقبلي — التغيير بيسري وقت عمله'
+            : outcome.reason === 'FUTURE_NOT_ALLOWED' ? 'لا تغيير بتاريخ سريان مستقبلي — يسري التغيير وقت تنفيذه'
             : outcome.reason === 'BAD_VALUE' ? 'القيمة غير صحيحة'
               : 'الحقل غير قابل للتعديل';
     return bad(message, outcome.reason === 'NOT_FOUND' ? 404 : 400);
