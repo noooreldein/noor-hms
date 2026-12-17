@@ -479,3 +479,16 @@ build if the schema or either edition's migrations lose it.
 with psql. It exists because a proof database was once hand-migrated and drifted: missing the
 file-number migration, it failed twelve clinic files with "The column Patient.fileNo does not exist"
 until someone ran psql by hand. A proof database is built by a script, never by memory.
+
+## Two gaps the lab patient portal has, and why the buttons are not there
+
+**No invoice.** «فواتيري» in the patient portal reads the clinic's `Invoice` table. The lab bills through
+`LabInvoice`, and there is no patient-side read of it, so in the lab edition the screen opened on «لا
+توجد بيانات بعد» for a patient whose bill exists at the desk. A destination that opens an empty room is
+worse than one that is not there: it is out of the lab nav and answers 404 until a lab-invoice read
+exists.
+
+**No messages.** «رسائلي» is the clinic's patient-to-doctor chat: threads are titled by doctor, the
+composer writes into a doctor's thread, and the empty state asks the patient to book a doctor. A
+laboratory has no doctors. A lab patient currently has no way to write to the lab at all; that is the
+gap, and the screen is not pretending otherwise.

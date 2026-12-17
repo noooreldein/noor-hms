@@ -20,19 +20,27 @@ const CLINIC_ONLY: { href: string; label: string; icon: IconName }[] = [
   { href: '/patient/file', label: 'ملفي الطبي', icon: 'heart' },
 ];
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: '/patient', label: 'الرئيسية', icon: 'home' },
-  ...(IS_CLINIC ? CLINIC_ONLY : []),
-  ...(IS_LAB ? [{ href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName }] : []),
-  { href: '/patient/invoices', label: 'فواتيري', icon: 'receipt' },
-  { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },
-];
+// «فواتيري» is not in the lab list yet, and that is a finding rather than an
+// oversight: the patient invoice screen reads clinic invoices only, so for a lab
+// patient it opens on «لا توجد بيانات بعد» while the lab's own invoices sit at
+// the desk unseen. A destination that opens an empty room is worse than one that
+// is not there. It comes back when the lab has a patient-side invoice read.
+const NAV: { href: string; label: string; icon: IconName }[] = IS_LAB
+  ? [{ href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName }]
+  : [
+      { href: '/patient', label: 'الرئيسية', icon: 'home' },
+      ...CLINIC_ONLY,
+      { href: '/patient/invoices', label: 'فواتيري', icon: 'receipt' },
+      { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },
+    ];
 
 /** A destination is current for its own page and for anything under it: a
  * report at /patient/lab/5 is still «تحاليل المعمل», and without this the strip
  * marked nothing on the page a patient actually opens. */
 const isCurrent = (pathname: string, href: string) =>
-  pathname === href || pathname.startsWith(`${href}/`);
+  href === '/patient'
+    ? pathname === '/patient'          // the home is the home, not every page under it
+    : pathname === href || pathname.startsWith(`${href}/`);
 
 export function PortalSidebar({ name }: { name: string }) {
   const pathname = usePathname();

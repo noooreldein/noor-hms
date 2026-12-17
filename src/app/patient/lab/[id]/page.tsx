@@ -47,12 +47,14 @@ export default function PatientLabReportPage() {
       <div className="flex items-start justify-between gap-3 border-b border-line pb-2">
         <div>
           <h1 className="text-base font-extrabold text-ink">{order.lab?.name}</h1>
-          <div className="text-xs text-soft">
-            {order.patient?.name}
-            {order.patient?.gender ? ` · ${order.patient.gender}` : ''}
-            {age != null ? ` · ${num(age)} سنة` : ''}
-            {order.patient?.fileNo != null ? ` · رقم الملف ${num(order.patient.fileNo)}` : ''}
-            {order.reportNo != null ? ` · ${heading} #${num(order.reportNo)}` : ''}
+          {/* Each item is its own unit with its own spacing. A text separator
+              between them led every wrapped line at 390, separating nothing. */}
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-soft">
+            <span className="font-semibold text-ink">{order.patient?.name}</span>
+            {order.patient?.gender && <span>{order.patient.gender}</span>}
+            {age != null && <span>{num(age)} سنة</span>}
+            {order.patient?.fileNo != null && <span>رقم الملف {num(order.patient.fileNo)}</span>}
+            {order.reportNo != null && <span>{heading} #{num(order.reportNo)}</span>}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -60,9 +62,9 @@ export default function PatientLabReportPage() {
             {order.released ? 'صدر التقرير' : 'لم يُعتمد بعد'}
           </Badge>
           {order.released && order.approvedBy && (
-            <div className="whitespace-nowrap text-[10px] text-soft">
-              اعتمده {order.approvedBy}
-              {order.approvedAt ? ` · ${day(order.approvedAt)} الساعة ${clock(order.approvedAt)}` : ''}
+            <div className="flex flex-wrap justify-end gap-x-2 text-[10px] text-soft">
+              <span className="whitespace-nowrap">اعتمده {order.approvedBy}</span>
+              {order.approvedAt && <span className="whitespace-nowrap">{day(order.approvedAt)} الساعة {clock(order.approvedAt)}</span>}
             </div>
           )}
         </div>

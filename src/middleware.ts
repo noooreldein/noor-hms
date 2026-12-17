@@ -76,14 +76,21 @@ export async function middleware(req: NextRequest) {
   fwd.delete('x-madar-license');
   fwd.delete('x-madar-license-sig');
   if (license && rawLicense) fwd.set('x-madar-license', rawLicense);
-  return NextResponse.next({ request: { headers: fwd } });
+  // Only override request headers when there is something to hand down. Passing
+  // an override set on every request made the app's own 404 arrive as 200: a
+  // page that refused with notFound() answered with the 404 body under a success
+  // status, so a client or a crawler read a refusal as a page.
+  if (license && rawLicense) return NextResponse.next({ request: { headers: fwd } });
+  return NextResponse.next();
 }
 
 export const config = {
   matcher: [
     '/api/:path*',
     '/dashboard/:path*', '/login', '/register',
-    '/patient', '/patient/appointments/:path*', '/patient/prescriptions',
-    '/patient/messages', '/patient/invoices', '/patient/login', '/patient/register',
+    // every patient page, not a hand-listed few: '/patient/file' was missing
+    // from this list, so the clinical-file page was reachable with no session at
+    // all. The handler exempts the sign-in pages and the public doctor directory.
+    '/patient/:path*', '/patient',
   ],
 };

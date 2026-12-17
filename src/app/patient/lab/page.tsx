@@ -51,7 +51,12 @@ export default function PatientLabOrdersPage() {
           <Link key={o.id} href={`/patient/lab/${o.id}`} className="block rounded-2xl border border-line bg-surface px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-soft" dir="ltr">{o.reportNo ? `#${o.reportNo}` : '—'}</span>
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{o.tests.join(' · ')}</span>
+              {/* A test's name is what the row is for: it wraps to a second line
+                  rather than ending in an ellipsis. The longest name in the
+                  catalogue is «هرمون الغدة الدرقية المنشط» and it must read whole. */}
+              <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-ink [overflow-wrap:anywhere]">
+                {o.tests.map((t: string) => <span key={t} className="block">{t}</span>)}
+              </span>
               <Badge tone={o.released ? 'green' : 'gray'} shape={o.released ? 'pill' : 'outline'}>
                 {o.released ? 'صدر التقرير' : STATUS_AR[o.status] ?? o.status}
               </Badge>
