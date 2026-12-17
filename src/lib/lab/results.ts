@@ -1,20 +1,22 @@
 /**
- * What a result means, decided once.
+ * The range a value is printed beside — and nothing else.
  *
- * A laboratory's whole value is that a number is compared to the right range and
- * flagged the same way every time it is printed. That comparison is here, pure,
- * with no database and no edition: the entry screen, the worklist, the report and
- * the notice all ask the same functions, so a critical potassium cannot be
- * flagged on one screen and normal on another.
+ * The lab's rule, in the owner's words: «ابعد عن قيم التحاليل، انت بتبني نظام إدارة
+ * معمل وخلاص». The system carries what the analyser produced and what the lab's own
+ * reference range says; it does not calculate, interpret, or decide. Whether a number
+ * is high, low, or dangerous is the lab's responsibility and the lab's liability, and
+ * a system that forms that view has taken both.
  *
- * The rules follow how a lab actually works rather than how a form is laid out:
- * a range depends on the patient's sex and age at the time of the test, a value
- * outside the critical limits is phoned to the doctor before anyone reviews it,
- * and a value that moved a long way since last time is worth a second look even
- * when it is still inside the range.
+ * So this file holds what a report needs and no judgement: which range applies to this
+ * patient at this age and sex, how old they were on the day, and where the turnaround
+ * clock stands. `flagFor`, `isPanic`, `deltaExceeded` and `FLAG_LABEL` were here and are
+ * gone — see docs/LAB.md, «لا رأي للنظام في القيمة». A test holds the absence:
+ * src/lib/__tests__/no-computed-verdict.test.ts.
+ *
+ * What stays beside the number: the unit, the range the lab configured, the analyser's
+ * own flag character (`instrumentFlag`) carried verbatim, who entered it, who approved
+ * it and when, and which machine produced it.
  */
-
-export type Flag = 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL_LOW' | 'CRITICAL_HIGH' | 'ABNORMAL';
 
 export interface Range {
   sex: string;
@@ -64,48 +66,6 @@ export function pickRange(
   return fits.sort((a, b) => specificity(b) - specificity(a))[0];
 }
 
-/**
- * Where a value sits against its range.
- *
- * The critical limits are checked first: a value can be inside the normal range
- * of a method and still be a panic value for the patient, and it is the panic
- * that gets a phone call.
- */
-export function flagFor(value: number | null, range: Range | null): Flag | null {
-  if (value == null || !Number.isFinite(value)) return null;
-  if (!range) return null;
-
-  if (range.criticalLow != null && value <= range.criticalLow) return 'CRITICAL_LOW';
-  if (range.criticalHigh != null && value >= range.criticalHigh) return 'CRITICAL_HIGH';
-  if (range.low != null && value < range.low) return 'LOW';
-  if (range.high != null && value > range.high) return 'HIGH';
-  if (range.low == null && range.high == null) return range.textValue ? 'ABNORMAL' : null;
-  return 'NORMAL';
-}
-
-/** True for the two flags that mean "call the doctor now". */
-export const isPanic = (flag: Flag | null): boolean =>
-  flag === 'CRITICAL_LOW' || flag === 'CRITICAL_HIGH';
-
-/**
- * A delta check: has this moved further than the method's own noise allows?
- *
- * Expressed as a fraction of the previous value, because a 0.2 change means
- * nothing on a glucose of 12 and everything on a TSH of 0.4. A lab sets the
- * threshold per test; this function only does the arithmetic.
- */
-export function deltaExceeded(
-  previous: number | null | undefined,
-  current: number | null | undefined,
-  thresholdFraction: number,
-): boolean {
-  if (previous == null || current == null) return false;
-  if (!Number.isFinite(previous) || !Number.isFinite(current)) return false;
-  if (previous === 0) return current !== 0;
-  if (thresholdFraction <= 0) return false;
-  return Math.abs(current - previous) / Math.abs(previous) > thresholdFraction;
-}
-
 export type TatState = 'ON_TIME' | 'DUE_SOON' | 'LATE' | 'NOT_STARTED';
 
 /**
@@ -131,13 +91,3 @@ export function tatState(
   if (hoursLeft <= Math.max(1, turnaroundHours * 0.25)) return { state: 'DUE_SOON', dueAt, hoursLeft };
   return { state: 'NOT_STARTED', dueAt, hoursLeft };
 }
-
-/** The Arabic label a screen or a report prints for a flag. */
-export const FLAG_LABEL: Record<Flag, string> = {
-  NORMAL: 'طبيعي',
-  LOW: 'أقل من الطبيعي',
-  HIGH: 'أعلى من الطبيعي',
-  CRITICAL_LOW: 'منخفض بشكل خطير',
-  CRITICAL_HIGH: 'مرتفع بشكل خطير',
-  ABNORMAL: 'غير طبيعي',
-};

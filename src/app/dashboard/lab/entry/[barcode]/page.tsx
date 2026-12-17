@@ -23,7 +23,7 @@ interface Line {
   status: string;
   result: null | {
     id: string; status: string; valueNumeric: number | null; valueText: string | null;
-    unit: string | null; flag: string | null; rangeLow: number | null; rangeHigh: number | null;
+    unit: string | null; rangeLow: number | null; rangeHigh: number | null;
   };
 }
 
@@ -67,7 +67,7 @@ export default function EntryPage() {
     const numeric = Number(raw.replace(',', '.'));
     setBusy(line.orderLineId);
     try {
-      const res = await api<{ result: any; flag: string | null }>('/api/lab/results', {
+      const res = await api<{ result: any }>('/api/lab/results', {
         method: 'POST',
         body: {
           orderLineId: line.orderLineId,

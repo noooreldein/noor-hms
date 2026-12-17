@@ -5,7 +5,8 @@
  * This is the artefact the patient carries away and the document a lab may have to
  * defend: Arabic first, the English test name alongside it, every value with its unit
  * and the range it was judged against, and at the foot who entered it, who signed it,
- * when, and under which authorisation policy. A critical value is marked on the face
+ * when, and under which authorisation policy. The value is carried with the range the lab
+ * configured and no judgement of the system's own: nothing on the face says high or low
  * of the report, not left to be inferred from the number.
  */
 import React from 'react';

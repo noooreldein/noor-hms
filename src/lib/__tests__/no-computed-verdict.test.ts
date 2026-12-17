@@ -1,0 +1,116 @@
+/**
+ * The lab carries values; it does not form an opinion about them.
+ *
+ * The owner's rule, twice and in his own words: «الغي انه يقرر او يحسب», then «ابعد عن
+ * قيم التحاليل، انت بتبني نظام ادارة معمل وخلاص». docs/LAB.md records it as «لا رأي
+ * للنظام في القيمة». A rule that lives only in a document comes back the first time
+ * somebody adds "just a small flag" — so this test holds the absence instead.
+ *
+ * It fails on three things, anywhere in the lab domain:
+ *   1. a name that is a verdict: flagFor, isPanic, deltaExceeded, FLAG_LABEL, LabAlert,
+ *      CRITICAL_LOW, CRITICAL_HIGH, and the Arabic labels a screen would print;
+ *   2. a comparison of a result value against a range — the arithmetic itself, whatever
+ *      it is called;
+ *   3. the schema growing a place to store the verdict: a LabAlert model, or a `flag`
+ *      field on a result that is not the analyser's own character.
+ *
+ * The analyser's own flag (`instrumentFlag`) is not a verdict: it is the machine's
+ * output carried through faithfully, and it is the one flag the rule keeps.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = resolve(process.cwd());
+const LAB_DIRS = ['src/lib/lab', 'src/app/api/lab', 'src/components/lab', 'src/app/dashboard/lab'];
+
+/** Every .ts/.tsx file under a directory, recursively. */
+function walk(dir: string): string[] {
+  const abs = join(ROOT, dir);
+  let entries: string[] = [];
+  try {
+    entries = readdirSync(abs);
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const entry of entries) {
+    const full = join(abs, entry);
+    if (statSync(full).isDirectory()) out.push(...walk(join(dir, entry)));
+    else if (/\.tsx?$/.test(entry)) out.push(join(dir, entry));
+  }
+  return out;
+}
+
+/** The code without its comments: a comment may say the words, code may not. */
+function code(path: string): string {
+  return readFileSync(join(ROOT, path), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+}
+
+const files = LAB_DIRS.flatMap(walk);
+
+const VERDICT_NAMES = ['flagFor', 'isPanic', 'deltaExceeded', 'FLAG_LABEL', 'LabAlert', 'CRITICAL_LOW', 'CRITICAL_HIGH'];
+
+/**
+ * The labels a screen would print for a verdict. «المدى الطبيعي» — the reference range — is not one of
+ * them: the range is what the lab configured and what the report prints beside the number, and the rule
+ * keeps it. A verdict word standing on its own is what must not exist.
+ */
+const VERDICT_LABELS = [/(?<!ال)طبيعي/, /(?<!ال)مرتفع/, /(?<!ال)منخفض/];
+
+/** A value compared to a range, in either direction, however the variables are named. */
+const COMPARISONS = [
+  /value(?:Numeric)?\s*(?:<=|>=|<|>)\s*[^;\n]*\b(?:low|high|criticalLow|criticalHigh)\b/i,
+  /\b(?:low|high|criticalLow|criticalHigh)\b\s*(?:<=|>=|<|>)\s*[^;\n]*value(?:Numeric)?/i,
+  /\brange\s*\.\s*(?:low|high|criticalLow|criticalHigh)\s*(?:<=|>=|<|>)/i,
+  /(?:<=|>=|<|>)\s*r(?:ange)?\s*\.\s*(?:low|high|criticalLow|criticalHigh)/i,
+];
+
+describe('the lab does not compute a verdict', () => {
+  it('has lab domain files to scan', () => {
+    expect(files.length).toBeGreaterThan(20);
+  });
+
+  it('names no verdict anywhere in the lab domain', () => {
+    const found: string[] = [];
+    for (const file of files) {
+      const text = code(file);
+      for (const name of VERDICT_NAMES) {
+        if (text.includes(name)) found.push(`${relative(ROOT, join(ROOT, file))}: ${name}`);
+      }
+      for (const re of VERDICT_LABELS) {
+        const hit = text.match(re);
+        if (hit) found.push(`${relative(ROOT, join(ROOT, file))}: ${hit[0]}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('compares no value against a range', () => {
+    const found: string[] = [];
+    for (const file of files) {
+      const lines = code(file).split('\n');
+      lines.forEach((line, i) => {
+        for (const re of COMPARISONS) {
+          if (re.test(line)) found.push(`${file}:${i + 1}: ${line.trim()}`);
+        }
+      });
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('keeps the analyser\'s own flag, and only that one', () => {
+    const schema = readFileSync(join(ROOT, 'prisma/schema.prisma'), 'utf8');
+    expect(schema).not.toMatch(/^model LabAlert\b/m);
+    // the one flag a result may store is the machine's character, carried verbatim
+    const resultModel = schema.slice(schema.indexOf('model LabResult {')).split('\n');
+    const closeAt = resultModel.findIndex((line, i) => i > 0 && line.trim() === '}');
+    const resultBody = resultModel.slice(0, closeAt).join('\n');
+    const flagFields = resultBody.split('\n')
+      .filter(l => /^\s+\w*[Ff]lag\w*\s/.test(l))
+      .map(l => l.trim().split(/\s+/)[0]);
+    expect(flagFields).toEqual(['instrumentFlag']);
+  });
+});

@@ -15,7 +15,7 @@ export type AuditEntity =
   | 'VisitNote' | 'Vital' | 'Dispense'
   // the laboratory: a critical alert being acknowledged is a clinical act and
   // belongs in the trail with the rest of them
-  | 'LabAlert' | 'LabResult' | 'LabOrder' | 'Specimen'
+  | 'LabResult' | 'LabOrder' | 'Specimen'
   // a lab bill and its receipts: money in a lab is the same kind of record as money in a clinic
   | 'LabInvoice' | 'LabPayment'
   // an outbound message is a record like any other: who approved it and when
@@ -27,9 +27,8 @@ export type AuditEntity =
  * no business being copied into every audit row.
  */
 export const AUDIT_FIELDS: Record<AuditEntity, string[]> = {
-  LabAlert: ['resultId', 'flag', 'acknowledgedById', 'acknowledgedAt', 'acknowledgedChannel', 'acknowledgedNote'],
   LabNotice: ['status', 'body', 'approvedById', 'approvedAt', 'approvedBody', 'sentById', 'sentAt'],
-  LabResult: ['status', 'valueNumeric', 'valueText', 'flag', 'authorisedById', 'authorisedAt', 'releasedAt'],
+  LabResult: ['status', 'valueNumeric', 'valueText', 'authorisedById', 'authorisedAt', 'releasedAt'],
   LabOrder: ['status', 'priority', 'totalMinor', 'releasedAt'],
   LabInvoice: ['number', 'totalMinor', 'patientShareMinor', 'payerShareMinor', 'payerName', 'status', 'settledAt', 'voidedAt'],
   LabPayment: ['invoiceId', 'receiptNo', 'amountMinor', 'method', 'receivedAt', 'receivedByName', 'note'],

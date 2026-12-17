@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageInDays, deltaExceeded, flagFor, isPanic, pickRange, tatState, type Range } from '../lab/results';
+import { ageInDays, pickRange, tatState, type Range } from '../lab/results';
 import { canAuthorise, defaultPolicy } from '../lab/policy';
 
 const adult: Range = {
@@ -32,40 +32,6 @@ describe('reference ranges', () => {
     expect(ageInDays('2026-12-06T12:00:00Z', at)).toBe(10);
     expect(ageInDays('2027-01-01T00:00:00Z', at)).toBeNull();
     expect(ageInDays(null, at)).toBeNull();
-  });
-});
-
-describe('flagging', () => {
-  it('flags inside, below and above the range', () => {
-    expect(flagFor(4.2, adult)).toBe('NORMAL');
-    expect(flagFor(3.0, adult)).toBe('LOW');
-    expect(flagFor(6.0, adult)).toBe('HIGH');
-  });
-
-  it('flags a panic value before anything else, even inside a normal band', () => {
-    const wide: Range = { ...adult, low: 1, high: 10, criticalLow: 2, criticalHigh: 8 };
-    expect(flagFor(1.5, wide)).toBe('CRITICAL_LOW');
-    expect(flagFor(9, wide)).toBe('CRITICAL_HIGH');
-    expect(isPanic(flagFor(9, wide))).toBe(true);
-    expect(isPanic(flagFor(4, wide))).toBe(false);
-  });
-
-  it('says nothing without a range or without a value', () => {
-    expect(flagFor(4.2, null)).toBeNull();
-    expect(flagFor(null, adult)).toBeNull();
-  });
-});
-
-describe('delta check', () => {
-  it('notices a move that is large relative to the previous value', () => {
-    expect(deltaExceeded(4.0, 4.2, 0.2)).toBe(false);
-    expect(deltaExceeded(4.0, 6.0, 0.2)).toBe(true);
-    expect(deltaExceeded(0.4, 0.9, 0.2)).toBe(true);
-  });
-
-  it('has nothing to compare on a first result', () => {
-    expect(deltaExceeded(null, 6, 0.2)).toBe(false);
-    expect(deltaExceeded(4, null, 0.2)).toBe(false);
   });
 });
 
