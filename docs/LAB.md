@@ -325,3 +325,9 @@ A route sheet is A4 and a tube is not. The labels are a separate print — «م�
 label per tube on an A4 sticker sheet, with the patient, the accession symbol, the tube type and the
 window on each. The route sheet says so on its face, because a collector who has the route and not
 the labels cannot label a tube at the door, and an unlabelled tube is a specimen nobody can trace.
+
+## What a tube sticker carries
+
+Patient, accession symbol and text, tube type, and the date the sample was taken. Not the visit
+window: once the tube is drawn the window is spent space, and the sticker has to survive the trip to
+the lab. The label sheet's date is dd/mm/yyyy like every other printed page.

@@ -13,13 +13,25 @@ import { api } from '@/lib/client';
 import { Barcode } from '@/components/ui/Barcode';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+function digits(text: string, style: string): string {
+  if (style !== 'ARABIC_INDIC') return text;
+  return text.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]);
+}
+
+/** dd/mm/yyyy, the one date format on paper in this product. */
+function paperDay(iso: string, style: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return digits(`${d}/${m}/${y}`, style);
+}
 
 export default function LabelsPage() {
   const params = useSearchParams();
   const day = params.get('day') ?? new Date().toISOString().slice(0, 10);
   const collector = params.get('collector') ?? '';
   const [data, setData] = useState<any>(null);
+  const style: string = data?.numeralStyle ?? 'LATIN';
 
   useEffect(() => {
     api(`/api/lab/collection?day=${day}`)
@@ -51,21 +63,25 @@ export default function LabelsPage() {
       </div>
 
       <div className="mb-3 flex items-center justify-between text-xs text-soft">
-        <div>ملصقات الأنابيب — <span className="font-mono">{day}</span></div>
+        <div>ملصقات الأنابيب — <span className="font-mono">{paperDay(day, style)}</span></div>
         <div>{collector ? `الفني: ${collector}` : 'كل الفنيين'} · {arabicCount(labels.length, COUNTS.sample)}</div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         {labels.map((l: any) => (
           <div key={`${l.visit.id}-${l.barcode}`} className="rounded border border-line p-2">
-            <div className="mb-1 flex items-center justify-between text-[10px] text-soft">
-              <span className="font-bold text-ink">{l.visit.patient.name}</span>
-              <span className="font-mono">{l.container ?? ''}</span>
+            {/* a tube sticker has to survive the trip: patient, accession, tube type and the date
+                the sample was taken. The visit window is spent space once the tube is drawn. */}
+            <div className="mb-1 flex items-center justify-between gap-2 text-[10px]">
+              <span className="min-w-0 truncate font-bold text-ink">{l.visit.patient.name}</span>
+              <span className="shrink-0 rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink" dir="ltr">
+                {l.container ?? '—'}
+              </span>
             </div>
-            <Barcode value={l.barcode} height={34} width={1.4} />
+            <Barcode value={l.barcode} height={38} width={1.5} />
             <div className="mt-1 flex items-center justify-between text-[9px] text-soft">
               <span className="font-mono" dir="ltr">{l.barcode}</span>
-              <span>من {hhmm(l.visit.windowStart)} إلى {hhmm(l.visit.windowEnd)}</span>
+              <span className="font-mono">{paperDay(l.visit.windowStart, style)}</span>
             </div>
           </div>
         ))}
@@ -74,7 +90,7 @@ export default function LabelsPage() {
       {!labels.length && <div className="py-10 text-center text-sm text-soft">مفيش أنابيب متسجلة في اليوم ده</div>}
       {!!unlabelled.length && (
         <div className="mt-3 rounded border border-dashed border-line p-2 text-[10px] text-soft">
-          زيارات لسه من غير ملصقات (اتسندت ولا لأ): {unlabelled.map((v: any) => v.patient.name).join(' · ')} —
+          زيارات مش مسندة، لسه من غير ملصقات: {unlabelled.map((v: any) => v.patient.name).join(' · ')} —
           الملصقات بتتولد لحظة الإسناد.
         </div>
       )}
