@@ -72,12 +72,6 @@ export default function DoctorOrderPage() {
           <Badge tone={order.released ? 'green' : 'amber'} shape={order.released ? 'pill' : 'outline'}>
             {order.released ? 'التقرير خرج' : 'لم يُعتمد بعد'}
           </Badge>
-          {order.released && (
-            <div className="text-[10px] leading-tight text-soft">
-              اعتمده {order.approvedBy ?? '—'}
-              {order.approvedAt ? ` · ${dayOf(order.approvedAt)} الساعة ${clock(order.approvedAt)}` : ''}
-            </div>
-          )}
           {/* paper, but only for a report the lab has released: the print door refuses anything else */}
           {order.released && (
             <Link
@@ -123,6 +117,14 @@ export default function DoctorOrderPage() {
         </tbody>
       </table>
 
+      {/* the approval belongs with the sentence it is evidence for, not in the identity header: at 390 a
+          narrow column broke the approver's name in half, and a name is not a thing to break */}
+      {order.released && (
+        <div className="mb-1 text-[11px] text-soft">
+          اعتمده {order.approvedBy ?? '—'}
+          {order.approvedAt ? ` · ${dayOf(order.approvedAt)} · ${clock(order.approvedAt)}` : ''}
+        </div>
+      )}
       <div className="text-[11px] text-soft">المعمل هو من يعتمد التقرير ويُفرجه. والطبيب يقرأ ما صدر فقط.</div>
     </div>
   );
