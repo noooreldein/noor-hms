@@ -6,6 +6,7 @@
  * a result that has not been released has no values anywhere in this screen.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
@@ -67,7 +68,7 @@ export default function DoctorOrdersPage() {
         {orders.map((o: any) => (
           <Link key={o.id} href={`/doctor/orders/${o.id}`} className="block rounded-2xl border border-line bg-surface px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-soft" dir="ltr">{o.reportNo ? `#${o.reportNo}` : '—'}</span>
+              <Ref value={o.reportNo ? `#${o.reportNo}` : '—'} className="font-mono text-xs text-soft" />
               <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{o.patient?.name}</span>
               <Badge
                 tone={o.released ? 'green' : STATE_SHAPE[o.status]?.tone ?? 'gray'}

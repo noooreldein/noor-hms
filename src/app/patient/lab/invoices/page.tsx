@@ -7,6 +7,8 @@
  * billed, what the desk took, and the difference.
  */
 import { useEffect, useState } from 'react';
+import { Money } from '@/components/Money';
+import { Ref } from '@/components/Ref';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
@@ -21,6 +23,8 @@ export default function PatientLabInvoicesPage() {
   }, []);
 
   const invoices = data?.invoices ?? [];
+  // the lab's numeral style decides every digit on this screen
+  const style: string = invoices[0]?.numeralStyle ?? 'LATIN';
   const owed = invoices.reduce((sum: number, i: any) => sum + (i.balanceMinor ?? 0), 0);
   const money = (minor: number) => fmtEGP(minor);
   const day = (iso: string) => isoToDdMmYyyy(iso);
@@ -44,10 +48,10 @@ export default function PatientLabInvoicesPage() {
                 whole width below them, because a name squeezed into a third of a row wraps
                 mid-word and a word cut in half is not a name */}
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs text-soft" dir="ltr">{inv.number}</span>
+              <Ref value={inv.number} className="font-mono text-xs text-soft" />
               <div className="flex items-center gap-2">
                 <Badge tone={inv.balanceMinor > 0 ? 'amber' : 'green'} shape={inv.balanceMinor > 0 ? 'outline' : 'pill'}>
-                  {inv.balanceMinor > 0 ? `مطلوب ${money(inv.balanceMinor)}` : 'مسددة'}
+                  {inv.balanceMinor > 0 ? <>مطلوب <Money minor={inv.balanceMinor} style={style} /></> : 'مسددة'}
                 </Badge>
                 <span className="text-xs text-soft">{day(inv.issuedAt)}</span>
               </div>

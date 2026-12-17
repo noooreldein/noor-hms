@@ -9,6 +9,7 @@
  * exists to prevent.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { api } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
@@ -147,7 +148,7 @@ export default function TransfersPage() {
         {transfers.map(t => (
           <button key={t.id} onClick={() => openTransfer(t.id)} className="w-full rounded-2xl border border-line bg-surface px-3 py-2 text-right">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-ink" dir="ltr">{t.number}</span>
+              <Ref value={t.number} className="font-mono text-xs font-bold text-ink" />
               <Badge tone={STATUS[t.status]?.tone ?? 'gray'}>{STATUS[t.status]?.label ?? t.status}</Badge>
               {/* the desk wants both ends of the trip; a phone has no room for the source, and the
                   row already sits inside that lab — so the phone gets the destination on its own line */}
@@ -175,7 +176,7 @@ export default function TransfersPage() {
           <div className="max-h-[90vh] w-full max-w-[720px] overflow-auto rounded-t-2xl bg-surface p-4 sm:rounded-2xl" onClick={e => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between gap-2">
               <div>
-                <div className="font-mono text-sm font-extrabold text-ink" dir="ltr">{detail.number}</div>
+                <div className="font-mono text-sm font-extrabold text-ink"><Ref value={detail.number} /></div>
                 <div className="text-xs text-soft">{detail.fromBranch} ← {detail.toLab} · {day(detail.packedAt)}</div>
                 <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
                   <span>الكوريير: {detail.courier || '—'}</span>

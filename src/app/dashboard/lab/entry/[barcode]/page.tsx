@@ -10,6 +10,7 @@
  * banner at the top of the screen that stays until somebody deals with it.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
@@ -110,7 +111,7 @@ export default function EntryPage() {
         <div>
           <h1 className="text-xl font-extrabold">{data.patient?.name}</h1>
           <div className="mt-0.5 text-xs text-soft">
-            <span dir="ltr" className="font-mono">{data.specimen.barcode}</span>
+            <Ref value={data.specimen.barcode} className="font-mono" />
             {' · '}{data.specimen.type}{' · '}
             {data.order.priority === 'STAT' ? 'عاجل جداً' : data.order.priority === 'URGENT' ? 'عاجل' : 'عادي'}
           </div>

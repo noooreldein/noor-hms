@@ -6,6 +6,7 @@
  * what is in it: an unreleased report has no values anywhere on this screen.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
@@ -50,7 +51,7 @@ export default function PatientLabOrdersPage() {
         {orders.map((o: any) => (
           <Link key={o.id} href={`/patient/lab/${o.id}`} className="block rounded-2xl border border-line bg-surface px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-soft" dir="ltr">{o.reportNo ? `#${o.reportNo}` : '—'}</span>
+              <Ref value={o.reportNo ? `#${o.reportNo}` : '—'} className="font-mono text-xs text-soft" />
               {/* A test's name is what the row is for: it wraps to a second line
                   rather than ending in an ellipsis. The longest name in the
                   catalogue is «هرمون الغدة الدرقية المنشط» and it must read whole. */}

@@ -8,6 +8,7 @@
  * said, because a bill has no business knowing that.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { api } from '@/lib/client';
 import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
@@ -196,7 +197,7 @@ export default function LabBillingPage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold text-ink">{r.patient.name}</div>
                     <div className="text-[11px] text-soft">
-                      <span className="font-mono" dir="ltr">{r.number}</span>
+                      <Ref value={r.number} className="font-mono" />
                       {' · '}تقرير <span className="font-mono">{r.order.reportNo}</span>
                       {' · '}{arabicCount(r.order.tests, COUNTS.test)}
                       {' · '}{at(r.issuedAt)}
@@ -251,7 +252,7 @@ export default function LabBillingPage() {
         <div className="fixed bottom-4 start-4 z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-float">
           <div className="text-xs">
             <div className="font-bold text-ink">اتقبض {money(justPaid.amountMinor)}</div>
-            <div className="text-soft" dir="ltr">{justPaid.receiptNo}</div>
+            <div className="text-soft"><Ref value={justPaid.receiptNo} /></div>
           </div>
           <a href={`/dashboard/lab/receipt/${justPaid.paymentId}`} target="_blank" rel="noreferrer"
             className="rounded-xl bg-primary-600 px-3 py-2 text-xs font-extrabold text-primary-ink">اطبع الإيصال</a>

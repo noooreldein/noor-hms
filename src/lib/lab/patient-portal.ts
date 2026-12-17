@@ -139,6 +139,9 @@ export async function patientLabInvoices(patientUserId: string) {
       payments: { select: { amountMinor: true } },
     },
   });
+  const lab = invoices.length
+    ? await prisma.clinic.findUnique({ where: { id: invoices[0].clinicId }, select: { numeralStyle: true } })
+    : null;
   return invoices.map(inv => {
     const paid = inv.payments.reduce((sum, p) => sum + p.amountMinor, 0);
     return {
@@ -146,6 +149,7 @@ export async function patientLabInvoices(patientUserId: string) {
       number: inv.number,
       issuedAt: inv.issuedAt,
       status: inv.status,
+      numeralStyle: lab?.numeralStyle ?? 'LATIN',
       reportNo: inv.order.reportNo,
       orderedAt: inv.order.orderedAt,
       tests: inv.order.lines.map(l => l.nameArSnapshot ?? '—'),

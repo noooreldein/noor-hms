@@ -6,6 +6,7 @@
  * gave it, the total, what has been paid and what is left. No figure is computed here.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
@@ -46,7 +47,7 @@ export default function PatientLabInvoicePage() {
         <div>
           <h1 className="text-base font-extrabold text-ink">{inv.lab?.name}</h1>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-soft">
-            <span className="font-mono" dir="ltr">{inv.number}</span>
+            <Ref value={inv.number} className="font-mono" />
             <span>تاريخ الإصدار {day(inv.issuedAt)}</span>
             {inv.order?.reportNo != null && <span>طلب #{num(inv.order.reportNo)}</span>}
           </div>
@@ -103,7 +104,7 @@ export default function PatientLabInvoicePage() {
           <div className="text-xs font-semibold text-soft">الإيصالات</div>
           {inv.payments.map((p: any) => (
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
-              <span className="font-mono text-xs text-soft" dir="ltr">{p.receiptNo}</span>
+              <Ref value={p.receiptNo} className="font-mono text-xs text-soft" />
               <span>{p.methodLabel}</span>
               <span className="whitespace-nowrap">{money(p.amountMinor)}</span>
               <span className="text-xs text-soft">{day(p.receivedAt)}</span>

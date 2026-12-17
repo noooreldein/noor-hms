@@ -8,6 +8,7 @@
  * answer.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
 import { Barcode } from '@/components/ui/Barcode';
@@ -67,7 +68,7 @@ export default function ManifestPage() {
           <div className="text-xs text-soft">{t.fromBranch} ← {t.toLab}</div>
         </div>
         <div className="text-left text-xs text-soft">
-          <div className="font-mono text-sm font-bold text-ink" dir="ltr">{t.number}</div>
+          <div className="font-mono text-sm font-bold text-ink"><Ref value={t.number} /></div>
           <div>{day(t.packedAt)}</div>
         </div>
       </div>

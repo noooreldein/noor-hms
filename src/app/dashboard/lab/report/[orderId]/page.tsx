@@ -9,6 +9,7 @@
  * of the report, not left to be inferred from the number.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { Phone } from '@/components/Phone';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -115,7 +116,7 @@ export default function ReportPage() {
             <div className="text-base font-extrabold text-ink">{data.lab.name}</div>
             <div className="text-[11px] tracking-wide text-soft">تقرير تحاليل طبية</div>
             <div className="mt-1 text-[11px] text-soft">
-              رقم التقرير: <span dir="ltr" className="font-mono font-bold">{digits(String(data.order.reportNo ?? '—'), style)}</span>
+              رقم التقرير: <Ref className="font-mono font-bold" value={digits(String(data.order.reportNo ?? '—'), style)} />
             </div>
           </div>
         </div>
@@ -126,7 +127,7 @@ export default function ReportPage() {
             <span className="font-bold text-ink">{data.patient.name}</span>
             <span className="text-soft"> · {data.patient.gender} · {age(data.patient.birthDate)}</span>
             <div className="mt-0.5 text-[11px] text-soft">
-              رقم الملف: <span dir="ltr" className="font-mono">{data.patientFileNo}</span>
+              رقم الملف: <Ref className="font-mono" value={digits(String(data.patientFileNo ?? '—'), style)} />
               {data.patient.nationalId && <> · قومي: <span dir="ltr" className="font-mono">{digits(data.patient.nationalId, style)}</span></>}
             </div>
           </div>
@@ -209,7 +210,7 @@ export default function ReportPage() {
             العينات:{' '}
             {data.specimens.map((sp: any, i: number) => (
               <span key={i} className="ms-2">
-                <span dir="ltr" className="font-mono font-bold text-ink">{sp.barcode}</span>
+                <Ref value={sp.barcode} className="font-mono font-bold text-ink" />
                 <span className="ms-1">({sp.type}{sp.container ? ` · ${sp.container}` : ''})</span>
               </span>
             ))}

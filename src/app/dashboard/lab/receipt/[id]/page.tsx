@@ -7,6 +7,7 @@
  * business of whoever finds it on the pavement.
  */
 import { useEffect, useState } from 'react';
+import { Ref } from '@/components/Ref';
 import { Phone } from '@/components/Phone';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/client';
@@ -91,7 +92,7 @@ export default function ReceiptPage() {
         <div className="text-left">
           <div className="text-base font-extrabold">إيصال سداد</div>
           <div className="text-[11px] text-soft" dir="ltr">PAYMENT RECEIPT</div>
-          <div className="mt-1 font-mono text-xs" dir="ltr">{digits(r.receiptNo, style)}</div>
+          <div className="mt-1 font-mono text-xs"><Ref value={digits(r.receiptNo, style)} /></div>
         </div>
       </div>
 
