@@ -62,6 +62,11 @@ const html = await page.evaluate(() => {
     + 'font-feature-settings:"rlig" 0, "liga" 0, "calt" 0;}'
     + '.grid{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;}'
     + '.grid > *{min-width:0;}'
+    // a report that runs to two pages must say so on both: a page that goes missing silently is a
+    // patient holding half a result. Chrome's print dialog put this in the margin for free; a renderer
+    // has to be told.
+    + '@page{@bottom-right{content:"صفحة " counter(page) " من " counter(pages);'
+    + 'font-family:"Noto Naskh Arabic","DejaVu Sans",sans-serif;font-size:9px;color:#6b7280;}}'
     + '</style>';
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">${head}${shaping}</head><body>${document.body.innerHTML}</body></html>`;
 });
