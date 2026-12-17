@@ -8,7 +8,7 @@ const ICONS: Record<string, string> = {
   overview: 'M3 13h8V3H3v10zm10 8h8V11h-8v10zM3 21h8v-6H3v6zm10-12h8V3h-8v6z',
   patients: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   calendar: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
-  doctor: 'M12 2v6m0 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 8v12M9 22h6M5 12H2m20 0h-3',
+  doctor: 'M6 3v6a4 4 0 0 0 8 0V3M4 3h4M12 3h4M18 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 10v5a4 4 0 0 1-8 0M18 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   ...(IS_CLINIC ? { rx: 'M18 2h-3a5 5 0 0 0-5 5c0 2 1 3 1 3l-6 6a2 2 0 1 0 3 3l6-6s1 1 3 1a5 5 0 0 0 0-10h-2M11 7l2 2m5-5-2 2' } : {}),
   // the shelf glyph only exists in the clinic edition
   ...(IS_CLINIC
@@ -137,7 +137,7 @@ export function Sidebar({ clinicName, licenceLabel }: { clinicName: string; lice
           const active = pathname === n.href;
           return (
             <Link key={n.href} href={n.href} data-active={active ? 'true' : undefined}
-              className={`group relative z-10 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'font-semibold text-primary-ink' : 'text-soft hover:bg-surface/5 hover:text-inverse-muted'}`}>
+              className={`group relative z-10 flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-[13px] transition ${active ? 'font-semibold text-primary-ink' : 'text-soft hover:bg-surface/5 hover:text-inverse-muted'}`}>
               <Ico d={ICONS[n.icon]} />
               <span>{n.label}</span>
               {n.href === '/dashboard/messages' && unread > 0 && (

@@ -25,7 +25,7 @@ const STATUS: Record<string, { tone: 'gray' | 'amber' | 'green' | 'red'; label: 
 };
 
 interface WorkItem { id: string; barcode: string; container: string | null; collectedAt: string | null; order: { reportNo: number | null; patient: { name: string } } }
-interface Transfer { id: string; number: string; toLab: string; courier: string | null; status: string; packedAt: string; packedByName: string | null; fromBranch: string; counts: { total: number; packed: number; received: number; missing: number; rejected: number } }
+interface Transfer { id: string; number: string; toLab: string; courier: string | null; status: string; packedAt: string; packedByName: string | null; fromBranch: string; counts: { total: number; packed: number; received: number; missing: number; rejected: number; other: number } }
 
 export default function TransfersPage() {
   const [data, setData] = useState<{ transfers: Transfer[]; worklist: WorkItem[]; site: { name: string; numeralStyle: string } | null } | null>(null);
@@ -148,15 +148,19 @@ export default function TransfersPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs font-bold text-ink" dir="ltr">{t.number}</span>
               <Badge tone={STATUS[t.status]?.tone ?? 'gray'}>{STATUS[t.status]?.label ?? t.status}</Badge>
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{t.fromBranch} ← {t.toLab}</span>
+              {/* the desk wants both ends of the trip; a phone has no room for the source, and the
+                  row already sits inside that lab — so the phone gets the destination on its own line */}
+              <span className="hidden min-w-0 flex-1 truncate text-sm font-bold text-ink sm:block">{t.fromBranch} ← {t.toLab}</span>
               <span className="text-xs text-soft">{day(t.packedAt)}</span>
             </div>
+            <div className="mt-0.5 text-sm font-bold text-ink sm:hidden">رايح: {t.toLab}</div>
             <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-soft">
               <span>{arabicCount(t.counts.total, COUNTS.sample)}</span>
-              <span>· اتستلم {num(t.counts.received)}</span>
+              <span>· اتستلمت {num(t.counts.received)}</span>
               {!!t.counts.packed && <span className="font-bold text-amber-700">· لسه من غير رد {num(t.counts.packed)}</span>}
-              {!!t.counts.missing && <span className="font-bold text-red-700">· مفقود {num(t.counts.missing)}</span>}
-              {!!t.counts.rejected && <span className="font-bold text-red-700">· مرفوض {num(t.counts.rejected)}</span>}
+              {!!t.counts.missing && <span className="font-bold text-red-700">· مفقودة {num(t.counts.missing)}</span>}
+              {!!t.counts.rejected && <span className="font-bold text-red-700">· مرفوضة {num(t.counts.rejected)}</span>}
+              {!!t.counts.other && <span>· {num(t.counts.other)} حالة تانية</span>}
               {t.courier && <span>· مع {t.courier}</span>}
               {t.packedByName && <span>· جهّزه {t.packedByName}</span>}
             </div>
@@ -180,7 +184,7 @@ export default function TransfersPage() {
               {detail.status === 'OPEN' && (
                 <button onClick={() => act(detail.id, { action: 'dispatch' })} className="rounded-xl bg-primary-600 px-3 py-1.5 text-xs font-extrabold text-primary-ink">اتسلّم للكوريير</button>
               )}
-              <a href={`/dashboard/lab/transfers/${detail.id}/manifest`} className="rounded-xl border border-line px-3 py-1.5 text-xs font-bold text-soft">المنافيست للطباعة</a>
+              <a href={`/dashboard/lab/transfers/${detail.id}/manifest`} className="rounded-xl border border-line px-3 py-1.5 text-xs font-bold text-soft">بيان الصندوق للطباعة</a>
               <button
                 onClick={() => act(detail.id, { action: 'close' })}
                 disabled={detail.status === 'CLOSED'}
@@ -193,11 +197,11 @@ export default function TransfersPage() {
             <div className="divide-y divide-line">
               {detail.items.map((it: any) => (
                 <div key={it.id} className="py-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2">
                     <span className="font-mono text-xs font-bold text-ink" dir="ltr">{it.barcode}</span>
-                    <Badge tone={STATUS[it.status]?.tone ?? 'gray'}>{STATUS[it.status]?.label ?? it.status}</Badge>
-                    <span className="min-w-0 flex-1 truncate text-sm text-ink">{it.specimen?.order?.patient?.name}</span>
+                    <span className="min-w-0 truncate text-sm text-ink">{it.specimen?.order?.patient?.name ?? '—'}</span>
                     <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink" dir="ltr">{it.specimen?.container ?? '—'}</span>
+                    <Badge tone={STATUS[it.status]?.tone ?? 'gray'}>{STATUS[it.status]?.label ?? it.status}</Badge>
                   </div>
                   {it.reason && <div className="mt-1 text-[11px] text-red-700">السبب: {it.reason}</div>}
                   {detail.status !== 'CLOSED' && it.status !== 'RECEIVED' && (
@@ -222,7 +226,7 @@ function ReceiveRow({ onAnswer }: { onAnswer: (status: string, reason: string) =
   const [mode, setMode] = useState<'RECEIVED' | 'MISSING' | 'REJECTED' | null>(null);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      <button onClick={() => onAnswer('RECEIVED', '')} className="rounded-lg bg-green-600 px-2 py-1 text-[11px] font-extrabold text-white">وصلت</button>
+      <button onClick={() => onAnswer('RECEIVED', '')} className="rounded-lg bg-green-600 px-2 py-1 text-[11px] font-extrabold text-white">اتستلمت</button>
       {(['MISSING', 'REJECTED'] as const).map(s => (
         <button key={s} onClick={() => setMode(m => (m === s ? null : s))} className="rounded-lg border border-line px-2 py-1 text-[11px] font-bold text-soft">
           {s === 'MISSING' ? 'مفقودة' : 'مرفوضة'}

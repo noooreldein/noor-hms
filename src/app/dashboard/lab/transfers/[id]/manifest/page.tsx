@@ -36,6 +36,15 @@ export default function ManifestPage() {
     return style === 'ARABIC_INDIC' ? toArabicDigits(d) : d;
   };
   const num = (n: number | string) => (style === 'ARABIC_INDIC' ? toArabicDigits(n) : String(n));
+  /** When the tube was drawn: the central lab judges stability on arrival, and this is the only
+      paper travelling with the box. 24-hour time, dd/mm/yyyy, the lab's numeral style. */
+  const drawn = (iso: string | null | undefined) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${day(iso)} ${num(hh)}:${num(mm)}`;
+  };
 
   if (!t) return <div className="p-6 text-sm text-soft">جاري التحميل…</div>;
   const items = t.items ?? [];
@@ -58,7 +67,7 @@ export default function ManifestPage() {
 
       <div className="mb-2 flex items-start justify-between gap-3 border-b border-line pb-2">
         <div>
-          <div className="text-base font-extrabold text-ink">منافيست تحويل عينات</div>
+          <div className="text-base font-extrabold text-ink">بيان تحويل عينات</div>
           <div className="text-xs text-soft">{t.fromBranch} ← {t.toLab}</div>
         </div>
         <div className="text-left text-xs text-soft">
@@ -82,6 +91,7 @@ export default function ManifestPage() {
             <th className="py-1 text-right font-bold">الباركود</th>
             <th className="py-1 text-right font-bold">المريض</th>
             <th className="py-1 text-right font-bold">الأنبوب</th>
+            <th className="py-1 text-right font-bold">وقت السحب</th>
             <th className="py-1 text-right font-bold">الحالة</th>
           </tr>
         </thead>
@@ -95,6 +105,7 @@ export default function ManifestPage() {
               </td>
               <td className="py-1 text-ink">{it.specimen?.order?.patient?.name ?? '—'}</td>
               <td className="py-1 font-mono text-ink" dir="ltr">{it.specimen?.container ?? '—'}</td>
+              <td className="py-1 whitespace-nowrap text-ink">{drawn(it.specimen?.collectedAt)}</td>
               <td className="py-1 text-ink">{STATUS_AR[it.status] ?? it.status}{it.reason ? ` — ${it.reason}` : ''}</td>
             </tr>
           ))}

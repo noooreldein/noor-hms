@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createOrder } from '../lab/orders';
-import { packTransfer, dispatchTransfer, receiveItem, closeTransfer, transferWorklist } from '../lab/transfers';
+import { packTransfer, dispatchTransfer, receiveItem, closeTransfer, transferWorklist, listTransfers } from '../lab/transfers';
 
 function databaseUrl(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
@@ -126,6 +126,26 @@ describe('a transfer box', () => {
     expect(closed.status).toBe('CLOSED');
     // and a closed box takes no more answers
     await expect(receiveItem(clinicId, t.id, { barcode: b.barcode, status: 'RECEIVED' })).rejects.toThrow();
+  });
+
+  itDb('the counts on a box add up to the specimens in it, whatever the mix of answers', async () => {
+    const a = await collectedSample(`TR${uniq}F1`);
+    const b = await collectedSample(`TR${uniq}F2`);
+    const c = await collectedSample(`TR${uniq}F3`);
+    const t = await packTransfer(clinicId, { specimenIds: [a.id, b.id, c.id], toLab: 'المعمل المركزي' });
+    await dispatchTransfer(clinicId, t.id);
+    await receiveItem(clinicId, t.id, { barcode: a.barcode, status: 'RECEIVED' });
+    await receiveItem(clinicId, t.id, { barcode: b.barcode, status: 'MISSING', reason: 'ضاعت في العربية' });
+
+    const row = (await listTransfers(clinicId)).find(x => x.id === t.id)!;
+    expect(row.counts.total).toBe(3);
+    // one received, one missing, one still unanswered: three answers for three specimens, and the
+    // header the desk reads has to say exactly that
+    const sum = row.counts.received + row.counts.missing + row.counts.rejected + row.counts.packed + row.counts.other;
+    expect(sum).toBe(row.counts.total);
+    expect(row.counts.received).toBe(1);
+    expect(row.counts.missing).toBe(1);
+    expect(row.counts.packed).toBe(1);
   });
 
   itDb('a sample recorded missing can still turn up and be received', async () => {

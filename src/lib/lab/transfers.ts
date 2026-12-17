@@ -149,6 +149,21 @@ export async function transferWorklist(clinicId: string) {
   return specimens;
 }
 
+/** Every item lands in exactly one bucket, so the buckets add up to the box. */
+export function countItems(items: { status: string }[]) {
+  const bucket = (status: string) => items.filter(i => i.status === status).length;
+  const known = ['PACKED', 'RECEIVED', 'MISSING', 'REJECTED'];
+  return {
+    total: items.length,
+    packed: bucket('PACKED'),
+    received: bucket('RECEIVED'),
+    missing: bucket('MISSING'),
+    rejected: bucket('REJECTED'),
+    // a status this screen has not learned yet still counts: the row must add up
+    other: items.filter(i => !known.includes(i.status)).length,
+  };
+}
+
 export async function listTransfers(clinicId: string) {
   const transfers = await prisma.labTransfer.findMany({
     where: { clinicId },
@@ -156,16 +171,14 @@ export async function listTransfers(clinicId: string) {
     take: 50,
     include: { items: { select: { status: true } } },
   });
-  return transfers.map(t => ({
-    ...t,
-    counts: {
-      total: t.items.length,
-      packed: t.items.filter(i => i.status === 'PACKED').length,
-      received: t.items.filter(i => i.status === 'RECEIVED').length,
-      missing: t.items.filter(i => i.status === 'MISSING').length,
-      rejected: t.items.filter(i => i.status === 'REJECTED').length,
-    },
-  }));
+  return transfers.map(t => {
+    const counts = countItems(t.items);
+    // the counts are a partition of the box: they have to add up to what is in it, or the header
+    // is telling the reader a story the rows do not tell
+    const sum = counts.packed + counts.received + counts.missing + counts.rejected + counts.other;
+    if (sum !== counts.total) throw new Error(`عدّاد الصندوق ${t.number} مش مطابق لعدد العينات`);
+    return { ...t, counts };
+  });
 }
 
 export async function getTransfer(clinicId: string, transferId: string) {

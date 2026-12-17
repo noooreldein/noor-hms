@@ -29,6 +29,9 @@ async function main() {
     prisma.labPayment.deleteMany(),
     prisma.labInvoice.deleteMany(),
     prisma.labResult.deleteMany(),
+    // a transfer item points at a specimen and refuses to be orphaned: the boxes go first
+    prisma.labTransferItem.deleteMany(),
+    prisma.labTransfer.deleteMany(),
     prisma.specimen.deleteMany(),
     prisma.labOrderLine.deleteMany(),
     prisma.labOrder.deleteMany(),
