@@ -13,13 +13,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client';
 import { DateField } from '@/components/ui/DateField';
+import { amountRun } from '@/lib/money';
 
 interface Patient { id: string; name: string; phone: string }
 interface Test { id: string; code: string; nameAr: string; nameEn: string | null; unit: string | null; section: string; priceMinor: number }
 interface Doctor { id: string; name: string; specialty: string }
 interface Pkg { id: string; nameAr: string; priceMinor: number; tests: { id: string; nameAr: string }[]; listTotal: number }
 
-const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
+// one formatter for money: a hand-built string rounds, and a rounded price is a wrong price
+const egp = (minor: number) => amountRun(minor);
 
 /** The collection windows a lab sells. A visit has a window, not a minute: the route is built from them. */
 const WINDOWS: { startHour: number; endHour: number; label: string }[] = [

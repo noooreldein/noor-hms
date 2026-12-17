@@ -13,6 +13,7 @@ import {
 import { embedDocumentFont } from './text';
 import { finishSheet, labelValue, startSheet, type SheetClinic } from './sheet';
 import { CREDIT_NOTE_REASON_LABEL, type CreditNoteReasonValue } from '@/lib/credit-notes';
+import { moneyText } from '@/lib/money';
 
 export interface CreditNoteInput {
   clinic: SheetClinic & { timezone?: string | null };
@@ -72,12 +73,12 @@ export async function buildCreditNotePdf(input: CreditNoteInput): Promise<Uint8A
     ctx.y -= size + 8;
   };
 
-  totalRow('الإجمالي قبل الضريبة', `${moneyMinor(note.subtotalMinor)} ج.م`);
+  totalRow('الإجمالي قبل الضريبة', `${moneyText(note.subtotalMinor)}`);
   if (note.taxMinor > 0 || note.taxBp > 0) {
-    totalRow(`الضريبة (${percent(note.taxBp)})`, `${moneyMinor(note.taxMinor)} ج.م`);
+    totalRow(`الضريبة (${percent(note.taxBp)})`, `${moneyText(note.taxMinor)}`);
   }
   ctx.y -= 4;
-  totalRow('إجمالي الإشعار', `${moneyMinor(note.totalMinor)} ج.م`, 14, false);
+  totalRow('إجمالي الإشعار', `${moneyText(note.totalMinor)}`, 14, false);
 
   ctx.y -= 10;
   drawLine(ctx.page, font, 'الإشعار بيرد المبلغ على الورق: الفاتورة والدفعة بيفضلوا في السجل.', {

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { api, listOf } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import { amountRun } from '@/lib/money';
 
 interface Test {
   id: string;
@@ -40,7 +41,8 @@ const FIELD: Record<string, string> = {
   active: 'مفعّل',
 };
 
-const egp = (minor: number) => `${(minor / 100).toFixed(0)} ج.م`;
+// one formatter for money: a hand-built string rounds, and a rounded price is a wrong price
+const egp = (minor: number) => amountRun(minor);
 
 export default function CataloguePage() {
   const [rows, setRows] = useState<Test[] | null>(null);

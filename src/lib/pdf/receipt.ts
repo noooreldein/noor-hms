@@ -11,6 +11,7 @@ import { embedDocumentFont } from './text';
 import { finishSheet, labelValue, startSheet, type SheetClinic } from './sheet';
 import { METHOD_LABELS } from '../reports';
 import type { PaymentMethod } from '@prisma/client';
+import { moneyText } from '@/lib/money';
 
 export interface ReceiptInput {
   clinic: SheetClinic & { timezone?: string | null };
@@ -70,7 +71,7 @@ export async function buildReceiptPdf(input: ReceiptInput): Promise<Uint8Array> 
   const boxHeight = 52;
   rule(ctx.page, boxTop, ctx.leftX, ctx.rightX, 0.8);
   rule(ctx.page, boxTop - boxHeight, ctx.leftX, ctx.rightX, 0.8);
-  const amountText = `${moneyMinor(payment.amountMinor)} ج.م`;
+  const amountText = `${moneyText(payment.amountMinor)}`;
   drawLine(ctx.page, font, 'المبلغ المدفوع', { x: ctx.rightX, y: boxTop - 22, size: 12, color: MUTED });
   drawLine(ctx.page, font, amountText, { x: ctx.leftX, y: boxTop - 24, size: 20, align: 'left' });
   ctx.y = boxTop - boxHeight - 22;
@@ -83,18 +84,18 @@ export async function buildReceiptPdf(input: ReceiptInput): Promise<Uint8Array> 
 
   row('طريقة الدفع', METHOD_LABELS[payment.method] ?? payment.method);
   if (payment.tenderedMinor != null) {
-    row('المستلم من المريض', `${moneyMinor(payment.tenderedMinor)} ج.م`);
+    row('المستلم من المريض', `${moneyText(payment.tenderedMinor)}`);
   }
   if (payment.changeMinor != null && payment.changeMinor > 0) {
-    row('الباقي المُعاد', `${moneyMinor(payment.changeMinor)} ج.م`);
+    row('الباقي المُعاد', `${moneyText(payment.changeMinor)}`);
   }
   if (payment.reference) row('المرجع', payment.reference);
   if (payment.note) row('ملاحظة', payment.note);
 
   ctx.y -= 6;
   rule(ctx.page, ctx.y + 14, ctx.leftX, ctx.rightX, 0.6);
-  row('إجمالي الفاتورة', `${moneyMinor(invoice.totalMinor)} ج.م`);
-  row('المتبقي على الفاتورة', `${moneyMinor(input.remainingMinor)} ج.م`, 12, false);
+  row('إجمالي الفاتورة', `${moneyText(invoice.totalMinor)}`);
+  row('المتبقي على الفاتورة', `${moneyText(input.remainingMinor)}`, 12, false);
 
   if (input.remainingMinor > 0) {
     drawLine(ctx.page, font, 'الفاتورة لم تُسدد بالكامل بعد — هذا الإيصال يخص الدفعة أعلاه فقط.', {

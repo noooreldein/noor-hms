@@ -3,9 +3,11 @@ import React from 'react';
 /**
  * A person's name, as one unit.
  *
- * A name is not text that flows: «أحمد سمير عبد الحميد» broke between «عبد» and «الحميد» in a transfer
- * row at 390, which reads as two people or as a name the system got wrong. «عبد الله» is one name in
- * Arabic, and a system that splits it is telling the person at the desk something false.
+ * The rule, corrected by the owner after the first version was too strong: a name must be fully
+ * readable, it may wrap between its words, it must not be truncated on a touch screen, and it must not
+ * break inside a word. The defect was never the wrap — «أحمد سمير عبد» on one line and «الحميد» on the
+ * next is perfectly readable — it was that the wrap came with an ellipsis, so the reader got «أحمد سمير
+ * عبد الح...» and never learned the rest of the name.
  *
  * On a desk the name stays on one line and truncates with an ellipsis, keeping the whole string in
  * `title` for a hover and for a screen reader. On a phone there is no hover: a truncated name is a name

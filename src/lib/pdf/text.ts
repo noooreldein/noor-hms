@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { rgb, type PDFDocument, type PDFFont, type PDFPage, type RGB } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { shapeForPdf } from '../arabic-text';
+import { moneyText } from '@/lib/money';
 
 const FONT_PATH = join(process.cwd(), 'assets', 'fonts', 'Amiri-Regular.ttf');
 let cachedFont: Buffer | null = null;
@@ -175,11 +176,8 @@ export function drawRow(
  * Integer arithmetic only: a printed total must not depend on float rounding.
  */
 export function moneyMinor(minor: number): string {
-  const value = Math.round(Number(minor) || 0);
-  const sign = value < 0 ? '-' : '';
-  const abs = Math.abs(value);
-  const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `${sign}${whole}.${String(abs % 100).padStart(2, '0')}`;
+  // the digits come from money.ts, the one formatter: paper and screen cannot disagree about a figure
+  return moneyText(minor).replace(' ج.م', '');
 }
 
 /** A rate in basis points as "14%" / "2.5%". */

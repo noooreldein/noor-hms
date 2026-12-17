@@ -14,6 +14,7 @@ import { DateField } from '@/components/ui/DateField';
 import { Modal } from '@/components/ui/Modal';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { PersonName } from '@/components/PersonName';
+import { amountRun } from '@/lib/money';
 
 interface Invoice {
   id: string;
@@ -66,7 +67,9 @@ function digits(text: string, style: string): string {
  * with an implied decimal point invites an argument at the counter. One rule, written down, rather
  * than whichever format a screen happened to use.
  */
-const egp = (minor: number, style = 'LATIN') => digits(`${(minor / 100).toFixed(0)} ج.م`, style);
+// every amount on this screen comes from the one formatter: it used to round to whole pounds here,
+// so a balance of 735.50 printed «736 ج.م» while the receipt printed «735.50 ج.م»
+const egp = (minor: number, style = 'LATIN') => amountRun(minor, style);
 const time = (iso: string, style = 'LATIN') =>
   digits(new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), style);
 

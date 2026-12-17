@@ -13,6 +13,7 @@ import {
 import { embedDocumentFont } from './text';
 import { ensureSpace, finishSheet, labelValue, startSheet, type SheetClinic } from './sheet';
 import { doctorName } from '@/lib/format';
+import { moneyText } from '@/lib/money';
 
 export interface InvoiceLineInput {
   description: string;
@@ -126,23 +127,23 @@ export async function buildInvoicePdf(input: InvoiceInput): Promise<Uint8Array> 
     ctx.y -= size + 8;
   };
 
-  totalRow('الإجمالي قبل الخصم', `${moneyMinor(invoice.subtotalMinor)} ج.م`);
+  totalRow('الإجمالي قبل الخصم', `${moneyText(invoice.subtotalMinor)}`);
   if (invoice.discountMinor > 0) {
-    totalRow('الخصم', `- ${moneyMinor(invoice.discountMinor)} ج.م`);
+    totalRow('الخصم', `- ${moneyText(invoice.discountMinor)}`);
   }
   if (invoice.taxMinor > 0 || invoice.taxBp > 0) {
-    totalRow(`الضريبة (${percent(invoice.taxBp)})`, `${moneyMinor(invoice.taxMinor)} ج.م`);
+    totalRow(`الضريبة (${percent(invoice.taxBp)})`, `${moneyText(invoice.taxMinor)}`);
   }
 
   ctx.y -= 4;
   rule(ctx.page, ctx.y + 18, ctx.leftX, ctx.rightX, 0.8);
-  totalRow('الإجمالي المستحق', `${moneyMinor(invoice.totalMinor)} ج.م`, 14, false);
+  totalRow('الإجمالي المستحق', `${moneyText(invoice.totalMinor)}`, 14, false);
   ctx.y -= 6;
 
   if (invoice.paidMinor > 0) {
-    totalRow('المدفوع', `${moneyMinor(invoice.paidMinor)} ج.م`);
+    totalRow('المدفوع', `${moneyText(invoice.paidMinor)}`);
     const remaining = Math.max(0, invoice.totalMinor - invoice.paidMinor);
-    totalRow('المتبقي', `${moneyMinor(remaining)} ج.م`, 12, false);
+    totalRow('المتبقي', `${moneyText(remaining)}`, 12, false);
   }
 
   finishSheet(ctx, `مدار HMS · ${clinic.name}`);

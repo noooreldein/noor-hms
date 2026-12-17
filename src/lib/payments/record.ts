@@ -12,6 +12,7 @@ import type { Invoice, InvoiceStatus, Payment, PaymentMethod, Prisma } from '@pr
 import { prisma } from '../db';
 import { nextReceiptNumber } from '../invoice-number';
 import { resolveProvider } from './provider';
+import { amountRun } from '@/lib/money';
 
 export class PaymentError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -118,7 +119,7 @@ export async function recordPayment(input: RecordPaymentInput): Promise<{ paymen
     if (balance <= 0) throw new PaymentError('الفاتورة مسددة بالكامل');
     if (amountMinor > balance) {
       throw new PaymentError(
-        `المبلغ أكبر من المتبقي على الفاتورة (${(balance / 100).toFixed(2)} ج.م)`,
+        `المبلغ أكبر من المتبقي على الفاتورة (${amountRun(balance)})`,
       );
     }
 

@@ -84,3 +84,20 @@ export function readAmount(input: unknown): AmountResult {
  * Re-exported here because the invoice UI imports it from money.
  */
 export { formatInvoiceNumber as invoiceNumber } from './invoice-number';
+
+/**
+ * An amount as paper reads it: the digits first, then the currency — «95.00 ج.م».
+ *
+ * A printed line is drawn left to right by the PDF layer, so it needs the digits and the unit as one
+ * string in reading order, not the isolated run a screen uses. The digits still come from here, so
+ * paper and screen cannot disagree about a figure; only the order of the two halves differs, and that
+ * is a layout decision, not a second formatter.
+ */
+export function moneyText(minor: number | null | undefined, style = 'LATIN'): string {
+  const text = fmtEGP(minor);                       // "1,234.00 ج.م"
+  const [digits, currency] = text.split(' ');
+  const shown = style === 'ARABIC_INDIC'
+    ? digits.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
+    : digits;
+  return `${shown} ${currency ?? 'ج.م'}`;
+}
