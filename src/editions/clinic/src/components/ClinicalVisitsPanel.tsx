@@ -46,7 +46,7 @@ export function ClinicalVisitsPanel({
         {openNotes > 0 && (
           <button type="button" onClick={jumpToMissing}
             className="mb-2 block w-full rounded-lg bg-warn-fill px-3 py-2 text-start text-xs font-semibold text-warn-ink hover:underline">
-            {openNotes} من {rows.length} زيارة ملاحظتها لسه مش مسجلة — دوس تشوفها
+            {openNotes} من {rows.length} زيارة لم تُسجل ملاحظتها بعد — اضغط لعرضها
           </button>
         )}
         {rows.map(v => {
@@ -88,7 +88,7 @@ export function ClinicalVisitsPanel({
                 </>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2 text-[13px]">
-                  <span className="text-soft">الزيارة تمت — الملاحظة لسه مش مسجلة</span>
+                  <span className="text-soft">الزيارة تمت — الملاحظة لم تُسجل بعد</span>
                   {onRecord && v.appointment && (
                     <button className="text-[11px] font-bold text-primary-600 hover:underline"
                       onClick={() => onRecord(v.appointment!)}>سجّل ملاحظة الزيارة</button>

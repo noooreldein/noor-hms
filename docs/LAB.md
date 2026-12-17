@@ -595,3 +595,33 @@ and a bad second one, so every changed sentence was read in its screen and rewri
 a translation («لسه مستحق على» → «غير مسدد على»؛ «الدرج مش بيتقفل غير لما الطرفين يعدّوا» → «لا يُغلق
 الدرج حتى يُحصي الطرفان»)؛ and tests that assert a sentence have to change with it — three did
 (`clinical-visits-screen`, `expiry-warning`)، which is the cost of a register the whole product shares.
+
+## The register covers every edition in one run, and the pattern is part of it
+
+The owner found «العينة اتسحبت» on the doctor portal while `msa-register.test.ts` was green with an
+empty baseline. The list was words and the mistake was a construction: the Egyptian passive (اتـ +
+verb) — اتسحبت، اتقبض، اتحول، اتعمل، اتبعت، اتلغى — is one shape nobody thinks to list. The test now
+carries PATTERNS beside MARKERS: the passive, the demonstratives (دي، ده، دول، ديه) and the Egyptian
+present/future prefixes (بياخد، هيفضل، عنده، محتاجين…), with the MSA words that legitimately begin with
+اتـ allowed (اتصال، اتفاق، اتحاد، اتركها) so the rule stays usable. Against a tree the word list had
+already swept it found 18 more lines in 15 files.
+
+The claim broke a second time because the lab run could not see the clinic tree: the clinic edition's
+pharmacy and prescriptions screens still spoke Egyptian under a green lab suite. The test now scans
+every edition's originals — `src/editions/<edition>/src` — and skips the prepared copy of a file in
+favour of its original, so one run covers every edition and no edition can be green while another is
+red. That pass found 17 lines in 6 clinic files; all are rewritten, and the clinic baseline is empty
+too.
+
+A batch is «الدفعة», not «لوط». The register is MSA and «لوط» was the last borrowing standing; «دفعة»
+is the ordinary MSA word for a batch of stock and reads naturally in «رقم الدفعة» and «الدفعة
+منتهية». The column stays `lotNo` in the code. If the trade term is wanted back it is one map entry
+(`COUNTS.lot`) and five messages, not a sweep.
+
+The shelf's own words: a pipette tip is «أطراف ماصة 1000 ميكرولتر», not «تيبس 1000 ميكرون» — stiffness
+measured in microns — and «كالوبريتور» is not a word: «محلول معايرة»، with «كنترول» becoming «محلول
+ضبط».
+
+Captures come from a database built by the seed. `scripts/capture-set.mjs` reseeds the demo from
+`prisma/seed-lab.mjs` before it takes a picture, because a screenshot cannot tell you the row it shows
+is older than the code that writes it.

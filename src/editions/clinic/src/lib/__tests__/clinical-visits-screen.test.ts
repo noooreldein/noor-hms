@@ -32,7 +32,7 @@ const rowCount = (html: string) => (html.match(/data-visit-row=/g) ?? []).length
 const rowsWithNote = (html: string) => (html.match(/data-visit-note="1"/g) ?? []).length;
 const rowsWithoutNote = (html: string) => (html.match(/data-visit-note="0"/g) ?? []).length;
 const banner = (html: string): [number, number] | null => {
-  const m = html.match(/([0-9]+) من ([0-9]+) زيارة ملاحظتها لسه مش مسجلة/);
+  const m = html.match(/([0-9]+) من ([0-9]+) زيارة لم تُسجل ملاحظتها بعد/);
   return m ? [Number(m[1]), Number(m[2])] : null;
 };
 

@@ -281,7 +281,7 @@ export default function PharmacyPage() {
               <div><label className="field-label">تاريخ الصلاحية على العلبة</label>
                 <DateField value={receive.expiryDate} onChange={iso => setReceive({ ...receive, expiryDate: iso })} />
                 <div className="mt-1 text-xs text-soft">
-                  لو على الرف علب منتهية، بتتشطب الأول ويتسجل شطبها — العلب المنتهية مش بتتحسب مع الدفعة الجديدة.
+                  إذا كانت على الرف علب منتهية، تُشطب أولاً ويُسجل شطبها — العلب المنتهية لا تُحتسب مع الدفعة الجديدة.
                 </div></div>
             )}
             <div><label className="field-label">ملاحظة</label>
@@ -296,7 +296,7 @@ export default function PharmacyPage() {
                   body: { reason: receive.reason, qty: receive.qty, note: receive.note, expiryDate: receive.expiryDate || undefined },
                 });
                 toast(res.writtenOff
-                  ? `تم تسجيل الاستلام، وشُطب ${fmtInt(res.writtenOff)} منتهية قبل كده ✓`
+                  ? `تم تسجيل الاستلام، وشُطب ${fmtInt(res.writtenOff)} منتهية سابقاً ✓`
                   : 'تم تسجيل الحركة ✓');
                 setReceive(null); load();
               } catch (e: any) { toast(e.message, 'err'); }
@@ -491,7 +491,7 @@ function DispenseModal({ draft, medicines, onChange, onClose, onDone }: {
           onClick={() => onChange({ ...draft, lines: [...draft.lines, { medicineId: '', qty: 1 }] })}>+ بند</Button>
         {unmatched > 0 && (
           <div className="mt-2 text-xs text-warn-ink">
-            {fmtInt(unmatched)} صنف في الروشتة مش في المخزون — المريض هيجيبه من برة.
+            {fmtInt(unmatched)} صنف في الروشتة غير موجود في المخزون — يشتريه المريض من خارج العيادة.
           </div>
         )}
         {dispensable.length < medicines.length && (

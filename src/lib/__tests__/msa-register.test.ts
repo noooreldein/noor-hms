@@ -11,7 +11,7 @@
  *
  * Run one of the sweep covers the screens. The printed strings come in run two, with the same list.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -81,6 +81,25 @@ function patternHit(line: string): { what: string; instead: string } | null {
 const AR = '\\u0621-\\u064A\\u0660-\\u0669\\u0670-\\u06D3';
 const pattern = (w: string) => new RegExp(`(^|[^${AR}])${w.replace(/ /g, '\\s+')}([^${AR}]|$)`);
 
+/**
+ * Every edition's source of truth, plus whatever the prepare step copied into src.
+ *
+ * A copy of an edition file is skipped in favour of its original, so one run covers every edition:
+ * the lab run used to be blind to the clinic tree, which is how seventeen Egyptian lines lived under a
+ * green register test.
+ */
+function editionOriginals(): Map<string, string> {
+  const map = new Map<string, string>();
+  const root = join(SRC, 'editions');
+  if (!existsSync(root)) return map;
+  for (const edition of readdirSync(root)) {
+    const inner = join(root, edition, 'src');
+    if (!existsSync(inner)) continue;
+    for (const f of files(inner)) map.set(f.replace(inner, ''), f);
+  }
+  return map;
+}
+
 function files(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
@@ -93,11 +112,12 @@ function files(dir: string, out: string[] = []): string[] {
 /** A line with a colloquial marker in a string or in JSX text, excluding tests and comments. */
 function offenders(): { where: string; line: string; word: string }[] {
   const out: { where: string; line: string; word: string }[] = [];
-  for (const f of files(SRC)) {
+  const originals = editionOriginals();
+  const all = [...files(SRC), ...originals.values()];
+  for (const f of all) {
     if (f.includes('__tests__')) continue;
-    // src/editions/<name>/src is the source of truth; the copies the prepare step makes are what
-    // ships, and they are scanned instead — otherwise every edition file is counted twice
-    if (f.startsWith(join(SRC, 'editions'))) continue;
+    // the prepared copy of an edition file is skipped: its original is scanned instead
+    if (!f.startsWith(join(SRC, 'editions')) && originals.has(f.replace(SRC, ''))) continue;
     const rel = f.replace(SRC, 'src');
     readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
       const trimmed = line.trim();

@@ -10,6 +10,20 @@
  */
 import puppeteer from 'puppeteer-core';
 import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+/**
+ * The pictures have to come from the seed, not from whatever the demo database has drifted into.
+ *
+ * A capture once showed «تيبس 1000 ميكرون» while the seed said «ميكرولتر», because the demo database
+ * held an older row — and a screenshot cannot tell you it is stale. So the set rebuilds the demo from
+ * prisma/seed-lab.mjs first; CAPTURE_KEEP_DB=1 skips it when you are capturing a state you just built
+ * by hand.
+ */
+if (process.env.CAPTURE_KEEP_DB !== '1') {
+  process.stdout.write('reseeding the demo database from prisma/seed-lab.mjs\n');
+  execFileSync('node', ['prisma/seed-lab.mjs'], { stdio: 'inherit', env: process.env });
+}
 
 const BASE = process.env.BASE || 'http://127.0.0.1:3322';
 const OUT = process.env.OUT || '/downloads';
@@ -37,7 +51,7 @@ const SCREENS = [
   { name: 'desk-billing', who: 'desk', path: '/dashboard/lab/billing', key: /غير مسدد|إجمالي|فاتورة/ },
   { name: 'home-collection', who: 'desk', path: '/dashboard/lab/collection', key: /زيار|سحب|مندوب/ },
   { name: 'transfers', who: 'desk', path: '/dashboard/lab/transfers', key: /مناوبة|صندوق|باركود/ },
-  { name: 'supplies', who: 'desk', path: '/dashboard/lab/supplies', key: /صنف|لوط|رصيد/ },
+  { name: 'supplies', who: 'desk', path: '/dashboard/lab/supplies', key: /صنف|دفعة|رصيد/ },
   { name: 'doctor-portal', who: 'doctor', path: '/doctor', key: /طلب|تقرير|مريض/ },
   { name: 'patient-portal', who: 'patient', path: '/patient/lab', key: /تحليل|تقرير|طلب/ },
 ];

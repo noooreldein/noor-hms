@@ -17,7 +17,7 @@ export default function MyPrescriptionsPage() {
   return (
     <>
       <h1 className="mb-2 text-xl font-extrabold">روشتاتي</h1>
-      <p className="mb-6 text-xs text-soft">كل الروشتات اللي صرفها لك أطباؤك — في مكان واحد</p>
+      <p className="mb-6 text-xs text-soft">كل الروشتات التي صرفها لك أطباؤك — في مكان واحد</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(p => (
           <div key={p.id} className="card p-5">

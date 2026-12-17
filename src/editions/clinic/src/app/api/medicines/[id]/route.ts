@@ -19,11 +19,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!(await owned(params.id, session.clinicId!))) return bad('الدواء غير موجود', 404);
   const body = await req.json().catch(() => ({}));
   if (body.expiryDate !== undefined) {
-    return bad('تاريخ الصلاحية بيتغير باستلام دفعة (اللي بيشطب المنتهي الأول) أو بشطب — مش من التعديل');
+    return bad('تاريخ الصلاحية يتغير باستلام دفعة (التي تشطب المنتهي أولاً) أو بشطب — لا بالتعديل');
   }
 
   if (body.stock != null) {
-    return bad('المخزون بيتحرك من شاشة استلام/تسوية المخزون أو من الصرف — مش من هنا');
+    return bad('المخزون يتحرك من شاشة استلام/تسوية المخزون أو من الصرف — لا من هنا');
   }
 
   const price = minorFromBody(body, 'priceMinor', 'price');
@@ -48,7 +48,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   if (!(await owned(params.id, session.clinicId!))) return bad('الدواء غير موجود', 404);
   const dispensed = await prisma.dispenseLine.count({ where: { medicineId: params.id } });
   if (dispensed > 0) {
-    return bad('الدواء اتصرف قبل كده — سجله محفوظ، صفّر المخزون بدل الحذف');
+    return bad('الدواء صُرف من قبل — سجله محفوظ، صفّر المخزون بدل الحذف');
   }
   await prisma.medicine.delete({ where: { id: params.id } });
   return ok({ done: true });

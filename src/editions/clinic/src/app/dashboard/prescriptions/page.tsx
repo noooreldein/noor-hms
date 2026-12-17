@@ -102,10 +102,10 @@ export default function PrescriptionsPage() {
             {delFor.diagnosis ? `، التشخيص: ${delFor.diagnosis}` : ''}.
           </p>
           <p className="mt-2 text-sm leading-6 text-soft">
-            الروشتة بتتشال من سجل المريض خالص ومش بترجع. لو عايز تسجل روشتة بدالها، سيبها واكتب الجديدة.
+            الروشتة تُحذف من سجل المريض تماماً ولا تعود. إذا أردت تسجيل روشتة بدلاً منها، اتركها واكتب الجديدة.
           </p>
           <div className="mt-4 flex flex-wrap justify-end gap-2">
-            <Button onClick={() => setDelFor(null)}>سيب الروشتة زي ما هي</Button>
+            <Button onClick={() => setDelFor(null)}>اترك الروشتة كما هي</Button>
             <Button variant="outline" onClick={async () => {
               try { await api(`/api/prescriptions/${delFor.id}`, { method: 'DELETE' }); toast('تم الحذف'); setDelFor(null); load(); }
               catch (e: any) { toast(e.message, 'err'); }
@@ -150,7 +150,7 @@ export default function PrescriptionsPage() {
             const hint = !m.name.trim()
               ? null
               : !hit
-                ? <span className="text-soft">مش في مخزون العيادة — المريض هيجيبه من برة</span>
+                ? <span className="text-soft">غير موجود في مخزون العيادة — يشتريه المريض من خارج العيادة</span>
                 : hit.expiryState === 'expired'
                   ? <span className="font-bold text-bad-ink">{expiredMedicineMessage(hit.name)}</span>
                   : hit.stock <= 0

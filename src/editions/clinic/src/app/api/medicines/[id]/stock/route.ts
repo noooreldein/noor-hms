@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (reason === 'PURCHASE') {
     const raw = body.expiryDate ? new Date(String(body.expiryDate)) : null;
     if (!raw || Number.isNaN(raw.getTime())) {
-      return bad('استلام دفعة لازم يكون معاه تاريخ الصلاحية اللي على العلبة');
+      return bad('استلام دفعة يلزم أن يكون معه تاريخ الصلاحية المطبوع على العلبة');
     }
     try {
       const result = await receiveBatch({
