@@ -91,3 +91,51 @@ export function tatState(
   if (hoursLeft <= Math.max(1, turnaroundHours * 0.25)) return { state: 'DUE_SOON', dueAt, hoursLeft };
   return { state: 'NOT_STARTED', dueAt, hoursLeft };
 }
+
+/**
+ * One row of the authorisation queue, and nothing more.
+ *
+ * Its shape is fixed on purpose. A scan for verdict names catches the obvious way an opinion comes
+ * back; this catches the quiet one — a new field whose value could only come from a comparison. If a
+ * key is added here, the test that pins this shape fails, and whoever added it has to say why.
+ */
+export interface QueueRowSource {
+  id: string;
+  patient: { name: string };
+  orderLine: { test: { nameAr: string; section: string }; order: { priority: string } };
+  valueNumeric: number | null;
+  valueText: string | null;
+  unit: string | null;
+  enteredById: string | null;
+  rangeLow: number | null;
+  rangeHigh: number | null;
+  enteredAt: Date | null;
+}
+
+export const QUEUE_ROW_KEYS = [
+  'id', 'patientName', 'testName', 'section', 'priority', 'value', 'unit',
+  'enteredById', 'enteredByName', 'rangeLow', 'rangeHigh', 'enteredAt', 'waitingMinutes', 'isMine',
+] as const;
+
+export function queueRow(
+  r: QueueRowSource,
+  opts: { entererName?: string | null; meId?: string | null; now?: Date } = {},
+) {
+  const now = opts.now ?? new Date();
+  return {
+    id: r.id,
+    patientName: r.patient.name,
+    testName: r.orderLine.test.nameAr,
+    section: r.orderLine.test.section,
+    priority: r.orderLine.order.priority,
+    value: r.valueNumeric != null ? `${r.valueNumeric}` : r.valueText,
+    unit: r.unit,
+    enteredById: r.enteredById,
+    enteredByName: r.enteredById ? opts.entererName ?? null : null,
+    rangeLow: r.rangeLow,
+    rangeHigh: r.rangeHigh,
+    enteredAt: r.enteredAt,
+    waitingMinutes: r.enteredAt ? Math.max(0, Math.round((now.getTime() - r.enteredAt.getTime()) / 60000)) : null,
+    isMine: r.enteredById === (opts.meId ?? null),
+  };
+}

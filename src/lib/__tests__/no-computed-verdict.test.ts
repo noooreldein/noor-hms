@@ -20,6 +20,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { QUEUE_ROW_KEYS, queueRow } from '../lab/results';
 
 const ROOT = resolve(process.cwd());
 const LAB_DIRS = ['src/lib/lab', 'src/app/api/lab', 'src/components/lab', 'src/app/dashboard/lab'];
@@ -112,5 +113,33 @@ describe('the lab does not compute a verdict', () => {
       .filter(l => /^\s+\w*[Ff]lag\w*\s/.test(l))
       .map(l => l.trim().split(/\s+/)[0]);
     expect(flagFields).toEqual(['instrumentFlag']);
+  });
+  /**
+   * The wall beside the net.
+   *
+   * A name scan catches an obvious reintroduction and misses a determined one: the same comparison under
+   * a name the list has never heard of passes every check above. So the payload the lab hands a screen is
+   * pinned to an exact set of keys — none of which can only be produced by comparing a value to a range.
+   * A new key fails this test, and the person who added it has to say what it is.
+   */
+  it('hands a screen exactly these keys and no others', () => {
+    const row = queueRow({
+      id: 'r1',
+      patient: { name: 'مريض' },
+      orderLine: { test: { nameAr: 'تحليل', section: 'CHEMISTRY' }, order: { priority: 'ROUTINE' } },
+      valueNumeric: 4.2,
+      valueText: null,
+      unit: 'mg/dL',
+      enteredById: 'u1',
+      rangeLow: 1,
+      rangeHigh: 5,
+      enteredAt: new Date('2026-12-17T08:00:00Z'),
+    }, { entererName: 'د. هدى', meId: 'u2', now: new Date('2026-12-17T09:00:00Z') });
+    expect(Object.keys(row).sort()).toEqual([...QUEUE_ROW_KEYS].sort());
+    // and nothing in the payload is a judgement: the value travels as text, the range as numbers
+    expect(row.value).toBe('4.2');
+    expect(row).not.toHaveProperty('flag');
+    expect(row).not.toHaveProperty('status');
+    expect(row).not.toHaveProperty('abnormal');
   });
 });

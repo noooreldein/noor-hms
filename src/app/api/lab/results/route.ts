@@ -5,6 +5,7 @@ import { resolvePolicy } from '@/lib/lab/policy-store';
 import { requireSession } from '@/lib/auth';
 import { bad, ok } from '@/lib/api';
 import { enterResult } from '@/lib/lab/orders';
+import { queueRow } from '@/lib/lab/results';
 import { recordAudit, requestMeta, userActor } from '@/lib/audit';
 
 export const dynamic = 'force-dynamic';
@@ -43,21 +44,9 @@ export async function GET(req: NextRequest) {
 
   return ok({
     policy,
-    results: rows.map(r => ({
-      id: r.id,
-      patientName: r.patient.name,
-      testName: r.orderLine.test.nameAr,
-      section: r.orderLine.test.section,
-      priority: r.orderLine.order.priority,
-      value: r.valueNumeric != null ? `${r.valueNumeric}` : r.valueText,
-      unit: r.unit,
-      enteredById: r.enteredById,
-      enteredByName: r.enteredById ? entererName.get(r.enteredById) ?? null : null,
-      rangeLow: r.rangeLow,
-      rangeHigh: r.rangeHigh,
-      enteredAt: r.enteredAt,
-      waitingMinutes: r.enteredAt ? Math.max(0, Math.round((Date.now() - r.enteredAt.getTime()) / 60000)) : null,
-      isMine: r.enteredById === session.userId,
+    results: rows.map(r => queueRow(r, {
+      entererName: r.enteredById ? entererName.get(r.enteredById) ?? null : null,
+      meId: session.userId ?? null,
     })),
   });
 }
