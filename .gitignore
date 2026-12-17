@@ -118,3 +118,6 @@ src/lib/pharmacy.ts
 src/lib/prescriptions.ts
 src/lib/visit-note.ts
 src/lib/vitals.ts
+
+# vitest writes the full result here so a failure is a diagnosis, not a memory
+.vitest-report.json

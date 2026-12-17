@@ -643,6 +643,19 @@ money.ts fails, and so does turning a …Minor value into pounds with `toFixed(0
 its own entry point, `moneyText`, because a PDF line is drawn left to right and needs the digits before
 the currency — same formatter, different order, and only one place that knows either.
 
+## فحص واحد فاشل مرة من ثلاث (مفتوح — 17/12)
+
+في أول تشغيل كامل بعد إزالة الحكم المحسوب، فشل اختبار واحد ثم نجح في التشغيلين التاليين، ولم
+يُحفظ اسمه ولا نصّ فشله. لا يُترك هذا كملاحظة: البوابة التي تفشل مرة من ثلاث ولا تستطيع تسمية
+الاختبار تُعلّم الناس إعادة التشغيل، وبعدها يصبح الفشل الحقيقي غير مرئي.
+
+**ما تغيّر بسببه:** `npm test` و`scripts/verify.sh` يكتبان نتيجة التشغيل كاملة إلى
+`.vitest-report.json` (مستبعد من git)، و`node scripts/last-test-failure.mjs` يطبع اسم الاختبار
+وملفه ونصّ الفشل. جُرّب بزرع اختبار فاشل عمداً: طبع الاسم والملف و«expected 2 to be 3» وخرج بـ 1.
+
+**يبقى مفتوحاً** حتى يتكرر ويُشخَّص أو يُفسَّر. التاريخ: 17/12/2026، تشغيل `npx vitest run` على
+lab_demo بعد 1754034.
+
 ## One command per edition, and the checks that belong to it
 
 `bash scripts/verify.sh clinic` and `bash scripts/verify.sh lab`. The edition decides three things and

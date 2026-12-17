@@ -2,7 +2,7 @@
   "name": "noor-hms",
   "version": "2.0.0",
   "private": true,
-  "description": "مدار HMS — نظام إدارة العيادات SaaS متعدد المستأجرين: سجلات مرضى، مواعيد، روشتات، صيدلية، فواتير واشتراكات",
+  "description": "\u0645\u062f\u0627\u0631 HMS \u2014 \u0646\u0638\u0627\u0645 \u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u064a\u0627\u062f\u0627\u062a SaaS \u0645\u062a\u0639\u062f\u062f \u0627\u0644\u0645\u0633\u062a\u0623\u062c\u0631\u064a\u0646: \u0633\u062c\u0644\u0627\u062a \u0645\u0631\u0636\u0649\u060c \u0645\u0648\u0627\u0639\u064a\u062f\u060c \u0631\u0648\u0634\u062a\u0627\u062a\u060c \u0635\u064a\u062f\u0644\u064a\u0629\u060c \u0641\u0648\u0627\u062a\u064a\u0631 \u0648\u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a",
   "scripts": {
     "prebuild": "node scripts/edition.mjs prepare",
     "dev": "node scripts/edition.mjs prepare && next dev",
@@ -12,7 +12,7 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --reporter=default --reporter=json --outputFile.json=.vitest-report.json",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:lab": "node scripts/edition.mjs prepare lab && prisma migrate deploy --schema prisma-lab/schema.prisma",
     "db:reset": "prisma migrate reset",

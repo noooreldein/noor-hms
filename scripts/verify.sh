@@ -65,7 +65,10 @@ echo "== 4/7  typecheck"
 npx tsc --noEmit
 
 echo "== 5/7  unit + database tests"
-npx vitest run
+# The full result goes to .vitest-report.json (gitignored) so a failure can be read back with
+# `node scripts/last-test-failure.mjs` instead of being remembered: which test, and what it said.
+npx vitest run --reporter=default --reporter=json --outputFile.json=.vitest-report.json \
+  || { node scripts/last-test-failure.mjs; exit 1; }
 
 echo "== 6/7  production build"
 npm run build
