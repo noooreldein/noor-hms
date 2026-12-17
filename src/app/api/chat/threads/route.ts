@@ -32,7 +32,9 @@ export async function GET(req: NextRequest) {
       patientUser: { select: { name: true } },
       messages: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 },
     },
-    orderBy: { lastMessageAt: 'desc' },
+    // two threads can carry the same last-message timestamp, and a list whose order changes between
+    // loads is a list people stop trusting
+    orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
     skip: page.skip, take: page.take,
     }),
     prisma.chatThread.count({ where }),
