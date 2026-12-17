@@ -45,6 +45,8 @@ const MARKERS: { word: string; instead: string }[] = [
   { word: 'امبارح', instead: 'أمس' },
   { word: 'عشان', instead: 'لأجل / حتى' },
   { word: 'خلاص', instead: 'انتهى' },
+  { word: 'النتايج', instead: 'النتائج' },
+  { word: 'التحاليل بتاعت', instead: 'تحاليل' },
 ];
 
 // Arabic letters are joined inside a word, so a marker is matched only when it stands alone.

@@ -31,14 +31,16 @@ import { api } from '@/lib/client';
 const NAV = [
   { href: '/dashboard', label: 'نظرة عامة', icon: 'overview' },
   { href: '/dashboard/patients', label: 'المرضى', icon: 'patients' },
-  { href: '/dashboard/appointments', label: 'المواعيد', icon: 'calendar' },
-  { href: '/dashboard/doctors', label: 'الأطباء', icon: 'doctor' },
+  // a laboratory has no appointment book: the patient portal already answers 404 for one
+  ...(IS_CLINIC ? [{ href: '/dashboard/appointments', label: 'المواعيد', icon: 'calendar' }] : []),
+  // in a lab these are the referring doctors: the ones who send orders and read released reports
+  { href: '/dashboard/doctors', label: IS_LAB ? 'الأطباء المحوّلون' : 'الأطباء', icon: 'doctor' },
   ...(IS_CLINIC ? [{ href: '/dashboard/prescriptions', label: 'الروشتات', icon: 'rx' }] : []),
   // the pharmacy is the clinic edition's; the lab edition has no shelf
   ...(IS_CLINIC ? [{ href: '/dashboard/pharmacy', label: 'الصيدلية', icon: 'pharmacy' }] : []),
   // the lab edition works from a bench, so its first entry is the bench
   ...(IS_LAB ? [{ href: '/dashboard/lab/worklist', label: 'شغل المعمل', icon: 'lab' }] : []),
-  ...(IS_LAB ? [{ href: '/dashboard/lab/authorise', label: 'اعتماد النتايج', icon: 'check' }] : []),
+  ...(IS_LAB ? [{ href: '/dashboard/lab/authorise', label: 'اعتماد النتائج', icon: 'check' }] : []),
   // the lab's own notices screen, and the only chat destination in this edition: the
   // clinic's patient chat is not a lab's, and two rows whose labels differ by one letter
   // read as a duplicate
