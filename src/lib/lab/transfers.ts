@@ -100,7 +100,7 @@ export async function receiveItem(
     });
     if (!item) throw new Error(`الباركود ${barcode} مش في المناوبة دي`);
     if (input.status !== 'RECEIVED' && !input.reason?.trim()) throw new Error('لازم سبب للمفقود أو المرفوض');
-    if (input.status === 'RECEIVED' && item.status === 'RECEIVED') throw new Error('العينة دي اتستلمت خلاص');
+    if (input.status === 'RECEIVED' && item.status === 'RECEIVED') throw new Error('العينة دي اتسلمت خلاص');
 
     const now = new Date();
     await tx.labTransferItem.update({

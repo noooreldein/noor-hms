@@ -13,15 +13,16 @@ import { api } from '@/lib/client';
 import { Badge } from '@/components/ui/Badge';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+import { ITEM_LABEL, RECEIVED_AR, MISSING_AR, REJECTED_AR } from '@/lib/lab/transfer-labels';
 
 const STATUS: Record<string, { tone: 'gray' | 'amber' | 'green' | 'red'; label: string }> = {
   OPEN: { tone: 'gray', label: 'بيتجهز' },
   IN_TRANSIT: { tone: 'amber', label: 'في الطريق' },
   CLOSED: { tone: 'green', label: 'مقفول' },
-  PACKED: { tone: 'gray', label: 'في الصندوق' },
-  RECEIVED: { tone: 'green', label: 'اتستلمت' },
-  MISSING: { tone: 'red', label: 'مفقودة' },
-  REJECTED: { tone: 'red', label: 'مرفوضة' },
+  PACKED: { tone: 'gray', label: ITEM_LABEL.PACKED },
+  RECEIVED: { tone: 'green', label: RECEIVED_AR },
+  MISSING: { tone: 'red', label: MISSING_AR },
+  REJECTED: { tone: 'red', label: REJECTED_AR },
 };
 
 interface WorkItem { id: string; barcode: string; container: string | null; collectedAt: string | null; order: { reportNo: number | null; patient: { name: string } } }
@@ -95,7 +96,7 @@ export default function TransfersPage() {
           disabled={!picked.length}
           className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-extrabold text-primary-ink disabled:opacity-40"
         >
-          صندوق جديد ({num(picked.length)})
+          {picked.length ? `صندوق جديد · ${arabicCount(picked.length, COUNTS.sample)}` : 'صندوق جديد'}
         </button>
       </div>
 
@@ -133,7 +134,7 @@ export default function TransfersPage() {
                   onChange={e => setPicked(p => (e.target.checked ? [...p, w.id] : p.filter(x => x !== w.id)))}
                 />
                 <span className="font-mono text-xs text-ink" dir="ltr">{w.barcode}</span>
-                <span className="min-w-0 flex-1 truncate text-ink">{w.order.patient.name}</span>
+                <span className="min-w-0 flex-1 text-ink">{w.order.patient.name}</span>
                 <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink" dir="ltr">{w.container ?? '—'}</span>
                 <span className="text-xs text-soft">{day(w.collectedAt)}</span>
               </label>
@@ -156,7 +157,7 @@ export default function TransfersPage() {
             <div className="mt-0.5 text-sm font-bold text-ink sm:hidden">رايح: {t.toLab}</div>
             <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-soft">
               <span>{arabicCount(t.counts.total, COUNTS.sample)}</span>
-              <span>· اتستلمت {num(t.counts.received)}</span>
+              <span>· {RECEIVED_AR} {num(t.counts.received)}</span>
               {!!t.counts.packed && <span className="font-bold text-amber-700">· لسه من غير رد {num(t.counts.packed)}</span>}
               {!!t.counts.missing && <span className="font-bold text-red-700">· مفقودة {num(t.counts.missing)}</span>}
               {!!t.counts.rejected && <span className="font-bold text-red-700">· مرفوضة {num(t.counts.rejected)}</span>}
@@ -176,6 +177,10 @@ export default function TransfersPage() {
               <div>
                 <div className="font-mono text-sm font-extrabold text-ink" dir="ltr">{detail.number}</div>
                 <div className="text-xs text-soft">{detail.fromBranch} ← {detail.toLab} · {day(detail.packedAt)}</div>
+                <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-soft">
+                  <span>الكوريير: {detail.courier || '—'}</span>
+                  <span>جهّزه: {detail.packedByName || '—'}</span>
+                </div>
               </div>
               <Badge tone={STATUS[detail.status]?.tone ?? 'gray'}>{STATUS[detail.status]?.label ?? detail.status}</Badge>
             </div>
@@ -211,7 +216,7 @@ export default function TransfersPage() {
               ))}
             </div>
             <div className="mt-3 text-[11px] text-soft">
-              الصندوق ميقفلش غير لما كل باركود ياخد رد: اتستلمت، أو مفقودة بسبب، أو مرفوضة بسبب.
+              الصندوق ميقفلش غير لما كل باركود ياخد رد: {RECEIVED_AR}، أو {MISSING_AR} بسبب، أو {REJECTED_AR} بسبب.
             </div>
           </div>
         </div>
@@ -226,7 +231,7 @@ function ReceiveRow({ onAnswer }: { onAnswer: (status: string, reason: string) =
   const [mode, setMode] = useState<'RECEIVED' | 'MISSING' | 'REJECTED' | null>(null);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1">
-      <button onClick={() => onAnswer('RECEIVED', '')} className="rounded-lg bg-green-600 px-2 py-1 text-[11px] font-extrabold text-white">اتستلمت</button>
+      <button onClick={() => onAnswer('RECEIVED', '')} className="rounded-lg bg-green-600 px-2 py-1 text-[11px] font-extrabold text-white">{RECEIVED_AR}</button>
       {(['MISSING', 'REJECTED'] as const).map(s => (
         <button key={s} onClick={() => setMode(m => (m === s ? null : s))} className="rounded-lg border border-line px-2 py-1 text-[11px] font-bold text-soft">
           {s === 'MISSING' ? 'مفقودة' : 'مرفوضة'}

@@ -13,13 +13,9 @@ import { api } from '@/lib/client';
 import { Barcode } from '@/components/ui/Barcode';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
+import { ITEM_LABEL } from '@/lib/lab/transfer-labels';
 
-const STATUS_AR: Record<string, string> = {
-  PACKED: 'في الصندوق',
-  RECEIVED: 'اتستلمت',
-  MISSING: 'مفقودة',
-  REJECTED: 'مرفوضة',
-};
+const STATUS_AR = ITEM_LABEL;
 
 export default function ManifestPage() {
   const params = useParams<{ id: string }>();
