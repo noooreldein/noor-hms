@@ -10,6 +10,7 @@ import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { isoToDdMmYyyy, toArabicDigits } from '@/lib/format';
 import { arabicCount, COUNTS } from '@/lib/arabic-count';
+import Link from 'next/link';
 
 export default function DoctorOrderPage() {
   const params = useParams<{ id: string }>();
@@ -70,6 +71,15 @@ export default function DoctorOrderPage() {
               اعتمده {order.approvedBy ?? '—'}
               {order.approvedAt ? ` · ${dayOf(order.approvedAt)} الساعة ${clock(order.approvedAt)}` : ''}
             </div>
+          )}
+          {/* paper, but only for a report the lab has released: the print door refuses anything else */}
+          {order.released && (
+            <Link
+              href={`/doctor/report/${params.id}`}
+              className="whitespace-nowrap rounded-xl border border-line px-2.5 py-1 text-[11px] font-bold text-ink"
+            >
+              طباعة / PDF
+            </Link>
           )}
         </div>
       </div>

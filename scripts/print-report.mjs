@@ -23,7 +23,8 @@ import { join } from 'node:path';
 const BASE = process.env.BASE || 'http://127.0.0.1:3322';
 const ORDER = process.env.ORDER;
 const OUT = process.env.OUT || '/downloads/lab-report.pdf';
-const EMAIL = process.env.EMAIL || 'manager@nilelab.eg';
+const AS = process.env.AS === 'doctor' ? 'doctor' : 'lab';
+const EMAIL = process.env.EMAIL || (AS === 'doctor' ? 'doctor@nilelab.eg' : 'manager@nilelab.eg');
 const PASSWORD = process.env.PASSWORD || 'lab-demo-2026';
 const BROWSER = process.env.CHROME
   || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].find(existsSync);
@@ -36,14 +37,17 @@ if (!ORDER) {
 const dir = mkdtempSync(join(tmpdir(), 'print-report-'));
 const browser = await puppeteer.launch({ executablePath: BROWSER, headless: 'new', args: ['--no-sandbox'] });
 const page = await browser.newPage();
-await page.goto(`${BASE}/login`, { waitUntil: 'networkidle2' });
-const ok = await page.evaluate(async (email, password) => {
-  const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+// two doors to the same document: the lab's own screen, and the referring doctor's portal. The route
+// differs, the document does not — both render <ReportDocument>.
+const signInPath = AS === 'doctor' ? '/api/doctor/auth/login' : '/api/auth/login';
+await page.goto(`${BASE}${AS === 'doctor' ? '/doctor/login' : '/login'}`, { waitUntil: 'networkidle2' });
+const ok = await page.evaluate(async (path, email, password) => {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
   return r.ok;
-}, EMAIL, PASSWORD);
+}, signInPath, EMAIL, PASSWORD);
 if (!ok) throw new Error('print-report: sign-in failed');
 
-await page.goto(`${BASE}/dashboard/lab/report/${ORDER}`, { waitUntil: 'networkidle2' });
+await page.goto(`${BASE}${AS === 'doctor' ? '/doctor/report' : '/dashboard/lab/report'}/${ORDER}`, { waitUntil: 'networkidle2' });
 await page.waitForFunction(() => document.body.innerText.includes('تقرير'), { timeout: 15000 });
 // the DOM the screen shows, with the page's own stylesheet, is the document
 const html = await page.evaluate(() => {
