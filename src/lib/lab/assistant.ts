@@ -27,6 +27,7 @@
  */
 import { patientOrders, patientLabInvoices } from './patient-portal';
 import { prisma } from '@/lib/db';
+import { isoToDdMmYyyy } from '@/lib/format';
 
 export type Topic =
   | 'ORDER_STATUS'
@@ -71,7 +72,12 @@ export function topicOf(question: string): Topic {
   return 'UNKNOWN';
 }
 
-const fmtDate = (d: Date) => new Intl.DateTimeFormat('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+/**
+ * The date the way the rest of the product writes it: dd/mm/yyyy in Latin digits, the same shapes as the
+ * printed report. A patient comparing the answer on their phone with the paper in their hand should not
+ * have to translate between two numeral systems.
+ */
+const fmtDate = (d: Date) => isoToDdMmYyyy(d.toISOString());
 
 /** The answer, built from rows the caller is already allowed to see. */
 export async function patientAssistant(patientUserId: string, question: string): Promise<{ topic: Topic; answer: string }> {

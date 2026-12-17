@@ -88,8 +88,9 @@ describe('the patient assistant', () => {
   itDb('answers about the patient\'s own order and never mentions another patient\'s', async () => {
     const reply = await assistantReply({ patientUserId: meId, question: 'فين طلبي؟' });
     expect(reply.topic).toBe('ORDER_STATUS');
-    expect(reply.answer).toContain(String(mineReportNo));
-    expect(reply.answer).not.toContain(String(otherReportNo));
+    // the report number as it is written, not a bare digit: the date carries digits too
+    expect(reply.answer).toContain(`رقم ${mineReportNo} `);
+    expect(reply.answer).not.toContain(`رقم ${otherReportNo} `);
     expect(reply.answer).not.toContain('مريض تاني');
   });
 
@@ -128,8 +129,10 @@ describe('the patient assistant', () => {
     const reply = await assistantReply({ patientUserId: meId, question: 'إيه رأيك في الجو النهاردة؟', model });
     expect(reply.by).toBe('model');
     expect(reply.answer).toBe('إجابة من الموديل');
-    expect(seen!.grounding).toContain(String(mineReportNo));
-    expect(seen!.grounding).not.toContain(String(otherReportNo));
+    expect(seen!.grounding).toContain(`رقم ${mineReportNo} `);
+    expect(seen!.grounding).not.toContain(`رقم ${otherReportNo} `);
+    // and the other patient's name is nowhere in what the model was given
+    expect(seen!.grounding).not.toContain('مريض تاني');
     expect(seen!.rules).toContain('Never state or interpret a clinical value');
   });
 

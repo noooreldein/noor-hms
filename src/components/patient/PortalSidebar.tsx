@@ -32,7 +32,9 @@ const NAV: { href: string; label: string; icon: IconName }[] = IS_LAB
       // destination opened on «لا توجد بيانات بعد» while the bill sat at the desk
       { href: '/patient/lab/invoices', label: 'فواتيري', icon: 'receipt' as IconName },
       // the front desk, not a clinician: it answers about your own record and refuses anything clinical
-      { href: '/patient/assistant', label: 'استقبال المعمل', icon: 'mail' },
+      // a speech bubble, not an envelope: this is a conversation with the front desk, and an envelope
+      // would tell a patient they are writing to the lab before they read a word
+      { href: '/patient/assistant', label: 'استقبال المعمل', icon: 'chat' },
     ]
   : [
       { href: '/patient', label: 'الرئيسية', icon: 'home' },
