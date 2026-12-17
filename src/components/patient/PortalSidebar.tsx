@@ -1,5 +1,5 @@
 'use client';
-import { IS_CLINIC, IS_LAB } from '@/lib/edition';
+import { IS_CLINIC, IS_LAB, PRODUCT_NAME } from '@/lib/edition';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -8,16 +8,31 @@ import { Ico, type IconName } from '@/components/ui/Icon';
 
 // Glyphs like ◧ ⌕ ❤ ▤ render differently on every device and in their own
 // colours; the portal uses the same stroked icon set as the desk.
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: '/patient', label: 'الرئيسية', icon: 'home' },
+// The clinic edition's patient portal has doctors, appointments, a prescription
+// list and a clinical file. A laboratory has none of those: a lab patient has
+// orders, reports, invoices and messages. A destination the edition does not
+// have is not shown greyed out — it is not there, and the page behind it answers
+// 404 (see the edition guard in each clinic-only page).
+const CLINIC_ONLY: { href: string; label: string; icon: IconName }[] = [
   { href: '/patient/doctors', label: 'احجز دكتور', icon: 'search' },
   { href: '/patient/appointments', label: 'مواعيدي', icon: 'clock' },
-  ...(IS_CLINIC ? [{ href: '/patient/prescriptions', label: 'روشتاتي', icon: 'rx' as IconName }] : []),
-  ...(IS_LAB ? [{ href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName }] : []),
+  { href: '/patient/prescriptions', label: 'روشتاتي', icon: 'rx' as IconName },
   { href: '/patient/file', label: 'ملفي الطبي', icon: 'heart' },
+];
+
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: '/patient', label: 'الرئيسية', icon: 'home' },
+  ...(IS_CLINIC ? CLINIC_ONLY : []),
+  ...(IS_LAB ? [{ href: '/patient/lab', label: 'تحاليل المعمل', icon: 'lab' as IconName }] : []),
   { href: '/patient/invoices', label: 'فواتيري', icon: 'receipt' },
   { href: '/patient/messages', label: 'رسائلي', icon: 'mail' },
 ];
+
+/** A destination is current for its own page and for anything under it: a
+ * report at /patient/lab/5 is still «تحاليل المعمل», and without this the strip
+ * marked nothing on the page a patient actually opens. */
+const isCurrent = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
 
 export function PortalSidebar({ name }: { name: string }) {
   const pathname = usePathname();
@@ -40,12 +55,12 @@ export function PortalSidebar({ name }: { name: string }) {
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-extrabold text-primary-ink">M</div>
         <div className="min-w-0">
           <div className="truncate text-sm font-bold text-primary-ink">{name}</div>
-          <div className="text-[10px]">بوابة المريض — مدار HMS</div>
+          <div className="text-[10px]">بوابة المريض — {PRODUCT_NAME}</div>
         </div>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">
         {NAV.map(n => {
-          const active = pathname === n.href;
+          const active = isCurrent(pathname, n.href);
           return (
             <Link key={n.href} href={n.href}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition ${active ? 'bg-primary font-semibold text-primary-ink' : 'hover:bg-surface/5 hover:text-inverse-muted'}`}>
@@ -70,18 +85,19 @@ export function PortalMobileNav() {
   const pathname = usePathname();
   return (
     <div className="sticky top-0 z-20 flex gap-0.5 overflow-x-auto bg-inverse px-1.5 py-2 text-soft md:hidden">
-      {/* seven destinations do not fit as seven labels at 390, and a strip that
-          cuts the last one in half reads as broken: the active item shows its
-          name, the rest show their mark, and every one keeps an accessible name.
-          The mark is the drawn glyph, not the icon's name — the name is a
-          dictionary key, and printing it put «mail receipt heart» on the screen. */}
+      {/* Every destination is labelled when the strip holds few enough to fit;
+          with more, the current one carries its name and the rest their mark,
+          because a strip that cuts a label in half reads as broken. The mark is
+          the drawn glyph, never the icon's dictionary key — an earlier build
+          printed «mail receipt heart lab» as text because it rendered the key. */}
       {NAV.map(n => {
-        const active = pathname === n.href;
+        const active = isCurrent(pathname, n.href);
+        const showLabel = NAV.length <= 5 || active;
         return (
-          <Link key={n.href} href={n.href} aria-label={n.label}
+          <Link key={n.href} href={n.href} aria-label={n.label} aria-current={active ? 'page' : undefined}
             className={`flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-[11px] transition ${active ? 'bg-primary px-2.5 font-semibold text-primary-ink' : 'hover:bg-surface/5'}`}>
             <Ico name={n.icon} aria-hidden />
-            {active && <span>{n.label}</span>}
+            {showLabel && <span className="whitespace-nowrap">{n.label}</span>}
           </Link>
         );
       })}

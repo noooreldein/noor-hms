@@ -445,3 +445,37 @@ The mobile navigation strip shows the drawn mark for each destination and the na
 are on: seven labels do not fit at 390 px, and a strip that cuts the last one in half reads as broken.
 The mark is the glyph, never the icon's dictionary key — an earlier build printed «mail receipt heart lab»
 as text because it rendered the key.
+
+## The lab edition's patient portal has the lab's destinations, and only those
+
+The clinic edition's patient portal has a doctor directory, an appointment list, a prescription list and
+a clinical file. A laboratory has none of them. In the lab edition the sidebar and the phone strip carry
+four destinations — الرئيسية، تحاليل المعمل، فواتيري، رسائلي — and the clinic pages answer 404 rather than
+rendering a clinic screen to a laboratory's patient: hiding a link is not the same as not having the
+page. A destination is current for its own page and for anything under it, so a report at
+/patient/lab/5 still marks «تحاليل المعمل»; without that the strip marked nothing on the one page a
+patient actually opens.
+
+## Known gap: the patient cannot yet take their report away
+
+A released report can be read on screen and cannot be printed or downloaded from the patient portal.
+The blocker is the print renderer: Chrome's print-to-PDF stores Arabic in visual order, so a PDF made
+that way extracts as reversed text (docs/PRINT-TEXT-LAYER.md). Handing a patient a file whose text
+layer is backwards would be worse than handing them nothing, so the button is not there until the
+renderer migration lands. This is a gap with a named blocker, not a decision that a patient does not
+need their report.
+
+## A constraint lives in the schema, not in one edition's migration
+
+The file number's unique index was written into the clinic migration by hand and never declared in
+`prisma/schema.prisma`. An edition's baseline is generated from that schema, so the lab baseline was
+created without the index and a lab could have given two patients the same number. The database test
+that creates a duplicate caught it; `src/lib/__tests__/edition-schema-parity.test.ts` now fails the
+build if the schema or either edition's migrations lose it.
+
+## Proof databases are built by a script
+
+`scripts/proof-db.sh <database> [lab|clinic]` drops, creates and applies every migration of the edition
+with psql. It exists because a proof database was once hand-migrated and drifted: missing the
+file-number migration, it failed twelve clinic files with "The column Patient.fileNo does not exist"
+until someone ran psql by hand. A proof database is built by a script, never by memory.
