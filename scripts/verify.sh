@@ -43,26 +43,31 @@ export WA_META_VERIFY_TOKEN="${WA_META_VERIFY_TOKEN:-verify-$(date +%s)-$RANDOM}
 export WA_META_APP_SECRET="${WA_META_APP_SECRET:-secret-$(date +%s)-$RANDOM}"
 export CRON_SECRET="${CRON_SECRET:-cron-$(date +%s)-$RANDOM}"
 
-echo "== 1/6  prepare the $EDITION edition"
-node scripts/edition.mjs prepare "$EDITION"
-# Next writes the route types it typechecks against into .next/types. Preparing another edition changes
-# which pages exist, so a .next left behind by the other edition makes tsc fail on pages that are not
-# there any more — a stale artefact reported as a type error. The build regenerates it.
-rm -rf .next
+# A gate whose result depends on what ran before it is not a gate. Three failures in a row came from
+# leftovers rather than from the product: a harness older than a route, a purchase posted without the
+# expiry the route requires, and a .next describing the previous edition's tree — which tsc reported as
+# «Cannot find module …/pharmacy/page.js», a type error that was really an artefact. So every run starts
+# from the same state: no build output, and no generated schema for either edition. `prepare` then
+# removes the edition copies it recorded and materialises this one.
+echo "== 0/7  a known starting point"
+rm -rf .next prisma-lab prisma-clinic
 
-echo "== 2/6  migrate deploy from zero ($SCHEMA)"
+echo "== 1/7  prepare the $EDITION edition"
+node scripts/edition.mjs prepare "$EDITION"
+
+echo "== 2/7  migrate deploy from zero ($SCHEMA)"
 npx prisma migrate deploy --schema "$SCHEMA"
 
-echo "== 3/6  edition copies leave the tree clean"
+echo "== 3/7  edition copies leave the tree clean"
 bash scripts/check-edition-clean.sh
 
-echo "== 4/6  typecheck"
+echo "== 4/7  typecheck"
 npx tsc --noEmit
 
-echo "== 5/6  unit + database tests"
+echo "== 5/7  unit + database tests"
 npx vitest run
 
-echo "== 6/6  production build"
+echo "== 6/7  production build"
 npm run build
 
 # The tests in step 5 create clinics in this database, so the app-level checks get a database reset from
