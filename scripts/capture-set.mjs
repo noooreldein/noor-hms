@@ -63,6 +63,7 @@ const SCREENS = [
   { name: 'doctor-portal', who: 'doctor', path: '/doctor', key: /طلب|تقرير|مريض/ },
   { name: 'doctor-order', who: 'doctor', path: '/doctor', via: /\/doctor\/orders\/[A-Za-z0-9]+/, key: /تقرير|طلب|د\./ },
   { name: 'patient-portal', who: 'patient', path: '/patient/lab', key: /تحليل|تقرير|طلب/ },
+  { name: 'patient-assistant', who: 'patient', path: '/patient/assistant', key: /استقبال المعمل/ },
 ];
 
 

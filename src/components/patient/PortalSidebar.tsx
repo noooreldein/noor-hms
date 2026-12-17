@@ -31,6 +31,8 @@ const NAV: { href: string; label: string; icon: IconName }[] = IS_LAB
       // billing came back when it read the lab's own invoices: before that, this
       // destination opened on «لا توجد بيانات بعد» while the bill sat at the desk
       { href: '/patient/lab/invoices', label: 'فواتيري', icon: 'receipt' as IconName },
+      // the front desk, not a clinician: it answers about your own record and refuses anything clinical
+      { href: '/patient/assistant', label: 'استقبال المعمل', icon: 'mail' },
     ]
   : [
       { href: '/patient', label: 'الرئيسية', icon: 'home' },
