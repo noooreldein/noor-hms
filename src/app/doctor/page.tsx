@@ -79,7 +79,12 @@ export default function DoctorOrdersPage() {
               </Badge>
               <span className="text-xs text-soft">{day(o.orderedAt)}</span>
             </div>
-            <div className="mt-1 text-[11px] text-soft">{arabicCount(o.tests.length, COUNTS.test)} · {o.tests.join(' · ')}</div>
+            <div
+              className="mt-1 text-[11px] text-soft [text-wrap:balance]"
+              /* The list of tests wraps at 390, and a name that wraps so its last word sits alone slows a
+                 doctor scanning a column. `text-wrap: balance` evens the lines instead of filling the first
+                 one and dropping the remainder: «هرمون الغدة / الدرقية» becomes «هرمون / الغدة الدرقية». */
+            >{arabicCount(o.tests.length, COUNTS.test)} · {o.tests.join(' · ')}</div>
           </Link>
         ))}
         {!orders.length && <div className="py-8 text-center text-sm text-soft">لا توجد طلبات بعد</div>}
